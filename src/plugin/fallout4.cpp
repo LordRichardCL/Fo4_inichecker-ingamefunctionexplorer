@@ -406,7 +406,7 @@ static std::string RegistryText(const char* key, const char* name)
 {
     char text[256] = {};
     DWORD size = sizeof text - 1;
-    return RegGetValueA(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_SZ, nullptr, text, &size) == ERROR_SUCCESS ? Trim(text) : std::string("unknown");
+    return RegGetValueA(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_SZ, nullptr, text, &size) == ERROR_SUCCESS ? std::string(Trim(text)) : std::string("unknown");
 }
 
 static std::vector<std::string> ModulesInGameFolder()
@@ -539,7 +539,7 @@ std::string Fallout4::EarlierFiles()
         for (size_t at = 0; at < list.size();) {
             const size_t end = std::min(list.find('\n', at), list.size());
             if (list[at] == '*')
-                text += Trim(list.substr(at + 1, end - at - 1)) + "\n";
+                text += std::string(Trim(std::string_view(list).substr(at + 1, end - at - 1))) + "\n";
             at = end + 1;
         }
     }

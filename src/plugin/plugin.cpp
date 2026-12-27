@@ -105,6 +105,6 @@ extern "C" __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface* f4se)
         OpenLogIn({});
         return false;
     }
-    Log("Engine Inspector " INSPECTOR_VERSION ", F4SE " + std::to_string(f4se->f4seVersion >> 16 & 255) + "." + std::to_string(f4se->f4seVersion >> 4 & 4095) + ", loaded from " + PluginFolder());
+    Log("Engine Inspector " INSPECTOR_VERSION ", F4SE 0." + std::to_string(f4se->f4seVersion >> 16 & 255) + "." + std::to_string(f4se->f4seVersion >> 4 & 4095) + ", loaded from " + PluginFolder());
     return true;
 }

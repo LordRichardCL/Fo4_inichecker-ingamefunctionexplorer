@@ -351,7 +351,7 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     loader.join();
     const fs::path log = user / "F4SE" / "EngineInspector.log";
     std::string text = Text(log);
-    CHECK(Has(text, "F4SE 0.6.23") || Has(text, "F4SE 6.23"));
+    CHECK(Has(text, "F4SE 0.6.23"));
     CHECK(Has(text, "2 of 3 samples match"));
     CHECK(Has(text, "Trying again later"));
     CHECK(Has(text, "Ready."));
@@ -364,9 +364,8 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(WaitFor([&] { return Has(Text(log), "Settings found") && Shown(); }));
     Frames(10);
     const auto first = Picture("game_1_ini.ppm");
-    Click(916 - 40, 126);                      // Save report
     const fs::path report = user / "F4SE" / "EngineInspector_report.txt";
-    for (const LONG x : { 860, 840, 880, 900 })
+    for (const LONG x : { 750, 730, 765, 780 })     // Save report; its place depends on the font
         if (!fs::exists(report))
             Click(x, 126);
     text = Text(report);

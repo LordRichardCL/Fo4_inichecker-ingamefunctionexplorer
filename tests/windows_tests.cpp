@@ -375,12 +375,15 @@ static void TestOverlay()
 
     static PreviewLink link(g_data);
     static Inspector* inspector;
+    static volatile bool fail = false;
     overlay::Options options;
     options.style = &Inspector::ApplyStyle;
     options.draw = [](bool& open, uint64_t frame, double seconds) {
         if (!inspector)
             inspector = new Inspector(link);
         ++link.tick;
+        if (fail)
+            *reinterpret_cast<volatile int*>(8) = 1;
         inspector->Draw(open, frame, seconds);
     };
     CHECK(overlay::Attach(s.chain, s.window, options));
@@ -459,6 +462,17 @@ static void TestOverlay()
     g_gameChars = 0;
     SendMessageA(s.window, WM_CHAR, 'x', 1);
     CHECK_EQUAL(g_gameChars, 1);
+    s.Frame();
+
+    // An error inside the window: the game must carry on without it.
+    fail = true;
+    SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1);
+    CHECK(overlay::IsOpen());
+    s.Frame();
+    CHECK(!overlay::IsOpen());
+    SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1);
+    CHECK(!overlay::IsOpen());
+    s.Frame();
     s.Frame();
 }
 

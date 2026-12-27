@@ -12,8 +12,8 @@ An in-game window for Fallout 4 that answers three questions:
 
 ![The function explorer](docs/functions.png)
 
-> **Status: untested in the game.** It builds and passes its tests on Windows, but nobody has run it in Fallout 4 yet.
-> Back up your saves before trying it.
+> **Status: untested in the game.** On Windows the finished plugin runs start to finish in a stand-in that copies how
+> F4SE 0.6.23 and Fallout 4 1.10.163 start up. Nobody has run it in the real game yet, so back up your saves.
 
 ## Requirements
 
@@ -28,6 +28,12 @@ An in-game window for Fallout 4 that answers three questions:
 3. Start the game through F4SE and press **F7**.
 
 The key and the text size are in `Data\F4SE\Plugins\EngineInspector.ini`.
+
+### If something goes wrong
+
+Look at `Documents\My Games\Fallout4\F4SE\EngineInspector.log`. A good start ends with "Ready". If the file isn't there,
+look for EngineInspector in `f4se.log` in the same folder. To remove the mod, delete `EngineInspector.dll`; it stores
+nothing in your saves.
 
 ## What the INI checker looks for
 
@@ -46,7 +52,8 @@ Your INI files are never changed.
 ### Without starting the game
 
 `inicheck.exe` (the **inicheck** download on the same page) does the same check from a command prompt. It can't show live
-values, and it doesn't know about 270 of the 2,330 settings by name.
+values, and it doesn't know about 270 of the 2,330 settings by name. With `--data` it includes the INI files of active
+mods, in the order of `Plugins.txt`.
 
     inicheck
     inicheck "D:\Profiles\Main" --data "D:\Fallout 4\Data" --out report.txt

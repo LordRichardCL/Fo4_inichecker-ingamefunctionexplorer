@@ -80,7 +80,7 @@ bool Start(IDXGISwapChain* swapChain, float height)
         io.LogFilename = nullptr;
         io.BackendPlatformName = "Fallout 4";
         LoadFont(height);
-        Log("Drawing at " + std::to_string(static_cast<int>(height)) + " lines, text size " + std::to_string(static_cast<int>(ImGui::GetFontSize() + 0.5f)) + ".");
+        Log("Drawing at " + std::to_string(static_cast<int>(height)) + " lines, text size " + std::to_string(static_cast<int>(ImGui::GetIO().Fonts->Fonts[0]->FontSize + 0.5f)) + ".");
     }
     return ImGui_ImplDX11_Init(g_device, g_context);
 }

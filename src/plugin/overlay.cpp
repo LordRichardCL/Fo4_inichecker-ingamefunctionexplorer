@@ -52,6 +52,7 @@ void LoadFont(float height)
         io.Fonts->AddFontDefault();
     if (g_options.style)
         g_options.style(size / 18);
+    Log("Drawing at " + std::to_string(static_cast<int>(height)) + " lines, text size " + std::to_string(static_cast<int>(size + 0.5f)) + ".");
 }
 
 bool Start(IDXGISwapChain* swapChain, float height)
@@ -80,7 +81,6 @@ bool Start(IDXGISwapChain* swapChain, float height)
         io.LogFilename = nullptr;
         io.BackendPlatformName = "Fallout 4";
         LoadFont(height);
-        Log("Drawing at " + std::to_string(static_cast<int>(height)) + " lines, text size " + std::to_string(static_cast<int>(ImGui::GetIO().Fonts->Fonts[0]->FontSize + 0.5f)) + ".");
     }
     return ImGui_ImplDX11_Init(g_device, g_context);
 }

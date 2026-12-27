@@ -27,6 +27,7 @@
 	374A648	prefs	read		7B9FB0	
 	374A6C0	ini	read		7DE5A0	
 	374A708	ini	read		7DBA50	
+	374A720	ini	read		7DBA50	
 	374A738	ini	read		7DBA50	
 	374A798	ini	none			
 	374A7B0	ini	none			
@@ -174,14 +175,18 @@
 	384F6D0	prefs	read		5319E0,1D17460	
 	384F6E8	prefs	read		5319E0,1D17460	
 	384F700	prefs	read		5319E0,1D17460	
+	384F730	prefs	read		5319E0,1D17460	
 	384F748	prefs	read		5319E0,1D17460	
 	384F778	prefs	read		5319E0,1D17460	
 	384F790	prefs	read		5319E0,1D17460	
 	384F7A8	prefs	read		5319E0,1D17460	
 	384F7C0	prefs	read		5319E0,1D17460	
 	384F7D8	prefs	read		5319E0,1D17460	
+	384F7F0	prefs	read		5319E0,1D17460	
 	384F820	prefs	read		5319E0,1D17460	
 	384F838	prefs	read		5319E0,1D17460	
+	384F850	prefs	read		5319E0,1D17460	
+	384F8A0	ini	none			
 	38532D0	ini	none			
 	3853318	ini	read		1D98730	
 	3853330	ini	read		1D98730	
@@ -268,7 +273,6 @@
 	38CBB00	ini	read		28D6FF0	
 	38CBB30	ini	read		28D6FF0	
 	5A6B3B0	prefs	read		C8DBC0,C8DCC0,C8DDB0,C8EAE0,C8ED70,C90680,C90730,C90920,C90990,C90BE0,C90E40,C90FF0,C911C0,C9CB80	
-an	374A720	ini	read		7DBA50	
 bAsyncResourceCopies	384FCC8	ini	none			
 bBlurEnable	384F718	prefs	read		5319E0,1D17460	
 bBlurSharpnessProfileEnable	384F760	prefs	read		5319E0,1D17460	
@@ -291,8 +295,6 @@ bSkipFurnitureMarkerVisualization	36E3350	ini	none	false
 bTopMostWindow	384FC98	prefs	read		1D17E10	
 bUseActorAvoidanceSC	38AA328	ini	read		2544060	
 bWarpOnConsecutiveFailuresSC	3799E98	ini	read		F3CF00,F3D7E0	
-eBlurRadius	384F730	prefs	read		5319E0,1D17460	
-eDepthClampMode	384F7F0	prefs	read		5319E0,1D17460	
 fDefaultLandscape_WetnessControl_EnvMapScale	38C7CF8	ini	read	1.5	282A430	
 fDefaultLandscape_WetnessControl_FresnelPower	38C7D10	ini	read	0.65	282A430	
 fDefaultLandscape_WetnessControl_Metalness	38C7D28	ini	read	0.35	282A430	
@@ -323,12 +325,10 @@ iPipboyColorG	37815A8	ini	none	255
 iPipboyColorR	3781590	ini	none	20		
 iPresentInterval	384FCB0	prefs	read		D42310	
 iUseDXDeviceDebug	3850CF8	ini	none			
-NVHBAO	384F850	prefs	read		5319E0,1D17460	
 sBethesdaLoggingKey	38B0DA0	ini	read		25B2480	
 sBNetEnvironment	38AD940	ini	read		2572260	
 sSaveGameFaceScreenshotName	3789A90	ini	read	BGSSaveLoadHeader_FaceScreenshot	CE94C0	
 sSaveGameScreenshotName	3789A78	ini	read	BGSSaveLoadHeader_Screenshot	CE94C0	
-strShaderIDPath	384F8A0	ini	none			
 uFollowingCompanionFailsBeforeWarpAttempt	373DD48	ini	read	20	6DB130,6DB3E0,6DBF10,6DEFC0	
 uMaxRainSplashPerFrame	38C9F78	ini	read	32	287C900	
 uPAEmergencyLIghtBlinkTimer	3806838	ini	read	1000	127A3E0	
@@ -1183,7 +1183,7 @@ iLargeIntRefCount:General	36D4E20	ini	read	1000	F7D50,F8250
 iLowProcessingMilliseconds:General	37979B8	ini	none	2		
 iMaxJobThreads:General	378E580	ini	read	32	D360A0	
 iNumBitsForFullySeen:General	3790560	ini	read	248	D56CD0	
-iNumHWThreads:General	36D4898	ini	limited	4	D360A0	The game raises this to at least 4 when it starts and then never uses the number. Changing it does nothing.
+iNumHWThreads:General	36D4898	ini	none	4	D360A0	The game raises this to at least 4 when it starts and then never uses the number. Changing it does nothing.
 iPlayerFlyMountHighQueuedRefCount:General	378F048	ini	read	200	D41330	
 iPrefetchCellBufferSize:General	36EB228	ini	read	65536	492160	
 iPreloadPlayerFlyMountPathCellsGridSize:General	378F000	ini	read	3	D40EB0	

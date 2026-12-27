@@ -17,6 +17,24 @@ std::string Lower(std::string_view text)
     return out;
 }
 
+std::string HideUserNames(std::string_view text)
+{
+    const std::string lower = Lower(text);
+    std::string out;
+    size_t done = 0;
+    for (size_t at = 0; (at = lower.find("users", at)) != std::string::npos;) {
+        at += 5;
+        const auto slash = [&](size_t i) { return i < text.size() && (text[i] == '\\' || text[i] == '/'); };
+        if (at < 6 || !slash(at - 6) || !slash(at))
+            continue;
+        const size_t name = at + 1, end = text.find_first_of("\\/\r\n", name);
+        out += text.substr(done, name - done);
+        out += "...";
+        done = at = end == std::string_view::npos ? text.size() : end;
+    }
+    return out + std::string(text.substr(done));
+}
+
 std::string_view Trim(std::string_view text)
 {
     const auto space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
@@ -42,6 +60,7 @@ IniFile ParseIni(std::string name, std::string_view text)
     IniFile file;
     file.name = std::move(name);
     file.readable = true;
+    file.text = std::string(text);
 
     bool firstHidden = false;
     if (text.starts_with("\xEF\xBB\xBF")) {

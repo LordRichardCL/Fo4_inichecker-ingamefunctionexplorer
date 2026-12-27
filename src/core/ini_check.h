@@ -34,6 +34,7 @@ struct Finding {
     std::string headline;            // a few words
     std::string detail;              // one or two plain sentences
     const SettingInfo* setting = nullptr;
+    bool removable = false;          // switching the line off changes nothing in the game
     std::string live;                // value in the running game; empty when not known
 };
 
@@ -49,6 +50,8 @@ struct Report {
 using LiveValue = std::function<std::optional<std::string>(const SettingInfo&)>;
 
 Report CheckInis(const std::vector<IniSource>& sources, const SettingDatabase& settings, const LiveValue& live = {});
+// The file with every removable line turned into a comment that says why. Nothing else is touched.
+std::string CleanedIni(const Report& report, const std::vector<IniSource>& sources, size_t source, int* removed = nullptr);
 std::string FormatReport(const Report& report, const std::vector<IniSource>& sources);
 
 // How the game turns the text of an INI value into the stored value, by the first letter of the setting's name.

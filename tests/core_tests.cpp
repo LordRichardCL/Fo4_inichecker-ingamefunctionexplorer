@@ -48,6 +48,8 @@ static void TestParser()
     CHECK(ParseIni("c", "").entries.empty());
     CHECK(ParseIni("c", "[unclosed").entries.empty());
     CHECK_EQUAL(ParseIni("c", "[S]\n=\n==\n").entries.size(), 2u);
+    CHECK_EQUAL(HideUserNames("a C:\\Users\\Jo Bloggs\\x\nc:/USERS/jo/y users\\z C:\\Users\\jo"), "a C:\\Users\\...\\x\nc:/USERS/.../y users\\z C:\\Users\\...");
+    CHECK_EQUAL(HideUserNames("users"), "users");
     CHECK(!LoadIni("d", "/no/such/file.ini").readable);
 }
 
@@ -125,6 +127,26 @@ static void TestVerdicts()
     CHECK_EQUAL(At(r, 0, 2).headline, "Not a Fallout 4 setting");
 }
 
+static void TestCleaning()
+{
+    SettingDatabase db;
+    CHECK(db.Parse(kSettings));
+    const std::string text = "; mine\r\n[General]\r\nbDead=1\r\niAlive=7\r\n  iAlive = 8\r\niOdd=9\r\niNobody=1\r\niPref=3\r\n\r\n[Display]\r\nbFlag=1";
+    std::vector<IniSource> files = { { ParseIni("Fallout4.ini", text), IniRole::Main },
+                                     { ParseIni("Fallout4Custom.ini", "[General]\niAlive=9\n[Display]\niPref=1\n"), IniRole::Custom } };
+    const Report before = CheckInis(files, db);
+    int removed = 0;
+    const std::string clean = CleanedIni(before, files, 0, &removed);
+    CHECK_EQUAL(removed, 3);
+    CHECK_EQUAL(clean, "; mine\r\n[General]\r\n; [Never used] bDead=1\r\niAlive=7\r\n; [Duplicate line]   iAlive = 8\r\niOdd=9\r\niNobody=1\r\n"
+                       "; [Wrong section] iPref=3\r\n\r\n[Display]\r\nbFlag=1");
+    CHECK_EQUAL(CleanedIni(before, files, 1), "[General]\niAlive=9\n[Display]\n; [Wrong file] iPref=1\n");
+    // Checking the cleaned file finds nothing more to switch off.
+    files[0].file = ParseIni("Fallout4.ini", clean);
+    CleanedIni(CheckInis(files, db), files, 0, &removed);
+    CHECK_EQUAL(removed, 0);
+}
+
 static void TestPluginList()
 {
     const auto names = ActivePluginInis("# made by a tool\r\n*First Mod.esp\r\nOff.esp\r\n*Second.ESL\n*first mod.esm\n*notes.txt\n*\n*Last.esm");
@@ -197,10 +219,37 @@ static void TestPatches()
     });
     CHECK_EQUAL(found.size(), 3u);
     if (found.size() == 3) {
-        CHECK(found[0].function == 1 && found[0].whole && found[0].owner == "mod.dll");
-        CHECK(found[1].function == 2 && !found[1].whole && found[1].offset == 0x1204);
-        CHECK(found[2].function == 4 && found[2].whole);
+        CHECK(found[0].function == 1 && found[0].kind == CodePatch::Function && found[0].owner == "mod.dll");
+        CHECK(found[1].function == 2 && found[1].kind == CodePatch::Call && found[1].offset == 0x1204);
+        CHECK(found[2].function == 4 && found[2].kind == CodePatch::Function);
     }
+
+    // Class tables: a, then a mod's function, then c; the type information of the next class ends the table.
+    const uint64_t words[] = { base + 0x1000, foreign + 8, base + 0x1200, base + 0x2100, base + 0x1000, 0x3FF0000000000000 };
+    std::memcpy(&image[0x2800], words, sizeof words);
+    const auto tables = ParseTables("# note\n2820\tSecond\r\n2800\tFirst (as Base)\nbad line\n");
+    CHECK_EQUAL(tables.size(), 2u);
+    CHECK_EQUAL(tables.at(0).name, "First (as Base)");
+    CHECK_EQUAL(tables.at(1).name, "Second");
+    std::vector<TableEntry> entries;
+    std::vector<CodePatch> changed;
+    ReadTables(image.data(), image.size(), base, db, tables, [&](uint64_t a) {
+        return a >= foreign && a < foreign + 0x1000 ? std::string("mod.dll") : std::string();
+    }, entries, changed);
+    CHECK_EQUAL(entries.size(), 3u);
+    if (entries.size() == 3) {
+        CHECK(entries[0].function == 0 && entries[0].table == 0 && entries[0].slot == 0);
+        CHECK(entries[1].function == 0 && entries[1].table == 1 && entries[1].slot == 0);
+        CHECK(entries[2].function == 2 && entries[2].table == 0 && entries[2].slot == 2);
+    }
+    CHECK_EQUAL(changed.size(), 1u);
+    if (!changed.empty()) {
+        CHECK_EQUAL(changed[0].entry, "First (as Base), entry 1");
+        CHECK(changed[0].kind == CodePatch::Table && changed[0].offset == 0x2808);
+    }
+    const std::vector<ClassTable> outside = { { 0xFFFFFFF0, "Outside" }, { static_cast<uint32_t>(image.size()) - 4, "Edge" } };
+    ReadTables(image.data(), image.size(), base, db, outside, [](uint64_t) { return std::string("x"); }, entries, changed);
+    CHECK(entries.empty() && changed.size() == 1);
 
     std::string reason;
     CHECK(CanDetour(&image[0x1000], 14, reason));
@@ -215,6 +264,7 @@ int main(int argc, char** argv)
     TestValues();
     TestVerdicts();
     TestPluginList();
+    TestCleaning();
     TestFunctions();
     TestPatches();
     if (argc > 1) {                                    // the real data files
@@ -224,7 +274,7 @@ int main(int argc, char** argv)
         CHECK(functions.Load(std::string(argv[1]) + "/fo4_functions.bin", error));
         CHECK(settings.Load(std::string(argv[1]) + "/fo4_settings.tsv"));
         CHECK_EQUAL(functions.Count(), 269826u);
-        CHECK(settings.Find("iNumHWThreads", "General")->use == SettingUse::Limited);
+        CHECK(settings.Find("iNumHWThreads", "General")->use == SettingUse::None);
         CHECK(settings.Find("bUseThreadedParticleSystem", "General")->use == SettingUse::None);
         for (const SettingInfo& s : settings.All())
             for (const uint32_t reader : s.readers)

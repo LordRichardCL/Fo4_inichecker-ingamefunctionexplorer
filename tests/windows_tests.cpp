@@ -143,7 +143,7 @@ static void TestGameMemory()
                 return f.headline;
         return std::string("?");
     };
-    CHECK_EQUAL(headline(0, "iNumHWThreads"), "Not what it seems");
+    CHECK_EQUAL(headline(0, "iNumHWThreads"), "Never used");
     CHECK_EQUAL(headline(0, "iNotReal"), "Not a Fallout 4 setting");
     CHECK_EQUAL(headline(0, "uGridsToLoad"), "Overridden");
     CHECK_EQUAL(headline(1, "uGridsToLoad"), "Wrong file");
@@ -240,7 +240,7 @@ static void TestPatchScan()
     CHECK_EQUAL(found.size(), 1u);
     if (!found.empty()) {
         CHECK_EQUAL(Lower(found[0].owner), "ntdll.dll");
-        CHECK(found[0].whole);
+        CHECK(found[0].kind == CodePatch::Function);
         CHECK_EQUAL(db.Name(found[0].function), "Hooked");
     }
     MH_DisableHook(reinterpret_cast<void*>(hooked));

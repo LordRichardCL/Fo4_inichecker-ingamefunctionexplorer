@@ -1,5 +1,7 @@
 #include "code_scan.h"
 
+#include <algorithm>
+#include <charconv>
 #include <cstring>
 
 #include "hde64.h"
@@ -73,9 +75,9 @@ std::vector<CodePatch> FindPatches(const uint8_t* image, uint64_t imageSize, uin
             if (target && !inside(target)) {
                 std::string name = owner(target);
                 if (!name.empty()) {
-                    found.push_back({ f, start + at, at == 0 && code[0] != 0xE8 && !(code[0] == 0xFF && code[1] == 0x15),
-                                      std::move(name) });
-                    if (found.back().whole)
+                    const bool whole = at == 0 && code[0] != 0xE8 && !(code[0] == 0xFF && code[1] == 0x15);
+                    found.push_back({ f, start + at, whole ? CodePatch::Function : CodePatch::Call, std::move(name), {} });
+                    if (whole)
                         break;                                         // the rest no longer runs from here
                 }
             }
@@ -85,6 +87,68 @@ std::vector<CodePatch> FindPatches(const uint8_t* image, uint64_t imageSize, uin
     if (progress)
         progress->store(functions.Count(), std::memory_order_relaxed);
     return found;
+}
+
+const char* KindName(CodePatch::Kind kind)
+{
+    return kind == CodePatch::Function ? "Whole function" : kind == CodePatch::Call ? "A call inside it" : "Class table entry";
+}
+
+std::vector<ClassTable> ParseTables(std::string_view text)
+{
+    std::vector<ClassTable> tables;
+    while (!text.empty()) {
+        const size_t end = text.find('\n');
+        std::string_view row = text.substr(0, end);
+        text.remove_prefix(end == std::string_view::npos ? text.size() : end + 1);
+        if (!row.empty() && row.back() == '\r')
+            row.remove_suffix(1);
+        const size_t tab = row.find('\t');
+        uint32_t offset = 0;
+        if (row.starts_with('#') || tab == std::string_view::npos ||
+            std::from_chars(row.data(), row.data() + tab, offset, 16).ec != std::errc{})
+            continue;
+        tables.push_back({ offset, std::string(row.substr(tab + 1)) });
+    }
+    std::sort(tables.begin(), tables.end(), [](const ClassTable& a, const ClassTable& b) { return a.offset < b.offset; });
+    return tables;
+}
+
+void ReadTables(const uint8_t* image, uint64_t imageSize, uint64_t address, const FunctionDatabase& functions,
+                const std::vector<ClassTable>& tables, const OwnerOf& owner, std::vector<TableEntry>& entries,
+                std::vector<CodePatch>& patches)
+{
+    entries.clear();
+    if (!functions.Count())
+        return;
+    const uint32_t last = functions.Count() - 1;
+    const uint64_t codeStart = address + functions.Offset(0), codeEnd = address + functions.Offset(last) + functions.Size(last);
+    for (uint32_t t = 0; t < tables.size(); ++t) {
+        const uint64_t limit = t + 1 < tables.size() ? tables[t + 1].offset : imageSize;
+        for (uint32_t slot = 0; slot < 1024; ++slot) {
+            const uint64_t at = tables[t].offset + slot * 8ull;
+            if (at + 8 > limit || at + 8 > imageSize)
+                break;
+            const uint64_t target = ReadAs<uint64_t>(image + at);
+            if (target >= codeStart && target < codeEnd) {
+                const uint32_t f = functions.Find(static_cast<uint32_t>(target - address));
+                if (f != FunctionDatabase::npos && address + functions.Offset(f) == target)
+                    entries.push_back({ f, t, slot });
+                continue;                      // a small piece without a name of its own
+            }
+            // After a table comes something that isn't code. Code outside the exe is a mod's.
+            if (target >= address && target < address + imageSize)
+                break;
+            std::string name = owner(target);
+            if (name.empty())
+                break;
+            patches.push_back({ FunctionDatabase::npos, static_cast<uint32_t>(at), CodePatch::Table, std::move(name),
+                                tables[t].name + ", entry " + std::to_string(slot) });
+        }
+    }
+    std::sort(entries.begin(), entries.end(), [](const TableEntry& a, const TableEntry& b) {
+        return a.function != b.function ? a.function < b.function : a.table != b.table ? a.table < b.table : a.slot < b.slot;
+    });
 }
 
 bool CanDetour(const uint8_t* code, uint32_t size, std::string& reason)

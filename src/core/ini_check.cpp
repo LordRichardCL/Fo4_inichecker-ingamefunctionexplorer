@@ -207,7 +207,7 @@ Report CheckInis(const std::vector<IniSource>& sources, const SettingDatabase& s
                 else
                     say(Verdict::NoEffect, "Wrong file", "The game doesn't read this setting from Fallout4Prefs.ini. Put it in Fallout4Custom.ini.");
             } else if (setting->use == SettingUse::None) {
-                say(Verdict::NoEffect, "Never used", "The game loads this setting, but I found no code in the game that looks at the value.");
+                say(Verdict::NoEffect, "Never used", setting->note.empty() ? "The game loads this setting, but I found no code in the game that looks at the value." : setting->note);
             } else if (setting->use == SettingUse::Limited) {
                 say(Verdict::NoEffect, "Not what it seems", setting->note);
             } else if (!warning.empty()) {
@@ -217,6 +217,11 @@ Report CheckInis(const std::vector<IniSource>& sources, const SettingDatabase& s
             } else {
                 say(Verdict::Works, "Works", "The game reads this setting.");
             }
+
+            // Unknown settings stay: a mod might read them itself. So do overridden ones: they count again when the
+            // later file changes.
+            f.removable = f.verdict == Verdict::NoEffect && setting && (setting->use != SettingUse::Limited || f.headline != "Not what it seems");
+            f.removable = f.removable || f.headline == "Wrong section";
 
             const bool applies = setting && !e.shadowed && Feeds(source.role, setting->prefs) &&
                                  !(e.key.front() == 'f' && stored.empty());
@@ -263,6 +268,27 @@ Report CheckInis(const std::vector<IniSource>& sources, const SettingDatabase& s
         }
     }
     return report;
+}
+
+std::string CleanedIni(const Report& report, const std::vector<IniSource>& sources, size_t source, int* removed)
+{
+    std::unordered_map<int, const Finding*> off;
+    for (const Finding& f : report.findings)
+        if (f.source == source && f.removable)
+            off.emplace(f.line, &f);
+    if (removed)
+        *removed = static_cast<int>(off.size());
+    std::string out;
+    std::string_view text = sources[source].file.text;
+    for (int line = 1; !text.empty(); ++line) {
+        const size_t end = text.find('\n');
+        const std::string_view row = text.substr(0, end == std::string_view::npos ? end : end + 1);
+        if (const auto it = off.find(line); it != off.end())
+            out += "; [" + it->second->headline + "] ";
+        out += row;
+        text.remove_prefix(row.size());
+    }
+    return out;
 }
 
 std::string FormatReport(const Report& report, const std::vector<IniSource>& sources)

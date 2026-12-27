@@ -38,23 +38,24 @@ static fs::path DefaultPlugins()
 
 static int Usage()
 {
-    std::puts("inicheck [folder] [--data <Fallout 4\\Data>] [--plugins Plugins.txt] [--out report.txt]\n\n"
+    std::puts("inicheck [folder] [--data <Fallout 4\\Data>] [--plugins Plugins.txt] [--out report.txt] [--clean <new folder>]\n\n"
               "Checks Fallout4.ini, Fallout4Custom.ini and Fallout4Prefs.ini and says which lines do anything.\n"
               "  folder     where the INI files are. Default: Documents\\My Games\\Fallout4\n"
               "  --data     also check the INI files that active mods put in the game's Data folder\n"
               "  --plugins  the list of active mods. Default: AppData\\Local\\Fallout4\\Plugins.txt\n"
-              "  --out      write the report to a file instead of the screen\n\n"
-              "The list of settings is from game version 1.10.163. Nothing is changed.");
+              "  --out      write the report to a file instead of the screen\n"
+              "  --clean    also write copies of your INI files there with the dead lines switched off\n\n"
+              "The list of settings is from game version 1.10.163. Your own files are never changed.");
     return 2;
 }
 
 int main(int argc, char** argv)
 {
-    fs::path folder, data, out, plugins = DefaultPlugins();
+    fs::path folder, data, out, clean, plugins = DefaultPlugins();
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        if ((arg == "--data" || arg == "--out" || arg == "--plugins") && i + 1 < argc)
-            (arg == "--data" ? data : arg == "--out" ? out : plugins) = argv[++i];
+        if ((arg == "--data" || arg == "--out" || arg == "--plugins" || arg == "--clean") && i + 1 < argc)
+            (arg == "--data" ? data : arg == "--out" ? out : arg == "--clean" ? clean : plugins) = argv[++i];
         else if (arg.starts_with("-") || !folder.empty())
             return Usage();
         else
@@ -95,7 +96,28 @@ int main(int argc, char** argv)
             add(data / name, IniRole::Plugin);
     }
 
-    const std::string text = FormatReport(CheckInis(sources, settings), sources);
+    const Report report = CheckInis(sources, settings);
+    if (!clean.empty()) {
+        std::error_code error;
+        fs::create_directories(clean, error);
+        if (fs::equivalent(clean, folder, error)) {
+            std::puts("Choose another folder for --clean, so your own files stay as they are.");
+            return 1;
+        }
+        for (size_t s = 0; s < sources.size(); ++s) {
+            if (sources[s].role == IniRole::Plugin)
+                continue;
+            int removed = 0;
+            const std::string copy = CleanedIni(report, sources, s, &removed);
+            const fs::path path = clean / sources[s].file.name;
+            if (!(std::ofstream(path, std::ios::binary) << copy)) {
+                std::printf("Can't write %s\n", path.string().c_str());
+                return 1;
+            }
+            std::printf("%s: %d lines switched off\n", path.string().c_str(), removed);
+        }
+    }
+    const std::string text = FormatReport(report, sources);
     if (out.empty())
         std::fputs(text.c_str(), stdout);
     else if (!(std::ofstream(out, std::ios::binary) << text)) {

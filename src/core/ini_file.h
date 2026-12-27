@@ -27,12 +27,16 @@ struct IniFile {
     std::vector<IniEntry> entries;
     std::vector<IniProblem> problems;
     bool readable = false;
+    std::string text;            // the file as it is, for making a cleaned copy
 };
 
 IniFile ParseIni(std::string name, std::string_view text);
 IniFile LoadIni(std::string name, const std::string& path);
 
 bool ReadFile(const std::string& path, std::string& text);
+
+// Takes the Windows user name out of every "C:\Users\name\..." path, for files that get passed around.
+std::string HideUserNames(std::string_view text);
 
 std::string Lower(std::string_view text);
 std::string_view Trim(std::string_view text);

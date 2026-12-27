@@ -6,6 +6,7 @@ namespace fo4 {
 
 bool ReadMemory(uint64_t address, void* out, size_t size);          // false instead of a crash
 bool ReadText(uint64_t address, std::string& out, size_t limit);    // a zero-terminated string
+bool WriteMemory(uint64_t address, const void* from, size_t size);
 template <class T>
 bool Read(uint64_t address, T& out) { return ReadMemory(address, &out, sizeof out); }
 

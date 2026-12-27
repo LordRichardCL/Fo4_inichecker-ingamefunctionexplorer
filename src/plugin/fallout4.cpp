@@ -4,6 +4,7 @@
 #include "memory.h"
 
 #include <bcrypt.h>
+#include <psapi.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -195,6 +196,40 @@ std::optional<std::string> Fallout4::LiveValue(const SettingInfo& setting)
     }
 }
 
+bool Fallout4::SetValue(const SettingInfo& setting, const std::string& value, std::string& error)
+{
+    const auto now = LiveValue(setting);       // also proves that the setting is where we think it is
+    if (!now) {
+        error = "This setting can't be reached in the running game.";
+        return false;
+    }
+    const uint64_t address = base_ + setting.offset + kSettingValue;
+    const char type = setting.key.front();
+    std::string warning;
+    const std::string stored = StoredValue(setting.key, value, warning);
+    if (std::string_view("bichuf").find(type) == std::string_view::npos) {
+        error = "Only numbers can be changed here.";
+        return false;
+    }
+    if (!warning.empty() || stored.empty()) {
+        error = type == 'b' ? "Type 1 for on or 0 for off." : type == 'f' ? "Type a number, such as 1.5." : "Type a whole number.";
+        return false;
+    }
+    bool done;
+    if (type == 'f') {
+        const float number = std::strtof(stored.c_str(), nullptr);
+        done = WriteMemory(address, &number, sizeof number);
+    } else {
+        const uint32_t number = static_cast<uint32_t>(std::strtoll(stored.c_str(), nullptr, 10));
+        done = WriteMemory(address, &number, type == 'i' || type == 'u' ? 4 : 1);
+    }
+    if (!done)
+        error = "The game's memory can't be changed there.";
+    else
+        Log("Changed " + setting.key + " from " + *now + " to " + stored);
+    return done;
+}
+
 bool Fallout4::StartWatch(const FunctionDatabase& functions, uint32_t function, std::string& error)
 {
     if (!codeMatches_) {
@@ -248,16 +283,42 @@ std::vector<CodePatch> Fallout4::FindPatches(const FunctionDatabase& functions, 
     // Leave out our own counters.
     std::scoped_lock hold(watchLock_);
     const std::string self = ModuleAt(reinterpret_cast<uint64_t>(&PluginFolder));
-    std::erase_if(patches, [&](const CodePatch& p) { return p.owner == self || (p.whole && watched_.contains(p.function)); });
+    std::erase_if(patches, [&](const CodePatch& p) { return p.owner == self || (p.kind == CodePatch::Function && watched_.contains(p.function)); });
     Log("Places changed by mods: " + std::to_string(patches.size()));
     return patches;
+}
+
+void Fallout4::ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables,
+                          std::vector<TableEntry>& entries, std::vector<CodePatch>& patches)
+{
+    fo4::ReadTables(reinterpret_cast<const uint8_t*>(base_), size_, base_, functions, tables,
+                    [this](uint64_t address) { return OwnerOfCode(address, base_, size_); }, entries, patches);
+}
+
+std::string Fallout4::Facts()
+{
+    std::string text = "Log\n---\n" + LogText() + "\nLoaded F4SE plugins, and DLLs in the game's folder\n---\n";
+    char exe[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, exe, MAX_PATH);
+    const std::string game = Lower(fs::path(exe).parent_path().string());
+    HMODULE modules[1024];
+    DWORD bytes = 0;
+    if (EnumProcessModules(GetCurrentProcess(), modules, sizeof modules, &bytes))
+        for (DWORD i = 0; i < std::min<DWORD>(bytes / sizeof(HMODULE), 1024); ++i) {
+            char path[MAX_PATH] = {};
+            GetModuleFileNameA(modules[i], path, MAX_PATH);
+            const std::string lower = Lower(path);
+            if (lower.find("f4se") != std::string::npos || lower.starts_with(game))
+                text += fs::path(path).filename().string() + "\n";
+        }
+    return text;
 }
 
 std::string Fallout4::SaveText(const std::string& fileName, const std::string& text)
 {
     const std::string folder = UserFolder() + "F4SE\\";
     std::error_code error;
-    fs::create_directories(folder, error);
+    fs::create_directories(fs::path(folder + fileName).parent_path(), error);
     std::ofstream out(folder + fileName, std::ios::binary);
     out << text;
     out.close();

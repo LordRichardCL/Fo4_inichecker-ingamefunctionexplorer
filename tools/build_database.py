@@ -21,7 +21,7 @@ IMAGE_VERSION = 1
 
 # Findings that needed a person to read the code. status, note.
 REVIEWED = {
-    "iNumHWThreads:General": ("limited", "The game raises this to at least 4 when it starts and then never uses the "
+    "iNumHWThreads:General": ("none", "The game raises this to at least 4 when it starts and then never uses the "
                               "number. Changing it does nothing."),
     "iPreloadSizeLimit:General": ("limited", "Only used by the video player: videos smaller than this are loaded in one "
                                   "go. It has no effect on loading areas or on stutter."),
@@ -33,7 +33,7 @@ MARK = re.compile(r"^// @f4 (0x[0-9a-fA-F]+).*$", re.M)
 NAMESPACE = re.compile(r"f4m_([0-9a-f]{9})")
 WORD = re.compile(r"\w+")
 QUOTED_KEY = re.compile(r'"([abcfhirsuS][A-Za-z][\w ]*:[A-Za-z][\w. ]*)"')
-INIT_COMMENT = re.compile(r"initializer (?:for|of) '?`?(\w+)'?")
+INIT_COMMENT = re.compile(r"initializer (?:for|of) '?`?([abcfhirsuS][A-Z0-9]\w+)'?")
 DECLARATION = re.compile(r'SettingT<\s*(\w+)\s*>\s*(\w+)\s*(?:\(|=\s*SettingT<\w+>\()\s*"([^"]+)"\s*,\s*([^;]*?)\)\s*;')
 
 
@@ -164,6 +164,34 @@ def write_functions(program, names, commit, path):
     print(f"functions: {n}, named: {named}, references: {len(calls)}")
 
 
+def write_tables(program, path):
+    """Where each class's table of virtual functions is. The functions in it are read from the running game."""
+    symbols = collections.defaultdict(set)
+    for target, name, _ in program.file_refs:
+        if name.startswith("??_7"):
+            symbols[target].add(name)
+    order = sorted(symbols)
+    # Several names can mean the same table; the shortest is the least decorated.
+    chosen = [min(symbols[a], key=lambda s: (len(NAMESPACE.sub("", s)), s)) for a in order]
+    tool = shutil.which("llvm-undname") or shutil.which("llvm-undname-18")
+    lines = subprocess.run([tool], input="\n".join(chosen) + "\n", capture_output=True, text=True).stdout.split("\n")
+    plain = {lines[i]: lines[i + 1] for i in range(len(lines) - 1) if lines[i].startswith("??_7")}
+    written = 0
+    with open(path, "w", encoding="utf-8", newline="\n") as out:
+        out.write("# Tables of virtual functions in Fallout4.exe 1.10.163: offset, class.\n")
+        for a, symbol in zip(order, chosen):
+            name = plain.get(symbol, "")
+            if "::`vftable'" not in name:
+                continue
+            base = re.search(r"\{for `(.*)'\}", name)
+            name = tidy(name.split("::`vftable'")[0].removeprefix("const "), a)
+            if base:
+                name += " (as " + tidy(base.group(1), a) + ")"
+            out.write(f"{a - BASE:X}\t{name[:200]}\n")
+            written += 1
+    print("class tables:", written)
+
+
 def collect_settings(program):
     settings = {}                                     # address -> dict
     for a, body in program.body.items():
@@ -255,6 +283,7 @@ def main():
         for p in probes:
             out.write(f"{int(p['address'], 16) - BASE:X}\t{p['size']}\t{p['sha256']}\n")
     write_functions(program, readable_names(program), commit, args.out / "fo4_functions.bin")
+    write_tables(program, args.out / "fo4_tables.tsv")
     settings, unresolved = collect_settings(program)
     print("start-up functions that register more than one object and were skipped:", unresolved)
     write_settings(program, settings, commit, args.out / "fo4_settings.tsv")

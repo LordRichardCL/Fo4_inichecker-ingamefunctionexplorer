@@ -24,14 +24,19 @@ public:
     virtual void LearnSettings(SettingDatabase& settings) = 0;  // takes the real names over from the game
     virtual std::vector<IniSource> ReadInis() = 0;
     virtual std::optional<std::string> LiveValue(const SettingInfo& setting) = 0;
+    // Changes a number in the running game until it quits. Text settings can't be changed.
+    virtual bool SetValue(const SettingInfo& setting, const std::string& value, std::string& error) = 0;
 
     virtual bool StartWatch(const FunctionDatabase& functions, uint32_t function, std::string& error) = 0;
     virtual void StopWatch(uint32_t function) = 0;
     virtual std::vector<WatchSample> Watches(const FunctionDatabase& functions) = 0;
 
-    // Runs on a background thread.
+    // These run on a background thread.
     virtual std::vector<CodePatch> FindPatches(const FunctionDatabase& functions, std::atomic<uint32_t>& progress) = 0;
+    virtual void ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables,
+                            std::vector<TableEntry>& entries, std::vector<CodePatch>& patches) = 0;
 
+    virtual std::string Facts() = 0;                            // version, log and loaded mods, for a test report
     virtual std::string SaveText(const std::string& fileName, const std::string& text) = 0;   // full path, or empty
 };
 

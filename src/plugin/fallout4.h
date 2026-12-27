@@ -25,10 +25,14 @@ public:
     void LearnSettings(SettingDatabase& settings) override;
     std::vector<IniSource> ReadInis() override;
     std::optional<std::string> LiveValue(const SettingInfo& setting) override;
+    bool SetValue(const SettingInfo& setting, const std::string& value, std::string& error) override;
     bool StartWatch(const FunctionDatabase& functions, uint32_t function, std::string& error) override;
     void StopWatch(uint32_t function) override;
     std::vector<WatchSample> Watches(const FunctionDatabase& functions) override;
     std::vector<CodePatch> FindPatches(const FunctionDatabase& functions, std::atomic<uint32_t>& progress) override;
+    void ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables, std::vector<TableEntry>& entries,
+                    std::vector<CodePatch>& patches) override;
+    std::string Facts() override;
     std::string SaveText(const std::string& fileName, const std::string& text) override;
 
 private:

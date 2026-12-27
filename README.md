@@ -1,9 +1,11 @@
 # Fallout 4 Engine Inspector
 
-An in-game window for Fallout 4 that answers three questions:
+An in-game window for Fallout 4 that answers four questions:
 
 - **Do my INI tweaks do anything?** Every line of your INI files is checked against the game's own code and against the
   value the running game is using.
+- **What does this setting do?** Browse all the game's settings, see their live values, and try a number without
+  restarting.
 - **What is the game doing?** Search the game's 269,826 functions, see what each one uses and what uses it, and count how
   often it runs while you play.
 - **Which mod changed what?** Lists the game functions that other mods' DLLs have replaced or patched.
@@ -11,6 +13,8 @@ An in-game window for Fallout 4 that answers three questions:
 ![The INI checker, with sample files](docs/ini_checker.png)
 
 ![The function explorer](docs/functions.png)
+
+![The settings browser](docs/settings.png)
 
 > **Status: untested in the game.** On Windows the finished plugin runs start to finish in a stand-in that copies how
 > F4SE 0.6.23 and Fallout 4 1.10.163 start up. Nobody has run it in the real game yet, so back up your saves.
@@ -29,6 +33,12 @@ An in-game window for Fallout 4 that answers three questions:
 
 The key and the text size are in `Data\F4SE\Plugins\EngineInspector.ini`.
 
+### Reporting a test
+
+On the **Help** tab, press **Save a test report**. It puts the log, the loaded mods, the INI check and all settings in one
+file, `Documents\My Games\Fallout4\F4SE\EngineInspector_test_report.txt`, without your Windows user name. Look it over
+before you post it in public.
+
 ### If something goes wrong
 
 Look at `Documents\My Games\Fallout4\F4SE\EngineInspector.log`. A good start ends with "Ready". If the file isn't there,
@@ -39,15 +49,16 @@ nothing in your saves.
 
 | Result | Meaning |
 |---|---|
-| Never used | The game loads the setting, but no code was found that looks at it. `bUseThreadedParticleSystem` is one. |
-| Not what it seems | It's read, but doesn't do what people think. `iNumHWThreads` is raised to at least 4 and then forgotten. |
+| Never used | The game loads the setting, but no code was found that uses it. `bUseThreadedParticleSystem` and `iNumHWThreads` are two. |
+| Not what it seems | It's used, but not for what people think. `iPreloadSizeLimit` only matters for videos. |
 | Wrong file | Each setting is loaded either from `Fallout4Custom.ini` or from `Fallout4Prefs.ini`, never both. |
 | Wrong section | The setting exists under another `[Section]`. |
 | Overridden, duplicate line, repeated section | Another line wins. |
 | Bad value | For example `bSomething=true`: the game only reads numbers, so that means 0. |
 | Changed in game | The files say one thing and the running game uses another. |
 
-Your INI files are never changed.
+Your INI files are never changed. **Make cleaned copies** writes copies with the dead lines switched off to
+`Documents\My Games\Fallout4\F4SE\EngineInspector_cleaned`. Lines that a mod might read itself stay on.
 
 ### Without starting the game
 
@@ -57,13 +68,16 @@ mods, in the order of `Plugins.txt`.
 
     inicheck
     inicheck "D:\Profiles\Main" --data "D:\Fallout 4\Data" --out report.txt
+    inicheck --clean "D:\Cleaned INIs"
 
 ## Limits
 
 - "Never used" means that no code in the decompilation refers to the setting. One that is only reached indirectly could
   be missed.
 - About two thirds of the functions have no name yet and show up as `sub_<offset>`.
-- The function list only knows direct references. Calls through a class's function table are missing.
+- A function's "used by" list only has direct references. If the function is in a class's function table, that is shown
+  as well. About 7,150 class tables are known; some are missing.
+- A setting you change while playing may do nothing until the game reads it again, and many are read only at the start.
 - Counting calls changes the game's code while it runs. Save first, and count a few functions at a time.
 
 ## Build

@@ -33,9 +33,23 @@ public:
             { "iMinGrassSize:Grass", "75" }, { "bInvalidateOlderFiles:Archive", "0" }, { "fPostLoadUpdateTimeMS:Papyrus", "500" },
             { "uExterior Cell Buffer:General", "36" }, { "fSunShadowUpdateTime:Display", "0.25" },
             { "bSelectivePurgeUnusedOnFastTravel:BackgroundLoad", "1" } };
+        if (const auto mine = changed_.find(s.key); mine != changed_.end())
+            return mine->second;
         const auto it = values.find(s.key);
         return it == values.end() ? std::nullopt : std::optional(it->second);
     }
+    bool SetValue(const fo4::SettingInfo& s, const std::string& value, std::string&) override { changed_[s.key] = value; return true; }
+    void ReadTables(const fo4::FunctionDatabase& db, const std::vector<fo4::ClassTable>& tables, std::vector<fo4::TableEntry>& entries,
+                    std::vector<fo4::CodePatch>& patches) override
+    {
+        entries.clear();
+        const uint32_t f = db.Search("PlayerCharacter::UpdateCamera", 1).at(0);
+        for (uint32_t i = 0; i < tables.size() && i < 3; ++i)
+            entries.push_back({ f, i, 12 });
+        if (!tables.empty())
+            patches.push_back({ fo4::FunctionDatabase::npos, tables[0].offset, fo4::CodePatch::Table, "ExampleCamera.dll", tables[0].name + ", entry 0" });
+    }
+    std::string Facts() override { return "Preview\n"; }
     bool StartWatch(const fo4::FunctionDatabase&, uint32_t f, std::string&) override { watched_.push_back(f); return true; }
     void StopWatch(uint32_t f) override { std::erase(watched_, f); }
     std::vector<fo4::WatchSample> Watches(const fo4::FunctionDatabase& db) override
@@ -53,7 +67,7 @@ public:
         std::vector<fo4::CodePatch> out;
         const auto add = [&](const char* query, bool whole, const char* owner) {
             for (const uint32_t f : db.Search(query, 2))
-                out.push_back({ f, db.Offset(f) + (whole ? 0 : 0x2C), whole, owner });
+                out.push_back({ f, db.Offset(f) + (whole ? 0 : 0x2C), whole ? fo4::CodePatch::Function : fo4::CodePatch::Call, owner, {} });
         };
         add("MemoryManager::Allocate", true, "ExampleFixes.dll");
         add("BSReadWriteLock::LockForRead", true, "ExampleFixes.dll");
@@ -66,5 +80,6 @@ public:
 
 private:
     std::string folder_;
+    std::map<std::string, std::string> changed_;
     std::vector<uint32_t> watched_;
 };

@@ -20,6 +20,16 @@ bool ReadMemory(uint64_t address, void* out, size_t size)
     }
 }
 
+bool WriteMemory(uint64_t address, const void* from, size_t size)
+{
+    __try {
+        std::memcpy(reinterpret_cast<void*>(address), from, size);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool ReadText(uint64_t address, std::string& out, size_t limit)
 {
     out.clear();

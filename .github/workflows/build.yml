@@ -31,7 +31,7 @@ jobs:
           $mod = "package\F4SE\Plugins"
           New-Item -ItemType Directory "$mod\EngineInspector", "tool" | Out-Null
           Copy-Item build\Release\EngineInspector.dll, data\EngineInspector.ini $mod
-          Copy-Item data\fo4_functions.bin, data\fo4_settings.tsv, data\fo4_fingerprints.tsv "$mod\EngineInspector"
+          Copy-Item data\fo4_functions.bin, data\fo4_settings.tsv, data\fo4_fingerprints.tsv, data\fo4_tables.tsv "$mod\EngineInspector"
           Copy-Item THIRD_PARTY.md "$mod\EngineInspector\licenses.txt"
           Copy-Item build\Release\inicheck.exe, data\fo4_settings.tsv tool
           Get-ChildItem -Recurse -File package, tool | ForEach-Object { "{0,10}  {1}" -f $_.Length, (Resolve-Path -Relative $_.FullName) }

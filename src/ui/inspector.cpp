@@ -69,11 +69,17 @@ std::string Short(const std::string& name)
 
 Inspector::Inspector(GameLink& game) : game_(game)
 {
-    loading_ = std::async(std::launch::async, [folder = game.DataFolder()] {
+    loading_ = std::async(std::launch::async, [folder = game.DataFolder(), &game] {
         auto data = std::make_unique<Loaded>();
         data->functions.Load(folder + "/fo4_functions.bin", data->error);
         if (!data->settings.Load(folder + "/fo4_settings.tsv"))
             data->error = "Can't open " + folder + "/fo4_settings.tsv";
+        std::string text;
+        if (ReadFile(folder + "/fo4_tables.tsv", text))
+            data->tables = ParseTables(text);
+        std::vector<CodePatch> notYet;
+        if (data->error.empty())
+            game.ReadTables(data->functions, data->tables, data->entries, notYet);
         return data;
     });
 }
@@ -230,12 +236,23 @@ void Inspector::Draw(bool& open, uint64_t frame, double seconds)
         data_ = loading_.get();
         if (data_->error.empty()) {
             game_.LearnSettings(data_->settings);
+            for (const SettingInfo& s : data_->settings.All())
+                if (!s.key.empty())
+                    allSettings_.push_back(&s);
+            std::sort(allSettings_.begin(), allSettings_.end(), [](const SettingInfo* a, const SettingInfo* b) {
+                const std::string x = Lower(a->Section()), y = Lower(b->Section());
+                if (x.empty() != y.empty())
+                    return y.empty();          // the ones without a known section go last
+                return x != y ? x < y : Lower(a->Name()) < Lower(b->Name());
+            });
             CheckInis();
             ready_ = true;
         }
     }
     if (scan_.valid() && scan_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-        patches_ = scan_.get();
+        Scan scan = scan_.get();
+        patches_ = std::move(scan.patches);
+        data_->entries = std::move(scan.entries);
         scanned_ = true;
         std::map<std::string, int> count;
         for (const CodePatch& p : patches_)
@@ -257,6 +274,7 @@ void Inspector::Draw(bool& open, uint64_t frame, double seconds)
             const std::string counters = rates_.empty() ? "Call counters###w" : "Call counters (" + std::to_string(rates_.size()) + ")###w";
             const struct { const char* label; Tab tab; void (Inspector::*draw)(); } tabs[] = {
                 { "INI checker", TabInis, &Inspector::DrawInis },
+                { "Settings", TabSettings, &Inspector::DrawSettings },
                 { "Functions", TabFunctions, &Inspector::DrawFunctions },
                 { counters.c_str(), TabWatches, &Inspector::DrawWatches },
                 { "Changed by mods", TabPatches, &Inspector::DrawPatches },
@@ -300,6 +318,11 @@ void Inspector::DrawInis()
         const std::string path = game_.SaveText("EngineInspector_report.txt", FormatReport(report_, inis_));
         status_ = path.empty() ? "The report could not be saved." : "Saved to " + path;
     }
+    ImGui::SameLine();
+    if (ImGui::Button("Make cleaned copies"))
+        SaveCleaned();
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Writes copies of your INI files with the dead lines switched off.\nYour own files stay as they are.");
     if (!status_.empty())
         Muted(status_);
 
@@ -375,16 +398,154 @@ void Inspector::DrawFinding(const Finding& f)
     if (!f.setting->defaultValue.empty())
         facts += " Built-in value: " + f.setting->defaultValue + ".";
     Muted(facts);
-    if (!f.setting->readers.empty()) {
-        Muted("Read by:");
-        ImGui::Indent();
-        for (const uint32_t offset : f.setting->readers) {
-            const uint32_t reader = data_->functions.Find(offset);
-            if (reader != FunctionDatabase::npos)
-                FunctionLink(reader, "reader");
-        }
-        ImGui::Unindent();
+    DrawReaders(*f.setting);
+}
+
+void Inspector::DrawReaders(const SettingInfo& s)
+{
+    if (s.readers.empty())
+        return;
+    Muted("Read by:");
+    ImGui::Indent();
+    for (const uint32_t offset : s.readers) {
+        const uint32_t reader = data_->functions.Find(offset);
+        if (reader != FunctionDatabase::npos)
+            FunctionLink(reader, "reader");
     }
+    ImGui::Unindent();
+}
+
+void Inspector::SaveCleaned()
+{
+    int files = 0, lines = 0;
+    std::string last;
+    for (size_t s = 0; s < inis_.size(); ++s) {
+        if (inis_[s].role == IniRole::Plugin || !inis_[s].file.readable)
+            continue;
+        int removed = 0;
+        const std::string text = CleanedIni(report_, inis_, s, &removed);
+        last = game_.SaveText("EngineInspector_cleaned\\" + inis_[s].file.name, text);
+        if (last.empty()) {
+            status_ = "The copy of " + inis_[s].file.name + " could not be saved.";
+            return;
+        }
+        ++files;
+        lines += removed;
+    }
+    status_ = files ? std::to_string(lines) + " lines switched off in the copies in " + last.substr(0, last.find_last_of("/\\")) +
+                      ". Your own files are unchanged." : "There are no INI files to copy.";
+}
+
+void Inspector::ShowSetting(const std::string& key)
+{
+    for (const SettingInfo* s : allSettings_)
+        if (EqualNoCase(s->key, key))
+            setting_ = s, std::snprintf(tryValue_, sizeof tryValue_, "%s", game_.LiveValue(*s).value_or("").c_str());
+}
+
+void Inspector::DrawSettings()
+{
+    ImGui::SetNextItemWidth(Em(20));
+    ImGui::InputTextWithHint("##filter", "Name or section, e.g. grass", settingFilter_, sizeof settingFilter_);
+    ImGui::SameLine();
+    ImGui::Checkbox("Only settings the game uses", &onlyUsed_);
+    std::vector<const SettingInfo*> rows;
+    const std::string words = Lower(Trim(settingFilter_));
+    for (const SettingInfo* s : allSettings_)
+        if ((!onlyUsed_ || s->use != SettingUse::None) && Contains(s->key, words.c_str()))
+            rows.push_back(s);
+    ImGui::SameLine();
+    Muted(Number(rows.size()) + " settings");
+    if (!changed_.empty()) {
+        ImGui::SameLine();
+        if (ImGui::Button(("Put back all changes (" + std::to_string(changed_.size()) + ")").c_str())) {
+            std::string error;
+            settingStatus_ = "Everything is back to how it was.";
+            for (const auto& [offset, value] : changed_)
+                if (const SettingInfo* s = data_->settings.ByOffset(offset); s && !game_.SetValue(*s, value, error))
+                    settingStatus_ = s->key + ": " + error;
+            changed_.clear();
+        }
+    }
+
+    const float detailHeight = setting_ ? Em(13) : 0;
+    const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerH;
+    if (ImGui::BeginTable("settings", 5, flags, { 0, -detailHeight - (setting_ ? ImGui::GetStyle().ItemSpacing.y : 0) })) {
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableSetupColumn("Section", ImGuiTableColumnFlags_WidthStretch, 1.3f);
+        ImGui::TableSetupColumn("Setting", ImGuiTableColumnFlags_WidthStretch, 3);
+        ImGui::TableSetupColumn("In game now", ImGuiTableColumnFlags_WidthStretch, 1.4f);
+        ImGui::TableSetupColumn("Built-in value", ImGuiTableColumnFlags_WidthStretch, 1.4f);
+        ImGui::TableSetupColumn("Used by the game", ImGuiTableColumnFlags_WidthStretch, 1.4f);
+        ImGui::TableHeadersRow();
+        ImGuiListClipper clipper;
+        clipper.Begin(static_cast<int>(rows.size()));
+        while (clipper.Step())
+            for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+                const SettingInfo& s = *rows[static_cast<size_t>(i)];
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                Muted(s.Section().empty() ? "?" : std::string(s.Section()));
+                ImGui::TableNextColumn();
+                ImGui::PushID(static_cast<int>(s.offset));
+                if (ImGui::Selectable(std::string(s.Name()).c_str(), &s == setting_, ImGuiSelectableFlags_SpanAllColumns)) {
+                    setting_ = &s == setting_ ? nullptr : &s;
+                    settingStatus_.clear();
+                    std::snprintf(tryValue_, sizeof tryValue_, "%s", game_.LiveValue(s).value_or("").c_str());
+                }
+                ImGui::PopID();
+                ImGui::TableNextColumn();
+                const auto live = game_.LiveValue(s);
+                if (changed_.contains(s.offset))
+                    ImGui::TextColored(kBad, "%s", live.value_or("-").c_str());
+                else
+                    live ? Text(*live) : Muted("-");
+                ImGui::TableNextColumn();
+                Muted(s.defaultValue.empty() ? "-" : s.defaultValue);
+                ImGui::TableNextColumn();
+                const char* used = s.use == SettingUse::Read ? "Yes" : s.use == SettingUse::None ? "No" : s.use == SettingUse::Limited ? "In part" : "Not sure";
+                ImGui::TextColored(s.use == SettingUse::Read ? kGood : s.use == SettingUse::None ? kDead : kBad, "%s", used);
+            }
+        ImGui::EndTable();
+    }
+    if (setting_) {
+        ImGui::BeginChild("setting", { 0, 0 }, ImGuiChildFlags_Borders);
+        DrawSetting(*setting_);
+        ImGui::EndChild();
+    }
+}
+
+void Inspector::DrawSetting(const SettingInfo& s)
+{
+    Text(s.key);
+    if (!s.note.empty())
+        Wrapped(s.note);
+    else if (s.use == SettingUse::None)
+        Wrapped("The game loads this setting, but I found no code in the game that looks at the value.");
+    Muted(s.prefs ? "To keep a value, put it in Fallout4Prefs.ini." : "To keep a value, put it in Fallout4Custom.ini.");
+    if (std::string_view("biufch").find(s.key.front()) != std::string_view::npos && game_.LiveValue(s)) {
+        ImGui::SetNextItemWidth(Em(9));
+        const bool enter = ImGui::InputText("##try", tryValue_, sizeof tryValue_, ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (ImGui::Button("Try it now") || enter) {
+            const std::string before = game_.LiveValue(s).value_or("");
+            if (game_.SetValue(s, tryValue_, settingStatus_)) {
+                changed_.try_emplace(s.offset, before);
+                settingStatus_ = s.prefs ? "Changed until you quit, though the game may save it to Fallout4Prefs.ini by itself."
+                                         : "Changed until you quit the game.";
+            }
+        }
+        if (const auto it = changed_.find(s.offset); it != changed_.end()) {
+            ImGui::SameLine();
+            if (ImGui::Button(("Put back " + it->second).c_str()) && game_.SetValue(s, it->second, settingStatus_)) {
+                std::snprintf(tryValue_, sizeof tryValue_, "%s", it->second.c_str());
+                changed_.erase(it);
+                settingStatus_ = "Back to how it was.";
+            }
+        }
+        Muted(settingStatus_.empty() ? "The game reads many settings only when it starts or loads an area, so a change may not show." : settingStatus_);
+    }
+    DrawReaders(s);
 }
 
 void Inspector::DrawFunctions()
@@ -459,16 +620,31 @@ void Inspector::DrawFunction(uint32_t f)
         Muted(functionStatus_);
     if (scanned_)
         for (const CodePatch& p : patches_)
-            if (p.function == f) {
+            if (p.function == f && p.kind != CodePatch::Table) {
                 ImGui::PushStyleColor(ImGuiCol_Text, kBad);
-                Text((p.whole ? "Replaced by " : "Partly changed by ") + p.owner);
+                Text((p.kind == CodePatch::Function ? "Replaced by " : "Partly changed by ") + p.owner);
                 ImGui::PopStyleColor();
                 break;
             }
+    const auto [first, last] = std::equal_range(data_->entries.begin(), data_->entries.end(), TableEntry{ f, 0, 0 },
+                                                [](const TableEntry& a, const TableEntry& b) { return a.function < b.function; });
+    const auto describe = [this](const TableEntry& e) { return data_->tables[e.table].name + ", entry " + std::to_string(e.slot); };
+    if (first != last) {
+        const auto count = last - first;
+        Muted("In the function table of " + describe(*first) + (count > 1 ? ", and " + Number(static_cast<uint64_t>(count - 1)) + " more" : ""));
+        if (count > 1 && ImGui::IsItemHovered() && ImGui::BeginTooltip()) {
+            for (auto it = first; it != last && it - first < 30; ++it)
+                Text(describe(*it));
+            if (count > 30)
+                Muted("...");
+            ImGui::EndTooltip();
+        }
+    }
     ImGui::Spacing();
     const float width = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) / 2;
     ImGui::BeginChild("usedby", { width, 0 });
-    DrawFunctionList("Used by", "I found nothing that calls it directly. It may be called through a class's function table.", db.UsedBy(f));
+    DrawFunctionList("Used by", first != last ? "Nothing calls it directly. The game reaches it through the class table above."
+                                                 : "I found nothing that calls it directly.", db.UsedBy(f));
     ImGui::EndChild();
     ImGui::SameLine();
     ImGui::BeginChild("uses", { 0, 0 });
@@ -549,7 +725,12 @@ void Inspector::ScanPatches()
     if (scan_.valid() || !data_)
         return;
     scanProgress_ = 0;
-    scan_ = std::async(std::launch::async, [this] { return game_.FindPatches(data_->functions, scanProgress_); });
+    scan_ = std::async(std::launch::async, [this] {
+        Scan scan;
+        scan.patches = game_.FindPatches(data_->functions, scanProgress_);
+        game_.ReadTables(data_->functions, data_->tables, scan.entries, scan.patches);
+        return scan;
+    });
 }
 
 void Inspector::DrawPatches()
@@ -563,7 +744,8 @@ void Inspector::DrawPatches()
     if (ImGui::Button(scanned_ ? "Scan again" : "Scan the game's code"))
         ScanPatches();
     if (!scanned_) {
-        Wrapped("This finds every place where a mod's DLL has replaced one of the game's functions or a call inside one. "
+        Wrapped("This finds the places where a mod's DLL has replaced one of the game's functions, a call inside one, or an "
+                "entry in a class's function table. "
                 "It only reads memory, and helps when two mods don't get along.");
         return;
     }
@@ -574,12 +756,12 @@ void Inspector::DrawPatches()
     if (ImGui::Button("Save list")) {
         std::string text = "address\ttype\tby\tfunction\n";
         for (const CodePatch& p : patches_)
-            text += Address(p.offset) + (p.whole ? "\tfunction\t" : "\tcall\t") + p.owner + "\t" + db.Name(p.function) + "\n";
+            text += Address(p.offset) + "\t" + KindName(p.kind) + "\t" + p.owner + "\t" + (p.kind == CodePatch::Table ? p.entry : db.Name(p.function)) + "\n";
         const std::string path = game_.SaveText("EngineInspector_changed_by_mods.txt", text);
         status_ = path.empty() ? "The list could not be saved." : "Saved to " + path;
     }
     Muted(patches_.empty() ? "No changes found." : Number(patches_.size()) + " changes by " + Number(owners_.size()) +
-          (owners_.size() == 1 ? " source. " : " sources. ") + "Mods that swap a class's function table don't show up here.");
+          (owners_.size() == 1 ? " source." : " sources."));
     if (patches_.empty())
         return;
 
@@ -593,7 +775,7 @@ void Inspector::DrawPatches()
     ImGui::SameLine();
     std::vector<const CodePatch*> rows;
     for (const CodePatch& p : patches_)
-        if ((owner_.empty() || p.owner == owner_) && Contains(db.Name(p.function), patchFilter_))
+        if ((owner_.empty() || p.owner == owner_) && Contains(p.kind == CodePatch::Table ? p.entry : db.Name(p.function), patchFilter_))
             rows.push_back(&p);
     if (ImGui::BeginTable("patches", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerH)) {
         ImGui::TableSetupScrollFreeze(0, 1);
@@ -610,9 +792,12 @@ void Inspector::DrawPatches()
                 ImGui::PushID(static_cast<int>(p.offset));
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                FunctionLink(p.function, "patch");
+                if (p.kind == CodePatch::Table)
+                    Text(p.entry);
+                else
+                    FunctionLink(p.function, "patch");
                 ImGui::TableNextColumn();
-                Text(p.whole ? "Whole function" : "A call inside it");
+                Text(KindName(p.kind));
                 ImGui::TableNextColumn();
                 Text(p.owner);
                 ImGui::TableNextColumn();
@@ -625,11 +810,20 @@ void Inspector::DrawPatches()
 
 void Inspector::DrawHelp()
 {
+    if (ImGui::Button("Save a test report"))
+        SaveTestReport();
+    ImGui::SameLine();
+    Muted("One file with the log, loaded mods, INI check and settings. Your Windows user name is left out.");
+    if (!status_.empty())
+        Muted(status_);
     ImGui::BeginChild("help");
     ImGui::SeparatorText("INI checker");
-    Wrapped("Works: the game reads the line and uses it. No effect: the line does nothing, and you can delete it. "
+    Wrapped("Works: the game reads the line and uses it. No effect: the line does nothing, or not what its name promises. "
             "Problem: the line does something other than it says. Click a line for the reason.");
-    Wrapped("Your INI files are only read, never changed.");
+    Wrapped("Your INI files are only read, never changed. \"Make cleaned copies\" writes separate files.");
+    ImGui::SeparatorText("Trying out settings");
+    Wrapped("In the Settings tab you can change a number while the game runs. It lasts until you quit. If the game acts "
+            "strangely, put it back.");
     ImGui::SeparatorText("How the game loads its INI files");
     Wrapped("Most settings come from Fallout4.ini, then Fallout4Custom.ini, then the INI of each active plugin. Some "
             "belong to a second group that comes from Fallout4.ini, then Fallout4Prefs.ini. A setting in the other "
@@ -641,20 +835,30 @@ void Inspector::DrawHelp()
     Wrapped("Names, addresses and links between functions come from the community's Fallout 4 decompilation, for game "
             "version 1.10.163. \"Never used\" means no code there refers to the setting. A setting that is only "
             "reached in an indirect way could be missed.");
-    ImGui::Spacing();
-    if (ImGui::Button("Save the game's full settings list")) {
-        std::string text = "offset\tcollection\tkey\tvalue now\n";
-        char offset[16];
-        for (const SettingInfo& s : data_->settings.All()) {
-            std::snprintf(offset, sizeof offset, "%X", s.offset);
-            text += std::string(offset) + (s.prefs ? "\tprefs\t" : "\tini\t") + s.key + "\t" + game_.LiveValue(s).value_or("") + "\n";
-        }
-        const std::string path = game_.SaveText("EngineInspector_settings.txt", text);
-        status_ = path.empty() ? "The list could not be saved." : "Saved to " + path;
-    }
-    if (!status_.empty())
-        Muted(status_);
     ImGui::EndChild();
+}
+
+void Inspector::SaveTestReport()
+{
+    const auto title = [](const char* text) { return "\n\n######## " + std::string(text) + "\n\n"; };
+    std::string text = "Fallout 4 Engine Inspector, test report\n\n" + game_.Facts();
+    text += title("Changed by mods");
+    if (!scanned_)
+        text += "Not scanned.\n";
+    for (const CodePatch& p : patches_)
+        text += Address(p.offset) + "\t" + KindName(p.kind) + "\t" + p.owner + "\t" + (p.kind == CodePatch::Table ? p.entry : data_->functions.Name(p.function)) + "\n";
+    text += title("Call counters");
+    for (const WatchSample& s : samples_)
+        text += data_->functions.Name(s.function) + "\t" + std::to_string(s.calls) + " calls\t" + std::to_string(rates_[s.function].perFrame) + " per frame\n";
+    text += title("INI files") + FormatReport(report_, inis_);
+    text += title("Every setting: offset, group, name, value now");
+    char offset[16];
+    for (const SettingInfo& s : data_->settings.All()) {
+        std::snprintf(offset, sizeof offset, "%X", s.offset);
+        text += std::string(offset) + (s.prefs ? "\tprefs\t" : "\tini\t") + s.key + "\t" + game_.LiveValue(s).value_or("") + "\n";
+    }
+    const std::string path = game_.SaveText("EngineInspector_test_report.txt", HideUserNames(text));
+    status_ = path.empty() ? "The report could not be saved." : "Saved to " + path;
 }
 
 }  // namespace fo4

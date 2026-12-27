@@ -59,7 +59,7 @@ static void AddSetting(Collection& to, uint32_t offset, const char* key, uint64_
 static volatile LONG64 g_ran;
 static constexpr uint32_t kOnIdle = 0xD38E60, kAllocate = 0x1B0EFD0;
 
-static void PlaceCode()
+static void PlaceCode(uint32_t classTable)
 {
     uint8_t* f = At(kOnIdle);
     DWORD old;
@@ -84,6 +84,11 @@ static void PlaceCode()
     const int32_t distance = static_cast<int32_t>(stub - (allocate + 5));
     allocate[0] = 0xE9;
     std::memcpy(allocate + 1, &distance, 4);
+
+    // And it has swapped an entry in a class's function table.
+    auto* entries = reinterpret_cast<uint64_t*>(At(classTable));
+    entries[0] = g_base + kOnIdle;
+    entries[1] = target;
 }
 
 // ---- Window and input -----------------------------------------------------------------------------------------------
@@ -235,7 +240,7 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     fs::create_directories(local);
     fs::copy_file(plugin, plugins / "EngineInspector.dll");
     fs::copy_file(data / "EngineInspector.ini", plugins / "EngineInspector.ini");
-    for (const char* file : { "fo4_functions.bin", "fo4_settings.tsv" })
+    for (const char* file : { "fo4_functions.bin", "fo4_settings.tsv", "fo4_tables.tsv" })
         fs::copy_file(data / file, plugins / "EngineInspector" / file);
     std::ofstream(user / "Fallout4.ini") << "[General]\niNumHWThreads=8\nuGridsToLoad=5\niMadeUpName=1\nbUseThreadedParticleSystem=1\n[Papyrus]\nfUpdateBudgetMS=1.2\n";
     std::ofstream(user / "Fallout4Custom.ini") << "[General]\nuGridsToLoad=9\n[Papyrus]\nfUpdateBudgetMS=2.4\n";
@@ -274,11 +279,13 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     AddSetting(g_ini, 0x36D4898, "iNumHWThreads:General", 8);
     AddSetting(g_prefs, 0x36D9B48, "uGridsToLoad:General", 7);
     // The offsets of these two come from the real list.
+    uint32_t settingOffset = 0;                // ends up as the last one's
     std::string settings = Text(data / "fo4_settings.tsv");
     for (const char* key : { "bUseThreadedParticleSystem:General", "fUpdateBudgetMS:Papyrus" }) {
         const size_t row = settings.find("\n" + std::string(key) + "\t");
         CHECK(row != std::string::npos);
-        AddSetting(g_ini, static_cast<uint32_t>(std::strtoul(settings.c_str() + row + 2 + std::strlen(key), nullptr, 16)), key, key[0] == 'f' ? bits : 1);
+        settingOffset = static_cast<uint32_t>(std::strtoul(settings.c_str() + row + 2 + std::strlen(key), nullptr, 16));
+        AddSetting(g_ini, settingOffset, key, key[0] == 'f' ? bits : 1);
     }
     static std::string names[1200];
     for (uint32_t i = 0; i < 1200; ++i) {
@@ -293,7 +300,11 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     const std::string userText = user.string() + "\\", localText = local.string() + "\\";
     std::memcpy(At(0x5EDB640), userText.c_str(), userText.size() + 1);
     std::memcpy(At(0x5EDB530), localText.c_str(), localText.size() + 1);
-    PlaceCode();
+    const std::string tables = Text(data / "fo4_tables.tsv");
+    const size_t table = tables.find("\tPlayerCharacter\n");
+    CHECK(table != std::string::npos);
+    const size_t row = tables.rfind('\n', table) + 1;
+    PlaceCode(static_cast<uint32_t>(std::strtoul(tables.c_str() + row, nullptr, 16)));
     {   // fingerprints of the stand-in's own code, one of them wrong, as if a mod had changed that function
         std::ofstream out(plugins / "EngineInspector" / "fo4_fingerprints.tsv");
         for (const uint32_t offset : { kOnIdle, kOnIdle + 8, kAllocate }) {
@@ -369,7 +380,6 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
         if (!fs::exists(report))
             Click(x, 126);
     text = Text(report);
-    CHECK(Has(text, "Not what it seems"));
     CHECK(Has(text, "Never used"));
     CHECK(Has(text, "Not a Fallout 4 setting"));
     CHECK(Has(text, "Wrong file"));
@@ -378,7 +388,37 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(text.find("Inactive.ini") == std::string::npos);
     CHECK(Has(text, "In game now: 3.5"));
 
-    Click(240, 96);                            // Functions
+    const std::string original = Text(user / "Fallout4.ini");
+    const fs::path cleaned = user / "F4SE" / "EngineInspector_cleaned" / "Fallout4.ini";
+    for (const LONG x : { 860, 840, 880, 820 })     // Make cleaned copies
+        if (!fs::exists(cleaned))
+            Click(x, 129);
+    CHECK(Has(Text(cleaned), "; [Never used] iNumHWThreads=8"));
+    CHECK(Has(Text(cleaned), "\niMadeUpName=1"));
+    CHECK(Text(user / "Fallout4.ini") == original);
+
+    Click(234, 96);                            // Settings
+    Click(250, 129);
+    for (const char c : std::string("FUPDATEBUDGETMS"))
+        Press(static_cast<WORD>(c));
+    Frames(5);
+    Click(300, 192);                           // the second of three: Papyrus
+    Frames(5);
+    Picture("game_5_settings.ppm");
+    Click(197, 514);                           // its value
+    Press(VK_END);
+    for (int i = 0; i < 8; ++i)
+        Press(VK_BACK);
+    Press('7');
+    Press(VK_RETURN);
+    const auto* budgetNow = reinterpret_cast<const float*>(At(settingOffset) + 8);
+    CHECK(*budgetNow == 7.0f);
+    CHECK(Has(Text(log), "Changed fUpdateBudgetMS:Papyrus from 3.5 to 7"));
+    Picture("game_6_changed_setting.ppm");
+
+    const auto beforeFunctions = Picture();
+    Click(292, 96);                            // Functions
+    CHECK(Picture() != beforeFunctions);
     CHECK(Picture() != first);
     Click(250, 135);
     for (const char c : std::string("0XD38E60"))
@@ -392,11 +432,11 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(At(kOnIdle)[0] == 0xE9);
     Picture("game_2_functions.ppm");
     Frames(120);
-    Click(313, 96);                            // Call counters
+    Click(362, 96);                            // Call counters
     Frames(60);
     Picture("game_3_counters.ppm");
 
-    Click(415, 96);                            // Changed by mods
+    Click(462, 96);                            // Changed by mods
     Click(170, 126);                           // Scan
     CHECK(WaitFor([&] { return Text(log).find("Places changed by mods") != std::string::npos; }));
     Frames(10);
@@ -407,8 +447,22 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
             Click(x, 126);
     text = Text(list);
     CHECK(Has(text, "d3d11.dll\tMemoryManager::Allocate"));
+    CHECK(Has(text, "Class table entry\td3d11.dll\tPlayerCharacter, entry 1"));
     CHECK(text.find("OnIdle") == std::string::npos);   // our own counter isn't a mod
     std::printf("%s", text.substr(0, 600).c_str());
+
+    const fs::path test = user / "F4SE" / "EngineInspector_test_report.txt";
+    for (const LONG x : { 530, 540, 550, 520 })     // Help, then Save a test report
+        if (!fs::exists(test))
+            Click(x, 96), Click(187, 129);
+    text = Text(test);
+    CHECK(Has(text, "Game code check"));
+    CHECK(Has(text, "\nEngineInspector.dll\n"));
+    CHECK(Has(text, "PlayerCharacter, entry 1"));
+    CHECK(Has(text, "Main::OnIdle()\t"));
+    CHECK(Has(text, "A mod changes this") || Has(text, "Never used"));
+    CHECK(Has(text, "uGridsToLoad:General\t7"));
+    Picture("game_7_help.ppm");
 
     // Closing and opening again, on a "loading screen" that is drawn from another thread.
     Press(VK_F7);

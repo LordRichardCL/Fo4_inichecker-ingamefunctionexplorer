@@ -7,7 +7,7 @@
 namespace fo4 {
 
 static std::mutex g_lock;
-static std::string g_waiting;
+static std::string g_all;
 static FILE* g_file;
 
 static void Write(const std::string& text)
@@ -23,16 +23,22 @@ void OpenLog(const std::string& path)
         return;
     g_file = _fsopen(path.c_str(), "w", _SH_DENYWR);   // others may read it while the game runs
     if (g_file)
-        Write(g_waiting);
+        Write(g_all);
 }
 
 void Log(const std::string& text)
 {
     std::scoped_lock hold(g_lock);
+    if (g_all.size() < 65536)
+        g_all += text + "\n";
     if (g_file)
         Write(text + "\n");
-    else if (g_waiting.size() < 65536)
-        g_waiting += text + "\n";
+}
+
+std::string LogText()
+{
+    std::scoped_lock hold(g_lock);
+    return g_all;
 }
 
 }  // namespace fo4

@@ -146,6 +146,10 @@ int main(int argc, char** argv)
     inspector.Show(Inspector::TabWatches);
     frames(900);
     Save(out + "4_counters.ppm");
+    inspector.ShowSetting("fUpdateBudgetMS:Papyrus");
+    inspector.Show(Inspector::TabSettings);
+    frames(5);
+    Save(out + "6_settings.ppm");
     inspector.Show(Inspector::TabHelp);
     frames(5);
     Save(out + "5_help.ppm");

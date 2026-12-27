@@ -10,10 +10,31 @@ namespace fo4 {
 
 // A place where the game's code was changed to run something outside Fallout4.exe.
 struct CodePatch {
-    uint32_t function = 0;    // index in the FunctionDatabase
-    uint32_t offset = 0;      // of the changed instruction, from the start of the exe
-    bool whole = false;       // true: the function itself is replaced; false: one call or jump inside it
+    enum Kind {
+        Function,             // the function itself is replaced
+        Call,                 // one call or jump inside it leads elsewhere
+        Table,                // an entry of a class's function table leads elsewhere
+    };
+    uint32_t function = FunctionDatabase::npos;   // index in the FunctionDatabase; npos for Table
+    uint32_t offset = 0;      // of the changed instruction or entry, from the start of the exe
+    Kind kind = Function;
     std::string owner;        // the DLL it leads to
+    std::string entry;        // for Table: the class and the number of the entry
+};
+
+const char* KindName(CodePatch::Kind kind);
+
+// Where a class keeps its list of virtual functions.
+struct ClassTable {
+    uint32_t offset = 0;
+    std::string name;
+};
+std::vector<ClassTable> ParseTables(std::string_view text);
+
+struct TableEntry {
+    uint32_t function = 0;    // index in the FunctionDatabase
+    uint32_t table = 0;       // index in the list of tables
+    uint32_t slot = 0;
 };
 
 // Says who owns an address outside the exe. Empty: not runnable code, so not a patch.
@@ -23,6 +44,11 @@ using OwnerOf = std::function<std::string(uint64_t address)>;
 std::vector<CodePatch> FindPatches(const uint8_t* image, uint64_t imageSize, uint64_t address,
                                    const FunctionDatabase& functions, const OwnerOf& owner,
                                    std::atomic<uint32_t>* progress = nullptr);
+
+// Reads the class tables in memory. entries comes back sorted by function; changed entries are added to patches.
+void ReadTables(const uint8_t* image, uint64_t imageSize, uint64_t address, const FunctionDatabase& functions,
+                const std::vector<ClassTable>& tables, const OwnerOf& owner, std::vector<TableEntry>& entries,
+                std::vector<CodePatch>& patches);
 
 // If code starts with an unconditional jump, gives its target. slot is where an indirect jump reads its target from,
 // or 0; the caller must check that it can be read.

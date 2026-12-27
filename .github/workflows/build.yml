@@ -32,6 +32,11 @@ jobs:
           Copy-Item data\fo4_functions.bin, data\fo4_settings.tsv "$mod\EngineInspector"
           Copy-Item THIRD_PARTY.md "$mod\EngineInspector\licenses.txt"
           Copy-Item build\Release\inicheck.exe, data\fo4_settings.tsv tool
+          Get-ChildItem -Recurse -File package, tool | ForEach-Object { "{0,10}  {1}" -f $_.Length, (Resolve-Path -Relative $_.FullName) }
+          New-Item -ItemType Directory try | Out-Null
+          Set-Content try\Fallout4.ini "[General]`niNumHWThreads=8"
+          tool\inicheck.exe try
+          if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v4
         with: { name: EngineInspector-mod, path: package }
       - uses: actions/upload-artifact@v4

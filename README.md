@@ -8,6 +8,10 @@ An in-game window for Fallout 4 that answers three questions:
   often it runs while you play.
 - **Which mod changed what?** Lists the game functions that other mods' DLLs have replaced or patched.
 
+![The INI checker, with sample files](docs/ini_checker.png)
+
+![The function explorer](docs/functions.png)
+
 > **Status: untested in the game.** It builds and passes its tests on Windows, but nobody has run it in Fallout 4 yet.
 > Back up your saves before trying it.
 

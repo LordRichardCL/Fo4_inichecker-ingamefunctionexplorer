@@ -21,8 +21,8 @@ static constexpr uint32_t kPrefSettings = 0x5B5BE58;    // INIPrefSettingCollect
 static constexpr uint32_t kSettingList = 0x118;         // in a collection: { Setting* item; node* next; }
 static constexpr uint32_t kSettingValue = 0x08, kSettingKey = 0x10;
 static constexpr uint32_t kRenderWindow = 0x609BF90;    // -> { HWND at 0, IDXGISwapChain* at 0x18 }
-static constexpr uint32_t kLocalFolder = 0x5EDB530;     // char[260]: AppData\\Local\\Fallout4\\
-static constexpr uint32_t kUserFolder = 0x5EDB640;      // char[260]: Documents\\My Games\\Fallout4\\
+static constexpr uint32_t kLocalFolder = 0x5EDB530;     // char[260]: the AppData/Local/Fallout4 folder, ends in a slash
+static constexpr uint32_t kUserFolder = 0x5EDB640;      // char[260]: the Documents/My Games/Fallout4 folder, ends in a slash
 static constexpr uint32_t kMainIni = 0x378E410, kCustomIni = 0x378E418, kPrefsIni = 0x378E420;   // const char*
 static constexpr uint32_t kKnownSetting = 0x36D4898;    // iNumHWThreads:General
 

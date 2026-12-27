@@ -30,6 +30,7 @@ public:
     void StopWatch(uint32_t function) override;
     std::vector<WatchSample> Watches(const FunctionDatabase& functions) override;
     std::vector<CodePatch> FindPatches(const FunctionDatabase& functions, std::atomic<uint32_t>& progress) override;
+    void FindTables(std::vector<ClassTable>& tables) override;
     void ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables, std::vector<TableEntry>& entries,
                     std::vector<CodePatch>& patches) override;
     std::string Facts() override;

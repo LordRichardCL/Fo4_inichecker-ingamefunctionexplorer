@@ -251,6 +251,30 @@ static void TestPatches()
     ReadTables(image.data(), image.size(), base, db, outside, [](uint64_t) { return std::string("x"); }, entries, changed);
     CHECK(entries.empty() && changed.size() == 1);
 
+    // The same from type information: a record for class Actor, for its main table and for a second one.
+    const auto record = [&](uint32_t at, uint32_t part, uint32_t self) {
+        const uint32_t values[] = { 1, part, 0, 0x2900, 0, self };
+        std::memcpy(&image[at], values, sizeof values);
+    };
+    record(0x2940, 0, 0x2940);
+    record(0x2960, 0x48, 0x2960);
+    record(0x2980, 0, 0x1234);                         // looks similar, but doesn't point to itself
+    std::memcpy(&image[0x2910], ".?AVActor@@", 12);
+    const uint64_t pointers[] = { base + 0x2940, base + 0x1000, base + 0x2960, base + 0x1200, base + 0x2980, base + 0x1000 };
+    std::memcpy(&image[0x2A00], pointers, sizeof pointers);
+    std::vector<ClassTable> typed = ParseTables("2A18\tActor (as ActorState)\n2A28\tOther\n");
+    const auto name = [](const std::string& s) { return s == "??_7Actor@@6B@" ? std::string("Actor") : std::string("?"); };
+    AddTablesFromTypes(image.data(), image.size(), base, 0x2800, 0x3000, name, typed);
+    CHECK_EQUAL(typed.size(), 3u);
+    CHECK_EQUAL(typed.at(0).name, "Actor");
+    CHECK_EQUAL(typed.at(0).offset, 0x2A08u);
+    CHECK_EQUAL(typed.at(1).name, "Actor (as ActorState)");
+    CHECK_EQUAL(typed.at(2).name, "Other");
+    typed.clear();
+    AddTablesFromTypes(image.data(), image.size(), base, 0, 0xFFFFFFFF, name, typed);
+    CHECK_EQUAL(typed.size(), 2u);
+    CHECK_EQUAL(typed.at(1).name, "Actor (part at +48)");
+
     std::string reason;
     CHECK(CanDetour(&image[0x1000], 14, reason));
     CHECK(!CanDetour(&image[0x1000], 4, reason));

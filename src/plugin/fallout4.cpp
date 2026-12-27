@@ -5,6 +5,7 @@
 
 #include <bcrypt.h>
 #include <psapi.h>
+#include <dbghelp.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -286,6 +287,38 @@ std::vector<CodePatch> Fallout4::FindPatches(const FunctionDatabase& functions, 
     std::erase_if(patches, [&](const CodePatch& p) { return p.owner == self || (p.kind == CodePatch::Function && watched_.contains(p.function)); });
     Log("Places changed by mods: " + std::to_string(patches.size()));
     return patches;
+}
+
+static std::string PlainClassName(const std::string& symbol)
+{
+    char text[2048];
+    if (!UnDecorateSymbolName(symbol.c_str(), text, sizeof text, UNDNAME_COMPLETE))
+        return {};
+    std::string name = text;
+    const size_t end = name.rfind("::`vftable'");
+    if (end == std::string::npos)
+        return {};
+    name.erase(end);
+    for (const char* word : { "const ", "class ", "struct ", "enum ", "`anonymous namespace'::" })
+        for (size_t at; (at = name.find(word)) != std::string::npos;)
+            name.erase(at, std::strlen(word));
+    return name.substr(0, 200);
+}
+
+void Fallout4::FindTables(std::vector<ClassTable>& tables)
+{
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base_);
+    const auto* headers = reinterpret_cast<const IMAGE_NT_HEADERS64*>(base_ + static_cast<uint32_t>(dos->e_lfanew));
+    const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(headers);
+    const size_t before = tables.size();
+    for (int i = 0; i < headers->FileHeader.NumberOfSections; ++i) {
+        const DWORD kind = section[i].Characteristics;
+        if (!(kind & IMAGE_SCN_MEM_READ) || (kind & (IMAGE_SCN_MEM_WRITE | IMAGE_SCN_MEM_EXECUTE | IMAGE_SCN_MEM_DISCARDABLE)))
+            continue;                          // tables live in the read-only data
+        AddTablesFromTypes(reinterpret_cast<const uint8_t*>(base_), size_, base_, section[i].VirtualAddress,
+                           section[i].VirtualAddress + section[i].Misc.VirtualSize, &PlainClassName, tables);
+    }
+    Log("Class tables: " + std::to_string(tables.size()) + ", " + std::to_string(tables.size() - before) + " of them only named by the game itself.");
 }
 
 void Fallout4::ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables,

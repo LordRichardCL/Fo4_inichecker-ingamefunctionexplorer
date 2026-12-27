@@ -26,6 +26,10 @@ using namespace fo4;
 
 // Fallout 4's data ends about 0x6A90000 bytes after the start of the exe. This makes the test exe as large in memory,
 // so the plugin finds everything at the offsets it expects.
+struct StandInBase { virtual ~StandInBase() = default; virtual int Number() const { return 1; } };
+struct StandInClass : StandInBase { int Number() const override { return 2; } };
+static StandInBase* volatile g_object = new StandInClass;
+
 static uint8_t g_space[0x6A00000];
 static uint64_t g_base;
 static std::string g_out;
@@ -301,7 +305,7 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     std::memcpy(At(0x5EDB640), userText.c_str(), userText.size() + 1);
     std::memcpy(At(0x5EDB530), localText.c_str(), localText.size() + 1);
     const std::string tables = Text(data / "fo4_tables.tsv");
-    const size_t table = tables.find("\tPlayerCharacter\n");
+    const size_t table = tables.find("\tTESObjectREFR (as TESForm)\n");
     CHECK(table != std::string::npos);
     const size_t row = tables.rfind('\n', table) + 1;
     PlaceCode(static_cast<uint32_t>(std::strtoul(tables.c_str() + row, nullptr, 16)));
@@ -447,7 +451,7 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
             Click(x, 126);
     text = Text(list);
     CHECK(Has(text, "d3d11.dll\tMemoryManager::Allocate"));
-    CHECK(Has(text, "Class table entry\td3d11.dll\tPlayerCharacter, entry 1"));
+    CHECK(Has(text, "Class table entry\td3d11.dll\tTESObjectREFR (as TESForm), entry 1"));
     CHECK(text.find("OnIdle") == std::string::npos);   // our own counter isn't a mod
     std::printf("%s", text.substr(0, 600).c_str());
 
@@ -457,8 +461,10 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
             Click(x, 96), Click(187, 129);
     text = Text(test);
     CHECK(Has(text, "Game code check"));
+    CHECK(Has(text, "only named by the game itself"));
+    CHECK(text.find(", 0 of them only named") == std::string::npos);   // this exe has some type information of its own
     CHECK(Has(text, "\nEngineInspector.dll\n"));
-    CHECK(Has(text, "PlayerCharacter, entry 1"));
+    CHECK(Has(text, "TESObjectREFR (as TESForm), entry 1"));
     CHECK(Has(text, "Main::OnIdle()\t"));
     CHECK(Has(text, "A mod changes this") || Has(text, "Never used"));
     CHECK(Has(text, "uGridsToLoad:General\t7"));

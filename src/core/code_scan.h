@@ -31,6 +31,11 @@ struct ClassTable {
 };
 std::vector<ClassTable> ParseTables(std::string_view text);
 
+// Adds the tables that the exe's own type information (RTTI) names, looking between two offsets. plain turns a
+// decorated name such as "??_7Actor@@6B@" into a readable one.
+void AddTablesFromTypes(const uint8_t* image, uint64_t imageSize, uint64_t address, uint32_t from, uint32_t to,
+                        const std::function<std::string(const std::string&)>& plain, std::vector<ClassTable>& tables);
+
 struct TableEntry {
     uint32_t function = 0;    // index in the FunctionDatabase
     uint32_t table = 0;       // index in the list of tables

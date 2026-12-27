@@ -79,6 +79,8 @@ Inspector::Inspector(GameLink& game) : game_(game)
             data->tables = ParseTables(text);
         std::vector<CodePatch> notYet;
         if (data->error.empty())
+            game.FindTables(data->tables);
+        if (data->error.empty())
             game.ReadTables(data->functions, data->tables, data->entries, notYet);
         return data;
     });

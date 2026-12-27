@@ -47,7 +47,7 @@ if(WIN32)
 
   add_library(game STATIC src/plugin/log.cpp src/plugin/memory.cpp src/plugin/call_counter.cpp src/plugin/fallout4.cpp
               src/plugin/overlay.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp)
-  target_link_libraries(game PUBLIC ui minhook d3d11 dxgi d3dcompiler bcrypt)
+  target_link_libraries(game PUBLIC ui minhook d3d11 dxgi d3dcompiler bcrypt dbghelp)
 
   add_library(EngineInspector SHARED src/plugin/plugin.cpp)
   target_link_libraries(EngineInspector PRIVATE game)

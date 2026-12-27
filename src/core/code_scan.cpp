@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cstdio>
 #include <cstring>
+#include <unordered_map>
 
 #include "hde64.h"
 
@@ -112,6 +114,49 @@ std::vector<ClassTable> ParseTables(std::string_view text)
     }
     std::sort(tables.begin(), tables.end(), [](const ClassTable& a, const ClassTable& b) { return a.offset < b.offset; });
     return tables;
+}
+
+void AddTablesFromTypes(const uint8_t* image, uint64_t imageSize, uint64_t address, uint32_t from, uint32_t to,
+                        const std::function<std::string(const std::string&)>& plain, std::vector<ClassTable>& tables)
+{
+    // Before each table is a pointer to a record that points to the class's name and, as a safeguard, to itself.
+    struct Locator { uint32_t signature, part, constructor, type, hierarchy, self; };
+    const size_t known = tables.size();            // sorted, from the decompilation
+    std::unordered_map<uint32_t, std::string> names;
+    const uint64_t end = std::min<uint64_t>(to, imageSize);
+    for (uint64_t at = (from + 7ull) & ~7ull; at + 16 <= end; at += 8) {
+        const uint64_t record = ReadAs<uint64_t>(image + at) - address;
+        if (record >= imageSize || record + sizeof(Locator) > imageSize || record % 4)
+            continue;
+        const Locator l = ReadAs<Locator>(image + record);
+        if (l.signature != 1 || l.self != record || l.type + 0x14ull > imageSize)
+            continue;
+        const auto [name, isNew] = names.try_emplace(l.type);
+        if (isNew) {
+            const char* text = reinterpret_cast<const char*>(image + l.type + 0x10);
+            const size_t length = strnlen(text, std::min<uint64_t>(4096, imageSize - l.type - 0x10));
+            const std::string_view decorated(text, length);     // ".?AVActor@@" or ".?AUThing@@"
+            if (decorated.starts_with(".?A") && length > 6)
+                name->second = plain("??_7" + std::string(decorated.substr(4)) + "6B@");
+        }
+        if (name->second.empty())
+            continue;
+        ClassTable t{ static_cast<uint32_t>(at + 8), name->second };
+        const auto first = tables.begin(), last = first + static_cast<std::ptrdiff_t>(known);
+        const auto old = std::lower_bound(first, last, t.offset, [](const ClassTable& a, uint32_t o) { return a.offset < o; });
+        if (l.part) {
+            // One of the class's further tables. The decompilation often knows which base class it is for.
+            const size_t base = old != last && old->offset == t.offset ? old->name.find(" (as ") : std::string::npos;
+            char part[24];
+            std::snprintf(part, sizeof part, " (part at +%X)", l.part);
+            t.name += base != std::string::npos ? old->name.substr(base) : part;
+        }
+        if (old != last && old->offset == t.offset)
+            old->name = std::move(t.name);
+        else
+            tables.push_back(std::move(t));
+    }
+    std::sort(tables.begin(), tables.end(), [](const ClassTable& a, const ClassTable& b) { return a.offset < b.offset; });
 }
 
 void ReadTables(const uint8_t* image, uint64_t imageSize, uint64_t address, const FunctionDatabase& functions,

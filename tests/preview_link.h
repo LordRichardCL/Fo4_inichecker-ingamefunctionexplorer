@@ -39,6 +39,7 @@ public:
         return it == values.end() ? std::nullopt : std::optional(it->second);
     }
     bool SetValue(const fo4::SettingInfo& s, const std::string& value, std::string&) override { changed_[s.key] = value; return true; }
+    void FindTables(std::vector<fo4::ClassTable>&) override {}
     void ReadTables(const fo4::FunctionDatabase& db, const std::vector<fo4::ClassTable>& tables, std::vector<fo4::TableEntry>& entries,
                     std::vector<fo4::CodePatch>& patches) override
     {

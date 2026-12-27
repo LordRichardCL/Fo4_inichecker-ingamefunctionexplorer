@@ -76,7 +76,7 @@ mods, in the order of `Plugins.txt`.
   be missed.
 - About two thirds of the functions have no name yet and show up as `sub_<offset>`.
 - A function's "used by" list only has direct references. If the function is in a class's function table, that is shown
-  as well. About 7,150 class tables are known; some are missing.
+  as well. Class tables are found through the type information in the exe.
 - A setting you change while playing may do nothing until the game reads it again, and many are read only at the start.
 - Counting calls changes the game's code while it runs. Save first, and count a few functions at a time.
 

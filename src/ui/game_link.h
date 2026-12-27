@@ -33,6 +33,7 @@ public:
 
     // These run on a background thread.
     virtual std::vector<CodePatch> FindPatches(const FunctionDatabase& functions, std::atomic<uint32_t>& progress) = 0;
+    virtual void FindTables(std::vector<ClassTable>& tables) = 0;   // adds the ones the exe itself names
     virtual void ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables,
                             std::vector<TableEntry>& entries, std::vector<CodePatch>& patches) = 0;
 

@@ -11,6 +11,7 @@
 #include "preview_link.h"
 
 #include <d3d11.h>
+#include <shlobj.h>
 #include <MinHook.h>
 
 #include <imgui.h>
@@ -496,7 +497,9 @@ static void TestPluginFile()
     handler(&message);                         // this test isn't Fallout 4, and the plugin must notice
     message.type = kMessageGameLoaded;
     handler(&message);
-    std::ifstream log(fs::absolute(g_plugin).parent_path() / "EngineInspector.log");
+    char documents[MAX_PATH];
+    SHGetFolderPathA(nullptr, CSIDL_MYDOCUMENTS, nullptr, SHGFP_TYPE_CURRENT, documents);
+    std::ifstream log(fs::path(documents) / "My Games" / "Fallout4" / "F4SE" / "EngineInspector.log");
     const std::string text((std::istreambuf_iterator<char>(log)), {});
     CHECK(text.find("so it stays off") != std::string::npos);
 }

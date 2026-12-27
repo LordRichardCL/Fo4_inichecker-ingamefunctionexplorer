@@ -47,15 +47,20 @@ if(WIN32)
 
   add_library(game STATIC src/plugin/log.cpp src/plugin/memory.cpp src/plugin/call_counter.cpp src/plugin/fallout4.cpp
               src/plugin/overlay.cpp ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp)
-  target_link_libraries(game PUBLIC ui minhook d3d11 dxgi d3dcompiler)
+  target_link_libraries(game PUBLIC ui minhook d3d11 dxgi d3dcompiler bcrypt)
 
   add_library(EngineInspector SHARED src/plugin/plugin.cpp)
   target_link_libraries(EngineInspector PRIVATE game)
 
+  target_compile_definitions(EngineInspector PRIVATE INSPECTOR_VERSION="${PROJECT_VERSION}")
+
   add_executable(windows_tests tests/windows_tests.cpp)
+  add_executable(fake_game tests/fake_game.cpp)
+  target_link_libraries(fake_game PRIVATE core d3d11 dxgi bcrypt)
+  target_link_options(fake_game PRIVATE /INCREMENTAL:NO)
   target_link_libraries(windows_tests PRIVATE game)
   target_link_options(windows_tests PRIVATE /INCREMENTAL:NO)
-  list(APPEND OURS game EngineInspector windows_tests)
+  list(APPEND OURS game EngineInspector windows_tests fake_game)
 endif()
 
 foreach(target IN LISTS OURS)

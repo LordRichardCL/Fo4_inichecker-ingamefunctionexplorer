@@ -125,6 +125,16 @@ static void TestVerdicts()
     CHECK_EQUAL(At(r, 0, 2).headline, "Not a Fallout 4 setting");
 }
 
+static void TestPluginList()
+{
+    const auto names = ActivePluginInis("# made by a tool\r\n*First Mod.esp\r\nOff.esp\r\n*Second.ESL\n*first mod.esm\n*notes.txt\n*\n*Last.esm");
+    CHECK_EQUAL(names.size(), 3u);
+    CHECK_EQUAL(names.at(0), "First Mod.ini");
+    CHECK_EQUAL(names.at(1), "Second.ini");
+    CHECK_EQUAL(names.at(2), "Last.ini");
+    CHECK(ActivePluginInis("").empty());
+}
+
 static void TestFunctions()
 {
     FunctionDatabase db;
@@ -204,6 +214,7 @@ int main(int argc, char** argv)
     TestParser();
     TestValues();
     TestVerdicts();
+    TestPluginList();
     TestFunctions();
     TestPatches();
     if (argc > 1) {                                    // the real data files

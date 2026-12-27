@@ -16,6 +16,7 @@ public:
     Fallout4();
     Fallout4(uint64_t base, uint64_t size) : base_(base), size_(size) {}   // for tests
     bool Recognised();                      // false: this isn't the exe the addresses are for
+    bool CheckCode();                       // compares samples of the code in memory with known fingerprints
     IDXGISwapChain* SwapChain() const;      // null until the game has made it
     HWND Window() const;
     std::string UserFolder() const;         // ...\My Games\Fallout4, with a slash at the end
@@ -34,6 +35,7 @@ private:
     std::string IniName(uint32_t pointer, const char* expected) const;
 
     uint64_t base_ = 0, size_ = 0;
+    bool codeMatches_ = false;              // call counters stay off without this
     CallCounters counters_;
     mutable std::mutex watchLock_;
     std::unordered_map<uint32_t, uint64_t> watched_;   // function index -> address

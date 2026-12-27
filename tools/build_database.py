@@ -249,6 +249,11 @@ def main():
                             check=True).stdout.strip()
     program = Program(args.decomp)
     args.out.mkdir(exist_ok=True)
+    probes = json.loads((args.decomp / "build/image_check.json").read_text())["probes"]
+    with open(args.out / "fo4_fingerprints.tsv", "w", encoding="utf-8", newline="\n") as out:
+        out.write("# Samples of Fallout4.exe 1.10.163's code: offset, size, SHA-256.\n")
+        for p in probes:
+            out.write(f"{int(p['address'], 16) - BASE:X}\t{p['size']}\t{p['sha256']}\n")
     write_functions(program, readable_names(program), commit, args.out / "fo4_functions.bin")
     settings, unresolved = collect_settings(program)
     print("start-up functions that register more than one object and were skipped:", unresolved)

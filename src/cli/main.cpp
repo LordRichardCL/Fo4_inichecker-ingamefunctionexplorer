@@ -1,7 +1,6 @@
 // inicheck: checks Fallout 4's INI files without starting the game.
 #include "../core/ini_check.h"
 
-#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -27,24 +26,35 @@ static fs::path DefaultFolder()
     return fs::current_path();
 }
 
+static fs::path DefaultPlugins()
+{
+#ifdef _WIN32
+    wchar_t path[MAX_PATH];
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, path)))
+        return fs::path(path) / "Fallout4" / "Plugins.txt";
+#endif
+    return "Plugins.txt";
+}
+
 static int Usage()
 {
-    std::puts("inicheck [folder] [--data <Fallout 4\\Data>] [--out report.txt]\n\n"
+    std::puts("inicheck [folder] [--data <Fallout 4\\Data>] [--plugins Plugins.txt] [--out report.txt]\n\n"
               "Checks Fallout4.ini, Fallout4Custom.ini and Fallout4Prefs.ini and says which lines do anything.\n"
-              "  folder   where the INI files are. Default: Documents\\My Games\\Fallout4\n"
-              "  --data   also check the INI files that mods put in the game's Data folder\n"
-              "  --out    write the report to a file instead of the screen\n\n"
+              "  folder     where the INI files are. Default: Documents\\My Games\\Fallout4\n"
+              "  --data     also check the INI files that active mods put in the game's Data folder\n"
+              "  --plugins  the list of active mods. Default: AppData\\Local\\Fallout4\\Plugins.txt\n"
+              "  --out      write the report to a file instead of the screen\n\n"
               "The list of settings is from game version 1.10.163. Nothing is changed.");
     return 2;
 }
 
 int main(int argc, char** argv)
 {
-    fs::path folder, data, out;
+    fs::path folder, data, out, plugins = DefaultPlugins();
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        if ((arg == "--data" || arg == "--out") && i + 1 < argc)
-            (arg == "--data" ? data : out) = argv[++i];
+        if ((arg == "--data" || arg == "--out" || arg == "--plugins") && i + 1 < argc)
+            (arg == "--data" ? data : arg == "--out" ? out : plugins) = argv[++i];
         else if (arg.starts_with("-") || !folder.empty())
             return Usage();
         else
@@ -78,20 +88,11 @@ int main(int argc, char** argv)
         return 1;
     }
     if (!data.empty()) {
-        std::vector<fs::path> plugins;
-        std::error_code error;
-        for (const auto& item : fs::directory_iterator(data, error)) {
-            if (!EqualNoCase(item.path().extension().string(), ".ini"))
-                continue;
-            for (const char* type : { ".esp", ".esm", ".esl" })
-                if (fs::exists(fs::path(item.path()).replace_extension(type), error)) {
-                    plugins.push_back(item.path());
-                    break;
-                }
-        }
-        std::sort(plugins.begin(), plugins.end());
-        for (const fs::path& p : plugins)
-            add(p, IniRole::Plugin);
+        std::string list;
+        if (!ReadFile(plugins.string(), list))
+            std::printf("%s can't be opened, so the INI files of mods are left out.\n", plugins.string().c_str());
+        for (const std::string& name : ActivePluginInis(list))
+            add(data / name, IniRole::Plugin);
     }
 
     const std::string text = FormatReport(CheckInis(sources, settings), sources);

@@ -37,6 +37,9 @@ struct Finding {
     std::string live;                // value in the running game; empty when not known
 };
 
+// The INI files of active mods, in the order the game loads them: one for each line of Plugins.txt that starts with *.
+std::vector<std::string> ActivePluginInis(std::string_view pluginsTxt);
+
 struct Report {
     std::vector<Finding> findings;
     std::vector<std::pair<size_t, IniProblem>> problems;   // source index, problem

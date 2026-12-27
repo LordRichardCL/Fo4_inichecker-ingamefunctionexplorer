@@ -126,15 +126,23 @@ IniFile ParseIni(std::string name, std::string_view text)
     return file;
 }
 
-IniFile LoadIni(std::string name, const std::string& path)
+bool ReadFile(const std::string& path, std::string& text)
 {
     std::ifstream in(std::filesystem::path(path), std::ios::binary);
-    if (!in) {
+    if (!in)
+        return false;
+    text.assign(std::istreambuf_iterator<char>(in), {});
+    return true;
+}
+
+IniFile LoadIni(std::string name, const std::string& path)
+{
+    std::string text;
+    if (!ReadFile(path, text)) {
         IniFile file;
         file.name = std::move(name);
         return file;
     }
-    const std::string text((std::istreambuf_iterator<char>(in)), {});
     return ParseIni(std::move(name), text);
 }
 

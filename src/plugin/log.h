@@ -2,6 +2,6 @@
 #include <string>
 
 namespace fo4 {
-void OpenLog(const std::string& path);
-void Log(const std::string& text);
+void Log(const std::string& text);         // kept in memory until OpenLog
+void OpenLog(const std::string& path);     // does nothing the second time
 }

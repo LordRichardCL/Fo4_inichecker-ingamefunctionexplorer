@@ -3,6 +3,8 @@
 #include "log.h"
 #include "memory.h"
 
+#include <bcrypt.h>
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -19,7 +21,8 @@ static constexpr uint32_t kPrefSettings = 0x5B5BE58;    // INIPrefSettingCollect
 static constexpr uint32_t kSettingList = 0x118;         // in a collection: { Setting* item; node* next; }
 static constexpr uint32_t kSettingValue = 0x08, kSettingKey = 0x10;
 static constexpr uint32_t kRenderWindow = 0x609BF90;    // -> { HWND at 0, IDXGISwapChain* at 0x18 }
-static constexpr uint32_t kUserFolder = 0x5EDB640;      // char[260]
+static constexpr uint32_t kLocalFolder = 0x5EDB530;     // char[260]: AppData\\Local\\Fallout4\\
+static constexpr uint32_t kUserFolder = 0x5EDB640;      // char[260]: Documents\\My Games\\Fallout4\\
 static constexpr uint32_t kMainIni = 0x378E410, kCustomIni = 0x378E418, kPrefsIni = 0x378E420;   // const char*
 static constexpr uint32_t kKnownSetting = 0x36D4898;    // iNumHWThreads:General
 
@@ -48,6 +51,45 @@ bool Fallout4::Recognised()
     std::string name;
     return size_ > kRenderWindow + 8 && Read(base_ + kKnownSetting + kSettingKey, key) && ReadText(key, name, 64) &&
            name == "iNumHWThreads:General";
+}
+
+static std::string Sha256(const std::vector<uint8_t>& bytes)
+{
+    uint8_t hash[32] = {};
+    if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0, const_cast<PUCHAR>(bytes.data()), static_cast<ULONG>(bytes.size()), hash, sizeof hash) != 0)
+        return {};
+    std::string text;
+    char two[3];
+    for (const uint8_t b : hash) {
+        std::snprintf(two, sizeof two, "%02x", b);
+        text += two;
+    }
+    return text;
+}
+
+bool Fallout4::CheckCode()
+{
+    std::string text;
+    if (!ReadFile(DataFolder() + "/fo4_fingerprints.tsv", text)) {
+        Log("fo4_fingerprints.tsv is missing, so the game's code can't be checked.");
+        return false;
+    }
+    int total = 0, same = 0;
+    unsigned offset, size;
+    char expected[65];
+    for (size_t at = 0; at < text.size(); at = text.find('\n', at) == std::string::npos ? text.size() : text.find('\n', at) + 1) {
+        if (std::sscanf(text.c_str() + at, "%x\t%u\t%64[0-9a-f]", &offset, &size, expected) != 3 || size > 65536)
+            continue;
+        ++total;
+        std::vector<uint8_t> bytes(size);
+        same += uint64_t(offset) + size <= size_ && ReadMemory(base_ + offset, bytes.data(), size) && Sha256(bytes) == expected;
+    }
+    // Other mods may have changed a few of these functions, so not every one has to match.
+    Log("Game code check: " + std::to_string(same) + " of " + std::to_string(total) + " samples match 1.10.163.");
+    codeMatches_ = total > 0 && same * 2 >= total;
+    if (!codeMatches_)
+        Log("That is too few, so call counters are off. Everything else still works.");
+    return codeMatches_;
 }
 
 IDXGISwapChain* Fallout4::SwapChain() const
@@ -114,18 +156,12 @@ std::vector<IniSource> Fallout4::ReadInis()
     add(folder + IniName(kCustomIni, "Fallout4Custom.ini"), IniRole::Custom);
     add(folder + IniName(kPrefsIni, "Fallout4Prefs.ini"), IniRole::Prefs);
 
-    std::vector<std::string> plugins;
-    std::error_code error;
-    for (const auto& item : fs::directory_iterator("Data", error))
-        if (EqualNoCase(item.path().extension().string(), ".ini"))
-            for (const char* type : { ".esp", ".esm", ".esl" })
-                if (fs::exists(fs::path(item.path()).replace_extension(type), error)) {
-                    plugins.push_back(item.path().string());
-                    break;
-                }
-    std::sort(plugins.begin(), plugins.end());
-    for (const std::string& path : plugins)
-        add(path, IniRole::Plugin);
+    std::string local, list;
+    if (ReadText(base_ + kLocalFolder, local, 260) && ReadFile(local + "Plugins.txt", list))
+        for (const std::string& name : ActivePluginInis(list))
+            add("Data\\" + name, IniRole::Plugin);
+    else
+        Log("Plugins.txt can't be read, so the INI files of mods are left out.");
     return sources;
 }
 
@@ -161,6 +197,10 @@ std::optional<std::string> Fallout4::LiveValue(const SettingInfo& setting)
 
 bool Fallout4::StartWatch(const FunctionDatabase& functions, uint32_t function, std::string& error)
 {
+    if (!codeMatches_) {
+        error = "Counting is off, because the game's code isn't what this mod expects. See EngineInspector.log.";
+        return false;
+    }
     std::scoped_lock hold(watchLock_);
     const uint64_t address = base_ + functions.Offset(function);
     Log("Start counting " + functions.Name(function));   // first, so the log names it if the game doesn't survive

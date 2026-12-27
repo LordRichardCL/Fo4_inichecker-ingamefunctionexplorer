@@ -4,7 +4,11 @@
 #include "log.h"
 #include "overlay.h"
 
+#include <shlobj.h>
+
 #include <cstdlib>
+#include <filesystem>
+#include <mutex>
 #include <string>
 
 using namespace fo4;
@@ -35,22 +39,40 @@ static int ReadKey(const std::string& ini)
     return VK_F7;
 }
 
+static void OpenLogIn(std::string folder)
+{
+    char documents[MAX_PATH];
+    if (folder.empty() && SUCCEEDED(SHGetFolderPathA(nullptr, CSIDL_MYDOCUMENTS, nullptr, SHGFP_TYPE_CURRENT, documents)))
+        folder = std::string(documents) + "\\My Games\\Fallout4\\";
+    std::error_code error;
+    std::filesystem::create_directories(folder + "F4SE", error);
+    OpenLog(folder + "F4SE\\EngineInspector.log");
+}
+
 static void OnMessage(F4SEMessage* message)
 {
     if (!message || (message->type != kMessageInputLoaded && message->type != kMessageGameLoaded))
         return;
+    // The second message comes from a loading thread.
+    static std::mutex lock;
+    std::scoped_lock hold(lock);
     static bool done = false;
     if (done)
         return;
-    // Not while loading: depending on F4SE's version, the game may not have created its settings by then.
-    if (!g_game->Recognised()) {
+    // Not while loading: F4SE 0.6.23 loads plugins before the game has created its settings.
+    const bool recognised = g_game->Recognised();
+    OpenLogIn(recognised ? g_game->UserFolder() : std::string());
+    if (!recognised) {
         Log("This Fallout4.exe isn't the 1.10.163 this plugin knows, so it stays off.");
         done = true;
         return;
     }
+    g_game->CheckCode();
     IDXGISwapChain* chain = g_game->SwapChain();
-    if (!chain || !g_game->Window())
-        return;                    // try again at the next message
+    if (!chain || !g_game->Window()) {
+        Log("The game's window isn't there yet. Trying again later.");
+        return;
+    }
     const std::string ini = PluginFolder() + "EngineInspector.ini";
     overlay::Options options;
     options.toggleKey = ReadKey(ini);
@@ -62,7 +84,7 @@ static void OnMessage(F4SEMessage* message)
         g_inspector->Draw(open, frame, seconds);
     };
     done = true;
-    Log(overlay::Attach(chain, g_game->Window(), std::move(options)) ? "Ready." : "Could not attach to the game's window.");
+    Log(overlay::Attach(chain, g_game->Window(), std::move(options)) ? "Ready. Press the key set in EngineInspector.ini (F7 unless changed)." : "Could not attach to the game's window.");
 }
 
 extern "C" __declspec(dllexport) bool F4SEPlugin_Query(const F4SEInterface* f4se, PluginInfo* info)
@@ -75,15 +97,14 @@ extern "C" __declspec(dllexport) bool F4SEPlugin_Query(const F4SEInterface* f4se
 
 extern "C" __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface* f4se)
 {
-    // The game sets its folder later, so the log goes beside the plugin.
-    OpenLog(PluginFolder() + "EngineInspector.log");
     g_handle = f4se->GetPluginHandle();
     g_game = new Fallout4;         // kept until the process ends, like the hooks that use it
     auto* messaging = static_cast<F4SEMessagingInterface*>(f4se->QueryInterface(kF4SEMessaging));
     if (!messaging || !messaging->RegisterListener(g_handle, "F4SE", &OnMessage)) {
         Log("F4SE's messages aren't available.");
+        OpenLogIn({});
         return false;
     }
-    Log("Loaded.");
+    Log("Engine Inspector " INSPECTOR_VERSION ", F4SE " + std::to_string(f4se->f4seVersion >> 16 & 255) + "." + std::to_string(f4se->f4seVersion >> 4 & 4095) + ", loaded from " + PluginFolder());
     return true;
 }

@@ -1,5 +1,5 @@
 // Draws the inspector's window to image files without a graphics card, so its look can be checked anywhere.
-//   ui_preview <data folder> <font.ttf> <output folder>
+//   ui_preview <data folder> <font.ttf> <output folder> [width height text-size]
 #include "../src/ui/inspector.h"
 #include "preview_link.h"
 
@@ -9,12 +9,13 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <thread>
 
 using namespace fo4;
 
 namespace {
-constexpr int kWidth = 1920, kHeight = 1080;
+int kWidth = 1920, kHeight = 1080;
 std::vector<float> g_pixels;
 unsigned char* g_font;
 int g_fontWidth, g_fontHeight;
@@ -80,17 +81,23 @@ void Save(const std::string& path)
 
 int main(int argc, char** argv)
 {
-    if (argc != 4)
+    if (argc != 4 && argc != 7)
         return 2;
-    g_pixels.resize(size_t(kWidth) * kHeight * 3);
+    float text = 20;
+    if (argc == 7) {
+        kWidth = std::max(640, std::atoi(argv[4]));
+        kHeight = std::max(360, std::atoi(argv[5]));
+        text = static_cast<float>(std::max(8, std::atoi(argv[6])));
+    }
+    g_pixels.resize(size_t(kWidth) * size_t(kHeight) * 3);
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.DisplaySize = { float(kWidth), float(kHeight) };
     io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
-    io.Fonts->AddFontFromFileTTF(argv[2], 20);
+    io.Fonts->AddFontFromFileTTF(argv[2], text);
     io.Fonts->GetTexDataAsAlpha8(&g_font, &g_fontWidth, &g_fontHeight);
-    Inspector::ApplyStyle(1.1f);
+    Inspector::ApplyStyle(text / 18);
 
     PreviewLink game(argv[1]);
     Inspector inspector(game);

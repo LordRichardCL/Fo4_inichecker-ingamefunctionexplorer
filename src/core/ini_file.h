@@ -32,6 +32,8 @@ struct IniFile {
 IniFile ParseIni(std::string name, std::string_view text);
 IniFile LoadIni(std::string name, const std::string& path);
 
+bool ReadFile(const std::string& path, std::string& text);
+
 std::string Lower(std::string_view text);
 std::string_view Trim(std::string_view text);
 bool EqualNoCase(std::string_view a, std::string_view b);

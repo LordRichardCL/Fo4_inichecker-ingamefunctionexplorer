@@ -119,6 +119,33 @@ bool SameValue(std::string_view name, std::string_view a, std::string_view b)
     return EqualNoCase(x, y);
 }
 
+std::vector<std::string> ActivePluginInis(std::string_view text)
+{
+    std::vector<std::string> names;
+    while (!text.empty()) {
+        const size_t end = text.find('\n');
+        std::string_view row = Trim(text.substr(0, end));
+        text.remove_prefix(end == std::string_view::npos ? text.size() : end + 1);
+        if (!row.starts_with('*'))
+            continue;
+        row.remove_prefix(1);
+        const std::string lower = Lower(row);
+        size_t cut = std::string::npos;
+        for (const char* type : { ".esp", ".esl", ".esm" })
+            if (cut == std::string::npos)
+                cut = lower.find(type);
+        if (cut == std::string::npos)
+            continue;
+        std::string name = std::string(row.substr(0, cut)) + ".ini";
+        bool known = false;
+        for (const std::string& n : names)
+            known = known || EqualNoCase(n, name);
+        if (!known)
+            names.push_back(std::move(name));
+    }
+    return names;
+}
+
 static bool Feeds(IniRole role, bool prefs)
 {
     return role == IniRole::Main || (prefs ? role == IniRole::Prefs : role != IniRole::Prefs);
@@ -210,7 +237,7 @@ Report CheckInis(const std::vector<IniSource>& sources, const SettingDatabase& s
                         } else {
                             earlier.verdict = Verdict::Problem;
                             earlier.headline = "A mod changes this";
-                            earlier.detail = Where(sources, s, e.line) + " sets this to \"" + e.value + "\" if that plugin is active.";
+                            earlier.detail = Where(sources, s, e.line) + " sets this to \"" + e.value + "\". That file comes with one of your active mods.";
                         }
                     }
                     it->second = index;

@@ -24,12 +24,14 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           build\Release\windows_tests.exe data build\Release\EngineInspector.dll build\shots
           if ($LASTEXITCODE) { exit 1 }
+          build\Release\fake_game.exe build\Release\EngineInspector.dll data build\fake
+          if ($LASTEXITCODE) { exit 1 }
       - name: Package
         run: |
           $mod = "package\F4SE\Plugins"
           New-Item -ItemType Directory "$mod\EngineInspector", "tool" | Out-Null
           Copy-Item build\Release\EngineInspector.dll, data\EngineInspector.ini $mod
-          Copy-Item data\fo4_functions.bin, data\fo4_settings.tsv "$mod\EngineInspector"
+          Copy-Item data\fo4_functions.bin, data\fo4_settings.tsv, data\fo4_fingerprints.tsv "$mod\EngineInspector"
           Copy-Item THIRD_PARTY.md "$mod\EngineInspector\licenses.txt"
           Copy-Item build\Release\inicheck.exe, data\fo4_settings.tsv tool
           Get-ChildItem -Recurse -File package, tool | ForEach-Object { "{0,10}  {1}" -f $_.Length, (Resolve-Path -Relative $_.FullName) }
@@ -43,7 +45,7 @@ jobs:
         with: { name: inicheck, path: tool }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: test-pictures, path: build/shots, if-no-files-found: ignore }
+        with: { name: test-pictures, path: "build/shots\nbuild/fake/*.ppm", if-no-files-found: ignore }
 
   linux:
     runs-on: ubuntu-24.04

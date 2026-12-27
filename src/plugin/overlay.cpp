@@ -1,6 +1,7 @@
 #include "overlay.h"
 
 #include "log.h"
+#include "memory.h"
 
 #include <d3d11.h>
 #include <imgui.h>
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <filesystem>
 #include <mutex>
 
@@ -78,6 +80,7 @@ bool Start(IDXGISwapChain* swapChain, float height)
         io.LogFilename = nullptr;
         io.BackendPlatformName = "Fallout 4";
         LoadFont(height);
+        Log("Drawing at " + std::to_string(static_cast<int>(height)) + " lines, text size " + std::to_string(static_cast<int>(ImGui::GetFontSize() + 0.5f)) + ".");
     }
     return ImGui_ImplDX11_Init(g_device, g_context);
 }
@@ -135,13 +138,36 @@ void Render(IDXGISwapChain* swapChain)
         g_open = false;
 }
 
+int Describe(EXCEPTION_POINTERS* error)
+{
+    const auto where = reinterpret_cast<uint64_t>(error->ExceptionRecord->ExceptionAddress);
+    HMODULE module = nullptr;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<const char*>(where), &module);
+    char text[160];
+    std::snprintf(text, sizeof text, "Error %08lX in %s at offset 0x%llX. The window is off until the game restarts.",
+                  error->ExceptionRecord->ExceptionCode, ModuleAt(where).c_str(), static_cast<unsigned long long>(where - reinterpret_cast<uint64_t>(module)));
+    Log(text);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// A mistake in this window must not take the game down with it.
+void RenderSafely(IDXGISwapChain* swapChain)
+{
+    __try {
+        Render(swapChain);
+    } __except (Describe(GetExceptionInformation())) {
+        g_broken = true;
+        g_open = false;
+    }
+}
+
 HRESULT STDMETHODCALLTYPE Present(IDXGISwapChain* swapChain, UINT interval, UINT flags)
 {
     if (!(flags & DXGI_PRESENT_TEST)) {
         ++g_frame;
         if (g_open && !g_broken) {
             std::scoped_lock hold(g_lock);
-            Render(swapChain);
+            RenderSafely(swapChain);
         }
     }
     return g_present(swapChain, interval, flags);
@@ -245,6 +271,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM w, LPARAM l)
         if (!(l & (1 << 30))) {    // not a repeat
             std::scoped_lock hold(g_lock);
             g_open = !g_open && !g_broken;
+            Log(g_open ? "Window opened." : g_broken ? "The window can't open because of an earlier error." : "Window closed.");
             if (ImGui::GetCurrentContext())
                 ImGui::GetIO().ClearInputKeys(), ImGui::GetIO().ClearInputMouse();
         }

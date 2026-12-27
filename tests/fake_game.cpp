@@ -1,0 +1,453 @@
+// A stand-in for Fallout4.exe that runs the finished plugin file from start to end, the way F4SE 0.6.23 does:
+//   1. the plugin is loaded before the game has made its settings
+//   2. the settings, the window and the Direct3D device appear, at the same offsets as in Fallout 4 1.10.163
+//   3. F4SE says "input loaded" from the main thread and "game loaded" from another one
+//   4. real key presses and mouse clicks open the window and use every tab
+// Usage: fake_game <EngineInspector.dll> <data folder> <work folder>
+#include "../src/core/function_db.h"
+#include "../src/core/ini_file.h"
+#include "../src/plugin/f4se.h"
+#include "check.h"
+
+#include <windows.h>
+#include <bcrypt.h>
+#include <d3d11.h>
+
+#include <atomic>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <string>
+#include <thread>
+
+namespace fs = std::filesystem;
+using namespace fo4;
+
+// Fallout 4's data ends about 0x6A90000 bytes after the start of the exe. This makes the test exe as large in memory,
+// so the plugin finds everything at the offsets it expects.
+static uint8_t g_space[0x6A00000];
+static uint64_t g_base;
+static std::string g_out;
+
+static uint8_t* At(uint32_t offset)
+{
+    uint8_t* p = reinterpret_cast<uint8_t*>(g_base + offset);
+    if (p < g_space || p + 64 > g_space + sizeof g_space) {
+        std::printf("offset %X is outside the stand-in's memory\n", offset);
+        std::exit(3);
+    }
+    return p;
+}
+
+struct Setting { uint64_t table, value; const char* key; };
+struct Node { Setting* item; Node* next; };
+struct Collection { uint8_t head[0x118]; Node first; };
+static Collection g_ini, g_prefs;
+
+static void AddSetting(Collection& to, uint32_t offset, const char* key, uint64_t value)
+{
+    auto* s = reinterpret_cast<Setting*>(At(offset));
+    *s = { 1, value, key };
+    if (!to.first.item)
+        to.first.item = s;
+    else
+        to.first.next = new Node{ s, to.first.next };
+}
+
+// The code the plugin will count and find: a real function at the address of Main::OnIdle.
+static volatile LONG64 g_ran;
+static constexpr uint32_t kOnIdle = 0xD38E60, kAllocate = 0x1B0EFD0;
+
+static void PlaceCode()
+{
+    uint8_t* f = At(kOnIdle);
+    DWORD old;
+    VirtualProtect(f, 4096, PAGE_EXECUTE_READWRITE, &old);
+    const uint64_t counter = reinterpret_cast<uint64_t>(&g_ran);
+    const uint8_t start[] = { 0x48, 0x83, 0xEC, 0x28, 0x48, 0xB8 };                                  // sub rsp, 28h; mov rax, counter
+    const uint8_t rest[] = { 0xF0, 0x48, 0xFF, 0x00, 0xB8, 0xD2, 0x04, 0, 0, 0x48, 0x83, 0xC4, 0x28, 0xC3 };   // lock inc [rax]; mov eax, 1234; add rsp; ret
+    std::memcpy(f, start, sizeof start);
+    std::memcpy(f + sizeof start, &counter, 8);
+    std::memcpy(f + sizeof start + 8, rest, sizeof rest);
+
+    // Another "mod" has replaced MemoryManager::Allocate: a jump to a stub, and from there into its DLL.
+    uint8_t* stub = nullptr;
+    for (uint64_t near_ = g_base + 0x8000000; !stub && near_ < g_base + 0x70000000; near_ += 0x100000)
+        stub = static_cast<uint8_t*>(VirtualAlloc(reinterpret_cast<void*>(near_), 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    CHECK(stub != nullptr);
+    const uint64_t target = reinterpret_cast<uint64_t>(GetProcAddress(GetModuleHandleA("d3d11.dll"), "D3D11CreateDevice"));
+    const uint8_t jump[] = { 0xFF, 0x25, 0, 0, 0, 0 };
+    std::memcpy(stub, jump, sizeof jump);
+    std::memcpy(stub + 6, &target, 8);
+    uint8_t* allocate = At(kAllocate);
+    const int32_t distance = static_cast<int32_t>(stub - (allocate + 5));
+    allocate[0] = 0xE9;
+    std::memcpy(allocate + 1, &distance, 4);
+}
+
+// ---- Window and input -----------------------------------------------------------------------------------------------
+
+static HWND g_window;
+static IDXGISwapChain* g_chain;
+static ID3D11Device* g_device;
+static ID3D11DeviceContext* g_context;
+static int g_gameKeys;             // key presses that reached the game
+
+static LRESULT CALLBACK GameProc(HWND window, UINT message, WPARAM w, LPARAM l)
+{
+    g_gameKeys += message == WM_KEYDOWN;
+    return DefWindowProcA(window, message, w, l);
+}
+
+static void Frame()
+{
+    MSG m;
+    while (PeekMessageA(&m, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&m);
+        DispatchMessageA(&m);
+    }
+    const LONG64 before = g_ran;
+    CHECK(reinterpret_cast<int (*)()>(At(kOnIdle))() == 1234);   // the "game" runs its loop, counted or not
+    CHECK(g_ran == before + 1);
+    ID3D11Texture2D* back = nullptr;
+    ID3D11RenderTargetView* view = nullptr;
+    g_chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&back));
+    g_device->CreateRenderTargetView(back, nullptr, &view);
+    const float color[] = { 0.24f, 0.20f, 0.16f, 1 };
+    g_context->ClearRenderTargetView(view, color);
+    g_chain->Present(0, 0);
+    view->Release();
+    back->Release();
+}
+
+static void Frames(int n)
+{
+    for (int i = 0; i < n; ++i)
+        Frame(), Sleep(4);
+}
+
+static std::vector<uint8_t> Picture(const char* name = nullptr)
+{
+    ID3D11Texture2D *back = nullptr, *copy = nullptr;
+    g_chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&back));
+    D3D11_TEXTURE2D_DESC d;
+    back->GetDesc(&d);
+    d.Usage = D3D11_USAGE_STAGING, d.BindFlags = 0, d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    g_device->CreateTexture2D(&d, nullptr, &copy);
+    g_context->CopyResource(copy, back);
+    D3D11_MAPPED_SUBRESOURCE map{};
+    g_context->Map(copy, 0, D3D11_MAP_READ, 0, &map);
+    std::vector<uint8_t> pixels(size_t(d.Width) * d.Height * 3);
+    for (UINT y = 0; y < d.Height; ++y)
+        for (UINT x = 0; x < d.Width; ++x)
+            std::memcpy(&pixels[(size_t(y) * d.Width + x) * 3], static_cast<const uint8_t*>(map.pData) + y * map.RowPitch + x * 4, 3);
+    g_context->Unmap(copy, 0);
+    copy->Release();
+    back->Release();
+    if (name) {
+        std::ofstream out(fs::path(g_out) / name, std::ios::binary);
+        out << "P6\n" << d.Width << " " << d.Height << "\n255\n";
+        out.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
+    }
+    return pixels;
+}
+
+static bool Shown()
+{
+    const auto p = Picture();
+    size_t dark = 0;
+    for (size_t i = 0; i < p.size(); i += 3)
+        dark += p[i] < 45 && p[i + 1] < 50 && p[i + 2] < 55;
+    return dark * 3 > p.size() / 3;
+}
+
+static void Mouse(DWORD flags, LONG x = 0, LONG y = 0)
+{
+    INPUT i{};
+    i.type = INPUT_MOUSE;
+    i.mi = { x, y, 0, flags, 0, 0 };
+    SendInput(1, &i, sizeof i);
+    Frames(3);
+}
+
+static void Press(WORD key)
+{
+    for (const DWORD flags : { 0ul, static_cast<unsigned long>(KEYEVENTF_KEYUP) }) {
+        INPUT i{};
+        i.type = INPUT_KEYBOARD;
+        i.ki.wVk = key;
+        i.ki.wScan = static_cast<WORD>(MapVirtualKeyA(key, MAPVK_VK_TO_VSC));
+        i.ki.dwFlags = flags;
+        SendInput(1, &i, sizeof i);
+        Frames(3);
+    }
+}
+
+static POINT g_pointer = { 640, 360 };      // the plugin starts its pointer in the middle
+
+static void Click(LONG x, LONG y)
+{
+    Mouse(MOUSEEVENTF_MOVE, x - g_pointer.x, y - g_pointer.y);
+    g_pointer = { x, y };
+    Mouse(MOUSEEVENTF_LEFTDOWN);
+    Mouse(MOUSEEVENTF_LEFTUP);
+    Frames(3);
+}
+
+static std::string Text(const fs::path& path)
+{
+    std::string text;
+    ReadFile(path.string(), text);
+    return text;
+}
+
+static bool WaitFor(const std::function<bool()>& ready)
+{
+    for (int i = 0; i < 1500; ++i) {
+        if (ready())
+            return true;
+        Frames(2);
+    }
+    return false;
+}
+
+static bool Has(const std::string& text, const char* part)
+{
+    if (text.find(part) != std::string::npos)
+        return true;
+    std::printf("missing: %s\n", part);
+    return false;
+}
+
+// ---- F4SE -----------------------------------------------------------------------------------------------------------
+
+static void (*g_handler)(F4SEMessage*);
+
+static bool RunMain(const fs::path& plugin, const fs::path& data)
+{
+    g_base = reinterpret_cast<uint64_t>(GetModuleHandleA(nullptr));
+    const fs::path game = fs::path(g_out) / "game", user = fs::path(g_out) / "user", local = fs::path(g_out) / "local";
+    fs::remove_all(game), fs::remove_all(user), fs::remove_all(local);
+    const fs::path plugins = game / "Data" / "F4SE" / "Plugins";
+    fs::create_directories(plugins / "EngineInspector");
+    fs::create_directories(user);
+    fs::create_directories(local);
+    fs::copy_file(plugin, plugins / "EngineInspector.dll");
+    fs::copy_file(data / "EngineInspector.ini", plugins / "EngineInspector.ini");
+    for (const char* file : { "fo4_functions.bin", "fo4_settings.tsv" })
+        fs::copy_file(data / file, plugins / "EngineInspector" / file);
+    std::ofstream(user / "Fallout4.ini") << "[General]\niNumHWThreads=8\nuGridsToLoad=5\niMadeUpName=1\nbUseThreadedParticleSystem=1\n[Papyrus]\nfUpdateBudgetMS=1.2\n";
+    std::ofstream(user / "Fallout4Custom.ini") << "[General]\nuGridsToLoad=9\n[Papyrus]\nfUpdateBudgetMS=2.4\n";
+    std::ofstream(user / "Fallout4Prefs.ini") << "[General]\nuGridsToLoad=7\n";
+    std::ofstream(local / "Plugins.txt") << "*Active.esp\nInactive.esp\n";
+    std::ofstream(game / "Data" / "Active.ini") << "[Papyrus]\nfUpdateBudgetMS=3.5\n";
+    std::ofstream(game / "Data" / "Inactive.ini") << "[Papyrus]\nfUpdateBudgetMS=9\n";
+    fs::current_path(game);
+
+    // 1. Load the plugin. Nothing of the game exists yet.
+    const HMODULE module = LoadLibraryA((plugins / "EngineInspector.dll").string().c_str());
+    CHECK(module != nullptr);
+    if (!module)
+        return false;
+    const auto query = reinterpret_cast<bool (*)(const F4SEInterface*, PluginInfo*)>(GetProcAddress(module, "F4SEPlugin_Query"));
+    const auto load = reinterpret_cast<bool (*)(const F4SEInterface*)>(GetProcAddress(module, "F4SEPlugin_Load"));
+    static F4SEMessagingInterface messaging{};
+    messaging.interfaceVersion = 1;
+    messaging.RegisterListener = [](uint32_t, const char* sender, void (*h)(F4SEMessage*)) { g_handler = h; return std::strcmp(sender, "F4SE") == 0; };
+    F4SEInterface f4se{};
+    f4se.f4seVersion = 0x00060170;             // 0.6.23
+    f4se.runtimeVersion = kRuntime_1_10_163;
+    f4se.QueryInterface = [](uint32_t id) -> void* { return id == kF4SEMessaging ? &messaging : nullptr; };
+    f4se.GetPluginHandle = []() -> uint32_t { return 1; };
+    PluginInfo info{};
+    CHECK(query(&f4se, &info));
+    CHECK(load(&f4se));
+    CHECK(g_handler != nullptr);
+    if (!g_handler)
+        return false;
+
+    // 2. The game starts up.
+    float budget = 3.5f;
+    uint32_t bits;
+    std::memcpy(&bits, &budget, 4);
+    AddSetting(g_ini, 0x36D4898, "iNumHWThreads:General", 8);
+    AddSetting(g_prefs, 0x36D9B48, "uGridsToLoad:General", 7);
+    // The offsets of these two come from the real list.
+    std::string settings = Text(data / "fo4_settings.tsv");
+    for (const char* key : { "bUseThreadedParticleSystem:General", "fUpdateBudgetMS:Papyrus" }) {
+        const size_t row = settings.find("\n" + std::string(key) + "\t");
+        CHECK(row != std::string::npos);
+        AddSetting(g_ini, static_cast<uint32_t>(std::strtoul(settings.c_str() + row + 2 + std::strlen(key), nullptr, 16)), key, key[0] == 'f' ? bits : 1);
+    }
+    static std::string names[1200];
+    for (uint32_t i = 0; i < 1200; ++i) {
+        names[i] = "iFiller" + std::to_string(i) + ":General";
+        AddSetting(g_ini, 0x3000000 + i * 0x18, names[i].c_str(), i);
+    }
+    *reinterpret_cast<Collection**>(At(0x5EDB528)) = &g_ini;
+    *reinterpret_cast<Collection**>(At(0x5B5BE58)) = &g_prefs;
+    static const char* files[] = { "Fallout4.ini", "Fallout4Custom.ini", "Fallout4Prefs.ini" };
+    for (uint32_t i = 0; i < 3; ++i)
+        *reinterpret_cast<const char**>(At(0x378E410 + i * 8)) = files[i];
+    const std::string userText = user.string() + "\\", localText = local.string() + "\\";
+    std::memcpy(At(0x5EDB640), userText.c_str(), userText.size() + 1);
+    std::memcpy(At(0x5EDB530), localText.c_str(), localText.size() + 1);
+    PlaceCode();
+    {   // fingerprints of the stand-in's own code, one of them wrong, as if a mod had changed that function
+        std::ofstream out(plugins / "EngineInspector" / "fo4_fingerprints.tsv");
+        for (const uint32_t offset : { kOnIdle, kOnIdle + 8, kAllocate }) {
+            uint8_t hash[32];
+            BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0, At(offset), 16, hash, 32);
+            hash[0] ^= offset == kAllocate;
+            out << std::hex << offset << "\t" << std::dec << 16 << "\t";
+            char two[3];
+            for (const uint8_t b : hash)
+                std::snprintf(two, 3, "%02x", b), out << two;
+            out << "\n";
+        }
+    }
+
+    // The first message can come before there is a window.
+    F4SEMessage message{ "F4SE", 0, 0, nullptr };
+    for (uint32_t type = 0; type < 11; ++type)
+        if (type != kMessageGameLoaded)
+            message.type = type, g_handler(&message);
+
+    WNDCLASSA kind{};
+    kind.lpfnWndProc = &GameProc;
+    kind.hInstance = GetModuleHandleA(nullptr);
+    kind.lpszClassName = "Fallout4";
+    RegisterClassA(&kind);
+    g_window = CreateWindowExA(0, "Fallout4", "Fallout4", WS_POPUP | WS_VISIBLE, 0, 0, 1280, 720, nullptr, nullptr, kind.hInstance, nullptr);
+    DXGI_SWAP_CHAIN_DESC d{};
+    d.BufferCount = 1;
+    d.BufferDesc = { 1280, 720, {}, DXGI_FORMAT_R8G8B8A8_UNORM, {}, {} };
+    d.BufferUsage = 0x430;
+    d.OutputWindow = g_window;
+    d.SampleDesc.Count = 1;
+    d.Windowed = TRUE;
+    d.SwapEffect = DXGI_SWAP_EFFECT_SEQUENTIAL;
+    d.Flags = 2;
+    CHECK(SUCCEEDED(D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &d, &g_chain, &g_device, nullptr, &g_context)));
+    static struct { HWND window; uint64_t gap[2]; IDXGISwapChain* chain; } renderWindow;
+    renderWindow = { g_window, {}, g_chain };
+    *reinterpret_cast<void**>(At(0x609BF90)) = &renderWindow;
+    RAWINPUTDEVICE raw[] = { { 1, 6, 0, g_window }, { 1, 2, 0, g_window } };
+    RegisterRawInputDevices(raw, 2, sizeof raw[0]);
+    SetForegroundWindow(g_window);
+    Frames(5);
+
+    // 3. "Game loaded", from a loading thread, while the main thread keeps drawing.
+    std::atomic<bool> sent = false;
+    std::thread loader([&] {
+        F4SEMessage m{ "F4SE", kMessageGameLoaded, 0, nullptr };
+        g_handler(&m);
+        g_handler(&m);
+        sent = true;
+    });
+    while (!sent)
+        Frame();
+    loader.join();
+    const fs::path log = user / "F4SE" / "EngineInspector.log";
+    std::string text = Text(log);
+    CHECK(Has(text, "F4SE 0.6.23") || Has(text, "F4SE 6.23"));
+    CHECK(Has(text, "2 of 3 samples match"));
+    CHECK(Has(text, "Trying again later"));
+    CHECK(Has(text, "Ready."));
+
+    // 4. Use it.
+    CHECK(!Shown());
+    const int keys = g_gameKeys;
+    Press(VK_F7);
+    CHECK(g_gameKeys == keys);
+    CHECK(WaitFor([&] { return Has(Text(log), "Settings found") && Shown(); }));
+    Frames(10);
+    const auto first = Picture("game_1_ini.ppm");
+    Click(916 - 40, 126);                      // Save report
+    const fs::path report = user / "F4SE" / "EngineInspector_report.txt";
+    for (const LONG x : { 860, 840, 880, 900 })
+        if (!fs::exists(report))
+            Click(x, 126);
+    text = Text(report);
+    CHECK(Has(text, "Not what it seems"));
+    CHECK(Has(text, "Never used"));
+    CHECK(Has(text, "Not a Fallout 4 setting"));
+    CHECK(Has(text, "Wrong file"));
+    CHECK(Has(text, "A mod changes this"));
+    CHECK(Has(text, "Active.ini"));
+    CHECK(text.find("Inactive.ini") == std::string::npos);
+    CHECK(Has(text, "In game now: 3.5"));
+
+    Click(240, 96);                            // Functions
+    CHECK(Picture() != first);
+    Click(250, 135);
+    for (const char c : std::string("0XD38E60"))
+        Press(static_cast<WORD>(c));
+    CHECK(g_gameKeys == keys);                 // typing stays in the window
+    Frames(5);
+    Click(200, 176);                           // the only result
+    Frames(5);
+    Click(569, 198);                           // Count calls
+    CHECK(Has(Text(log), "Start counting Main::OnIdle"));
+    CHECK(At(kOnIdle)[0] == 0xE9);
+    Picture("game_2_functions.ppm");
+    Frames(120);
+    Click(313, 96);                            // Call counters
+    Frames(60);
+    Picture("game_3_counters.ppm");
+
+    Click(415, 96);                            // Changed by mods
+    Click(170, 126);                           // Scan
+    CHECK(WaitFor([&] { return Text(log).find("Places changed by mods") != std::string::npos; }));
+    Frames(10);
+    Picture("game_4_changed.ppm");
+    const fs::path list = user / "F4SE" / "EngineInspector_changed_by_mods.txt";
+    for (const LONG x : { 440, 420, 430, 450 })
+        if (!fs::exists(list))
+            Click(x, 126);
+    text = Text(list);
+    CHECK(Has(text, "d3d11.dll\tMemoryManager::Allocate"));
+    CHECK(text.find("OnIdle") == std::string::npos);   // our own counter isn't a mod
+    std::printf("%s", text.substr(0, 600).c_str());
+
+    // Closing and opening again, on a "loading screen" that is drawn from another thread.
+    Press(VK_F7);
+    CHECK(!Shown());
+    Press(VK_F7);
+    CHECK(Shown());
+    std::atomic<bool> stop = false;
+    std::thread screen([&] {
+        while (!stop)
+            g_chain->Present(0, 0), Sleep(1);
+    });
+    for (int i = 0; i < 200; ++i) {
+        MSG m;
+        while (PeekMessageA(&m, nullptr, 0, 0, PM_REMOVE))
+            TranslateMessage(&m), DispatchMessageA(&m);
+        INPUT move{};
+        move.type = INPUT_MOUSE;
+        move.mi = { i % 2 ? 5 : -5, i % 3 ? 3 : -6, 0, MOUSEEVENTF_MOVE, 0, 0 };
+        SendInput(1, &move, sizeof move);
+        Sleep(2);
+    }
+    stop = true;
+    screen.join();
+    Frames(10);
+    CHECK(Shown());
+    Press(VK_F7);
+    CHECK(Text(log).find("Error ") == std::string::npos);
+    std::printf("--- the plugin's log\n%s---\n", Text(log).c_str());
+    return true;
+}
+
+int main(int argc, char** argv)
+{
+    if (argc != 4)
+        return 2;
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    g_out = fs::absolute(argv[3]).string();
+    fs::create_directories(g_out);
+    RunMain(fs::absolute(argv[1]), fs::absolute(argv[2]));
+    return Finish();                           // leaves with the plugin loaded and its hooks in place, like the game
+}

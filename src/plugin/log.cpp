@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <mutex>
+#include <share.h>
 
 namespace fo4 {
 
@@ -12,7 +13,7 @@ void OpenLog(const std::string& path)
 {
     std::scoped_lock hold(g_lock);
     if (!g_file)
-        fopen_s(&g_file, path.c_str(), "w");
+        g_file = _fsopen(path.c_str(), "w", _SH_DENYWR);   // others may read it while the game runs
 }
 
 void Log(const std::string& text)

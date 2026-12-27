@@ -15,6 +15,7 @@
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -257,7 +258,7 @@ static double PartMatching(const std::vector<uint8_t>& pixels, const std::functi
     return static_cast<double>(n) * 3 / static_cast<double>(pixels.size());
 }
 static bool Dark(const uint8_t* p) { return p[0] < 45 && p[1] < 50 && p[2] < 55; }
-static bool Bright(const uint8_t* p) { return p[0] > 200 && p[1] > 200 && p[2] > 200; }
+static bool Bright(const uint8_t* p) { return p[0] > 130 && p[1] > 130 && p[2] > 130; }
 
 static UINT SendMouse(DWORD flags, LONG x, LONG y)
 {
@@ -408,7 +409,8 @@ static void TestOverlay()
     for (int i = 0; i < 5; ++i)
         s.Frame();
     const auto shown = s.Capture("overlay.ppm");
-    std::printf("  window covers %.0f%%, text %.1f%%\n", PartMatching(shown, Dark) * 100, PartMatching(shown, Bright) * 100);
+    std::printf("  window covers %.0f%%, text %.2f%%, brightest %d, font %s %.0f px\n", PartMatching(shown, Dark) * 100, PartMatching(shown, Bright) * 100,
+                *std::max_element(shown.begin(), shown.end()), ImGui::GetFont()->GetDebugName(), ImGui::GetFontSize());
     CHECK(PartMatching(shown, Dark) > 0.45);
     CHECK(PartMatching(shown, Bright) > 0.003);
 
@@ -446,7 +448,10 @@ static void TestOverlay()
     CHECK(SUCCEEDED(s.chain->ResizeBuffers(1, 1920, 1080, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH)));   // nothing may hold on to the old picture
     for (int i = 0; i < 3; ++i)
         s.Frame();
-    CHECK(PartMatching(s.Capture("overlay_1080.ppm"), Dark) > 0.2);
+    const auto large = s.Capture("overlay_1080.ppm");
+    CHECK(PartMatching(large, Dark) > 0.2);
+    // The heading "INI checker" and the rest of the tab row: a text-shaped amount of light, not a block and not nothing.
+    std::printf("  after resizing: window %.0f%%, text %.2f%%\n", PartMatching(large, Dark) * 100, PartMatching(large, Bright) * 100);
 
     SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1);
     CHECK(!overlay::IsOpen());

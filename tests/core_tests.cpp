@@ -332,6 +332,18 @@ static void TestPerformance()
     CHECK_EQUAL(causes[0].lost, 100.0);
     CHECK(r.Average(StActor).elsewhere > 8.9f && r.Average(StActor).elsewhere < 9.2f);
     CHECK_EQUAL(r.Average(StActor).calls, 1000u);
+    PerfRecording gap;                                 // time that no timer saw
+    for (int i = 0; i < 100; ++i) {
+        PerfFrame f = frame(i);
+        if (i >= 80)
+            f.ms += 200, f.cost[StScripts].ms = 0.1f;
+        if (i == 90)
+            f.cost[StAttach].elsewhere = 190;
+        if (Stutter* s = gap.Add(f))
+            CHECK_EQUAL(s->cause, static_cast<int>(i == 90 ? StAttach : StOutside));
+        if (i == 90)
+            CHECK_EQUAL(gap.StutterCount(), 11);
+    }
     const std::string report = r.Report();
     CHECK(report.find("0:10\t80.0 ms instead of 20.0\tAdding and removing cells around you (other thread), new shader\tcell 0000ABCD at 1, 2, 3") != std::string::npos);
     CHECK(report.find("Pip-Boy: rebuilding an item, in a menu") != std::string::npos);

@@ -50,14 +50,20 @@ const std::array<Stage, StCount> kStages = { {
     { 0x1297120, 1563, "LoadingMenu::AdvanceMovie", "Loading screen", StageKind::Sign },
     { 0x047E380, 138, "TESObjectREFR::PlayWeaponFireSounds", "Weapon fired", StageKind::Sign },
     { 0, 0, "IDXGISwapChain::Present", "Graphics card, V-Sync or frame limit", StageKind::Wait },
+    { 0, 0, "not in any timed function", "Outside the game's main loop", StageKind::Wait },
 } };
 
 const char* StageLabel(int stage) { return stage >= 0 && stage < StCount ? kStages[static_cast<size_t>(stage)].label : "Unknown"; }
 
 static size_t U(int i) { return static_cast<size_t>(i); }
 
-Stutter* PerfRecording::Add(const PerfFrame& frame)
+Stutter* PerfRecording::Add(const PerfFrame& measured)
 {
+    PerfFrame frame = measured;
+    float known = 0;
+    for (const StageCost& c : frame.cost)
+        known += c.ms;
+    frame.cost[StOutside] = { std::max(0.f, frame.ms - known), 0, 0 };
     ++seen_;
     for (size_t i = 0; i < StCount; ++i)
         calls_[i] += frame.cost[i].calls;
@@ -70,10 +76,10 @@ Stutter* PerfRecording::Add(const PerfFrame& frame)
     }
 
     float typical = 0;
-    if (const size_t known = std::min(recentCount_, recent_.size()); known >= 30) {
+    if (const size_t count = std::min(recentCount_, recent_.size()); count >= 30) {
         std::array<float, 120> sorted = recent_;
-        const auto middle = sorted.begin() + static_cast<std::ptrdiff_t>(known / 2);
-        std::nth_element(sorted.begin(), middle, sorted.begin() + static_cast<std::ptrdiff_t>(known));
+        const auto middle = sorted.begin() + static_cast<std::ptrdiff_t>(count / 2);
+        std::nth_element(sorted.begin(), middle, sorted.begin() + static_cast<std::ptrdiff_t>(count));
         typical = *middle;
     }
     recent_[recentCount_++ % recent_.size()] = frame.ms;
@@ -115,7 +121,7 @@ Stutter* PerfRecording::Add(const PerfFrame& frame)
     }
     Stutter s{ frame, typical, main, false, {} };
     // Waiting isn't a cause. Whatever kept the other threads busy for most of that time is.
-    if ((main == StWorkers || main == StWorkersEnd || main == StFrame) && other >= 0 && otherExtra > mainExtra * 0.4f)
+    if ((main == StWorkers || main == StWorkersEnd || main == StFrame || main == StOutside) && other >= 0 && otherExtra > mainExtra * 0.4f)
         s.cause = other, s.elsewhere = true;
     ++stutterCount_;
     ++m.stutters;
@@ -215,10 +221,18 @@ std::string PerfRecording::Report() const
         text += Format("%d\t%.0f\t%.0f\t%s [%s]\n", c.count, c.lost, c.worst, StageLabel(c.stage), kStages[U(c.stage)].function);
 
     text += "\nWhere the time goes, average per frame\nmain ms\tother threads ms\tcalls per 100 frames\tlongest ms\tpart\n";
+    std::string unused;
     for (int i = 0; i < StCount; ++i) {
         const StageCost a = Average(i);
+        if (!calls_[U(i)] && i != StOutside) {
+            unused += std::string(unused.empty() ? "" : ", ") + kStages[U(i)].function;
+            continue;
+        }
         text += Format("%.3f\t%.3f\t%u\t%.1f\t%s [%s]\n", a.ms, a.elsewhere, a.calls, total_[U(i)].worst, StageLabel(i), kStages[U(i)].function);
     }
+
+    if (!unused.empty())
+        text += "Never ran: " + unused + "\n";
 
     text += "\nMinute by minute\nminute\tfps\tlongest ms\tstutters\n";
     for (size_t i = 0; i < minutes_.size(); ++i)

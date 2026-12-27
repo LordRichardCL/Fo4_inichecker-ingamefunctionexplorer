@@ -21,6 +21,7 @@ enum StageId : uint8_t {
     StWorkersEnd, StPipBoy, StLoading, StShot,
     StHooked,                      // how many of the above are functions
     StPresent = StHooked,          // handing the picture over; timed where the plugin already is
+    StOutside,                     // what is left of the frame; worked out here
     StCount
 };
 extern const std::array<Stage, StCount> kStages;

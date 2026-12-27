@@ -1,6 +1,8 @@
 #include "fallout4.h"
 
+#include "frame_timer.h"
 #include "log.h"
+#include "overlay.h"
 #include "memory.h"
 
 #include <bcrypt.h>
@@ -8,6 +10,7 @@
 #include <dbghelp.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -26,6 +29,10 @@ static constexpr uint32_t kRenderWindow = 0x609BF90;    // -> { HWND at 0, IDXGI
 static constexpr uint32_t kLocalFolder = 0x5EDB530;     // char[260]: the AppData/Local/Fallout4 folder, ends in a slash
 static constexpr uint32_t kUserFolder = 0x5EDB640;      // char[260]: the Documents/My Games/Fallout4 folder, ends in a slash
 static constexpr uint32_t kMainIni = 0x378E410, kCustomIni = 0x378E418, kPrefsIni = 0x378E420;   // const char*
+static constexpr uint32_t kPlayer = 0x5AA4388;           // PlayerCharacter*
+static constexpr uint32_t kParentCell = 0xB8, kPosition = 0xD0, kFormId = 0x14, kCellFlags = 0x40;
+static constexpr uint32_t kUi = 0x58D0898, kPauseMenus = 0x1E0;   // UI*, and its number of open menus that pause
+static constexpr uint32_t kShaderHitch = 0x6541F94;     // bool: a shader was compiled since Main::OnIdle last looked
 static constexpr uint32_t kKnownSetting = 0x36D4898;    // iNumHWThreads:General
 
 std::string PluginFolder()
@@ -88,9 +95,10 @@ bool Fallout4::CheckCode()
     }
     // Other mods may have changed a few of these functions, so not every one has to match.
     Log("Game code check: " + std::to_string(same) + " of " + std::to_string(total) + " samples match 1.10.163.");
+    samples_ = total, sameSamples_ = same;
     codeMatches_ = total > 0 && same * 2 >= total;
     if (!codeMatches_)
-        Log("That is too few, so call counters are off. Everything else still works.");
+        Log("That is too few, so call counters and recording are off. Everything else still works.");
     return codeMatches_;
 }
 
@@ -133,6 +141,7 @@ void Fallout4::LearnSettings(SettingDatabase& settings)
             ++count;
         }
     }
+    settingsFound_ = count;
     if (count > 1000)
         settings.SetComplete();
     Log("Settings found in the running game: " + std::to_string(count));
@@ -284,6 +293,10 @@ std::vector<CodePatch> Fallout4::FindPatches(const FunctionDatabase& functions, 
     // Leave out our own counters.
     std::scoped_lock hold(watchLock_);
     const std::string self = ModuleAt(reinterpret_cast<uint64_t>(&PluginFolder));
+    if (frame_timer::Running())
+        std::erase_if(patches, [&](const CodePatch& p) {
+            return p.kind == CodePatch::Function && std::any_of(kStages.begin(), kStages.begin() + StHooked, [&](const Stage& s) { return s.offset == functions.Offset(p.function); });
+        });
     std::erase_if(patches, [&](const CodePatch& p) { return p.owner == self || (p.kind == CodePatch::Function && watched_.contains(p.function)); });
     Log("Places changed by mods: " + std::to_string(patches.size()));
     return patches;
@@ -328,9 +341,77 @@ void Fallout4::ReadTables(const FunctionDatabase& functions, const std::vector<C
                     [this](uint64_t address) { return OwnerOfCode(address, base_, size_); }, entries, patches);
 }
 
-std::string Fallout4::Facts()
+static std::string DateAndTime(const char* format)
 {
-    std::string text = "Log\n---\n" + LogText() + "\nLoaded F4SE plugins, and DLLs in the game's folder\n---\n";
+    SYSTEMTIME t;
+    GetLocalTime(&t);
+    char text[64];
+    std::snprintf(text, sizeof text, format, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    return text;
+}
+
+bool Fallout4::StartRecording(bool keep, std::string& error)
+{
+    if (!codeMatches_) {
+        error = "Recording is off, because the game's code isn't what this mod expects. See EngineInspector.log.";
+        return false;
+    }
+    std::scoped_lock hold(watchLock_);
+    frame_timer::Setup setup;
+    setup.base = base_;
+    setup.mainThread = GetWindowThreadProcessId(Window(), nullptr);
+    const HWND window = Window();
+    setup.describe = [this, window](PerfFrame& frame) {
+        uint64_t ui = 0;
+        uint32_t menus = 0;
+        uint8_t shader = 0;
+        frame.menu = Read(base_ + kUi, ui) && ui && Read(ui + kPauseMenus, menus) && menus > 0;
+        frame.shaders = Read(base_ + kShaderHitch, shader) && shader == 1;
+        frame.ignore = overlay::IsOpen() || GetForegroundWindow() != window;
+    };
+    setup.place = [this] {
+        Place place;
+        uint64_t player = 0, cell = 0;
+        float at[3] = {};
+        uint8_t flags = 0;
+        if (Read(base_ + kPlayer, player) && player && Read(player + kParentCell, cell) && cell && Read(player + kPosition, at) &&
+            Read(cell + kFormId, place.cell) && Read(cell + kCellFlags, flags)) {
+            place.known = true;
+            place.interior = flags & 1;
+            place.x = at[0], place.y = at[1], place.z = at[2];
+        }
+        return place;
+    };
+    if (keep) {
+        const std::string name = "EngineInspector_performance_" + DateAndTime("%04d-%02d-%02d_%02d-%02d-%02d") + ".txt";
+        setup.save = [this, name](const PerfRecording& recording) {
+            const std::string path = SaveText(name, HideUserNames(recording.Report()));
+            if (path.empty())
+                Log("The recording could not be saved.");
+        };
+    }
+    return frame_timer::Start(counters_, std::move(setup), DateAndTime("%04d-%02d-%02d %02d:%02d:%02d"), error);
+}
+
+void Fallout4::StopRecording()
+{
+    std::scoped_lock hold(watchLock_);
+    frame_timer::Stop(counters_);
+}
+
+bool Fallout4::Recording() { return frame_timer::Running(); }
+PerfRecording Fallout4::LastRecording() { return frame_timer::Result(); }
+
+static std::string RegistryText(const char* key, const char* name)
+{
+    char text[256] = {};
+    DWORD size = sizeof text - 1;
+    return RegGetValueA(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_SZ, nullptr, text, &size) == ERROR_SUCCESS ? Trim(text) : std::string("unknown");
+}
+
+static std::vector<std::string> ModulesInGameFolder()
+{
+    std::vector<std::string> names;
     char exe[MAX_PATH] = {};
     GetModuleFileNameA(nullptr, exe, MAX_PATH);
     const std::string game = Lower(fs::path(exe).parent_path().string());
@@ -342,8 +423,140 @@ std::string Fallout4::Facts()
             GetModuleFileNameA(modules[i], path, MAX_PATH);
             const std::string lower = Lower(path);
             if (lower.find("f4se") != std::string::npos || lower.starts_with(game))
-                text += fs::path(path).filename().string() + "\n";
+                names.push_back(fs::path(path).filename().string());
         }
+    return names;
+}
+
+std::vector<Check> Fallout4::Checks()
+{
+    std::vector<Check> checks;
+    const auto add = [&checks](const char* name, Check::State state, std::string detail) { checks.push_back({ name, state, std::move(detail) }); };
+    add("Game code is 1.10.163", codeMatches_ ? Check::Passed : Check::Failed,
+        std::to_string(sameSamples_) + " of " + std::to_string(samples_) + " samples match");
+    add("The game's settings can be read", settingsFound_ > 2000 ? Check::Passed : Check::Failed, std::to_string(settingsFound_) + " found, about 2,300 expected");
+
+    uint64_t player = 0, cell = 0, ui = 0;
+    uint32_t menus = 0;
+    const bool uiFound = Read(base_ + kUi, ui) && ui && Read(ui + kPauseMenus, menus) && menus < 100;
+    add("The game's menus can be read", uiFound ? Check::Passed : Check::Failed, uiFound ? std::to_string(menus) + " pausing the game now" : "");
+    Read(base_ + kPlayer, player);
+    if (player)
+        Read(player + kParentCell, cell);
+    add("Where you are", Check::Info, cell ? "in the world" : player ? "main menu, no save loaded" : "no player yet");
+
+    MEMORYSTATUSEX memory{};
+    memory.dwLength = sizeof memory;
+    GlobalMemoryStatusEx(&memory);
+    SYSTEM_INFO system;
+    GetSystemInfo(&system);
+    add("Processor and memory", Check::Info,
+        RegistryText("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", "ProcessorNameString") + ", " + std::to_string(system.dwNumberOfProcessors) +
+            " threads, " + std::to_string((memory.ullTotalPhys + (1ull << 29)) >> 30) + " GB, Windows build " +
+            RegistryText("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", "CurrentBuild"));
+
+    if (IDXGISwapChain* chain = SwapChain()) {
+        std::string card = "unknown card";
+        IDXGIDevice* device = nullptr;
+        IDXGIAdapter* adapter = nullptr;
+        DXGI_ADAPTER_DESC about{};
+        if (SUCCEEDED(chain->GetDevice(__uuidof(IDXGIDevice), reinterpret_cast<void**>(&device)))) {
+            if (SUCCEEDED(device->GetAdapter(&adapter))) {
+                if (SUCCEEDED(adapter->GetDesc(&about))) {
+                    char name[256] = {};
+                    WideCharToMultiByte(CP_UTF8, 0, about.Description, -1, name, sizeof name - 1, nullptr, nullptr);
+                    card = std::string(name) + ", " + std::to_string(about.DedicatedVideoMemory >> 20) + " MB";
+                }
+                adapter->Release();
+            }
+            device->Release();
+        }
+        add("Graphics card", Check::Info, card);
+        DXGI_SWAP_CHAIN_DESC screen{};
+        BOOL full = FALSE;
+        chain->GetDesc(&screen);
+        chain->GetFullscreenState(&full, nullptr);
+        const bool border = GetWindowLongPtrA(Window(), GWL_STYLE) & WS_CAPTION;
+        add("Display", Check::Info, std::to_string(screen.BufferDesc.Width) + " x " + std::to_string(screen.BufferDesc.Height) +
+            (full ? ", fullscreen" : border ? ", windowed" : ", borderless window") + ", format " + std::to_string(screen.BufferDesc.Format) +
+            ", swap effect " + std::to_string(screen.SwapEffect));
+    }
+    std::string extras;
+    for (const std::string& name : ModulesInGameFolder())
+        for (const char* known : { "d3d11.dll", "dxgi.dll", "d3dcompiler_46e.dll", "enb", "reshade", "nvngx", "sl.", "amd_fidelityfx", "libxess", "dinput8.dll", "winhttp.dll" })
+            if (Lower(name).starts_with(known)) {
+                extras += (extras.empty() ? "" : ", ") + name;
+                break;
+            }
+    add("Graphics add-ons in the game's folder", Check::Info, extras.empty() ? "none found" : extras);
+    return checks;
+}
+
+// Files from our folder that were written in the last days, newest first.
+static std::vector<fs::path> Recent(const std::string& folder, std::string_view start, size_t limit)
+{
+    std::vector<std::pair<fs::file_time_type, fs::path>> found;
+    std::error_code error;
+    const auto oldest = fs::file_time_type::clock::now() - std::chrono::hours(72);
+    for (fs::directory_iterator at(folder, error), end; !error && at != end; at.increment(error)) {
+        const std::string name = Lower(at->path().filename().string());
+        std::error_code unreadable;
+        const auto time = fs::last_write_time(at->path(), unreadable);
+        if (!unreadable && time >= oldest && name.starts_with(start) && (name.ends_with(".log") || name.ends_with(".txt")))
+            found.emplace_back(time, at->path());
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    std::vector<fs::path> paths;
+    for (size_t i = 0; i < found.size() && i < limit; ++i)
+        paths.push_back(found[i].second);
+    return paths;
+}
+
+std::string Fallout4::EarlierFiles()
+{
+    const std::string folder = UserFolder() + "F4SE\\";
+    std::string text;
+    const auto add = [&text](const fs::path& path, size_t limit, bool end) {
+        std::string content;
+        if (!ReadFile(path.string(), content))
+            return;
+        text += "\n\n---- " + path.filename().string() + ", " + std::to_string(content.size()) + " bytes" + (content.size() > limit ? ", shortened" : "") + "\n\n";
+        text += content.size() <= limit ? content : end ? content.substr(content.size() - limit) : content.substr(0, limit);
+    };
+    const auto crashes = Recent(folder, "crash-", 3);
+    text += crashes.empty() ? "No crash logs from the last three days.\n" : "";
+    for (const fs::path& path : crashes)
+        add(path, 250'000, false);
+    for (const fs::path& path : Recent(folder, "engineinspector_performance_", 6))
+        add(path, 400'000, false);
+    for (const fs::path& path : Recent(folder, "engineinspector_previous", 1))
+        add(path, 60'000, true);
+    for (const char* name : { "f4se.log", "Buffout4.log" })
+        add(folder + name, 60'000, true);
+    std::string local, list;
+    if (ReadText(base_ + kLocalFolder, local, 260) && ReadFile(local + "Plugins.txt", list)) {
+        text += "\n\n---- Active plugins\n\n";
+        for (size_t at = 0; at < list.size();) {
+            const size_t end = std::min(list.find('\n', at), list.size());
+            if (list[at] == '*')
+                text += Trim(list.substr(at + 1, end - at - 1)) + "\n";
+            at = end + 1;
+        }
+    }
+    return text;
+}
+
+std::string Fallout4::LoadText(const std::string& fileName)
+{
+    std::string text;
+    return ReadFile(UserFolder() + "F4SE\\" + fileName, text) ? text : std::string();
+}
+
+std::string Fallout4::Facts()
+{
+    std::string text = "Log\n---\n" + LogText() + "\nLoaded F4SE plugins, and DLLs in the game's folder\n---\n";
+    for (const std::string& name : ModulesInGameFolder())
+        text += name + "\n";
     return text;
 }
 

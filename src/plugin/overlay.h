@@ -3,13 +3,17 @@
 #include <dxgi.h>
 
 #include <functional>
+#include <string>
 
 namespace fo4::overlay {
 
 struct Options {
-    int toggleKey = VK_F7;
+    int toggleKey = VK_F7, recordKey = VK_F8;
     float fontSize = 0;            // 0: chosen from the screen size
     std::function<void(float scale)> style;
+    std::function<void()> record;                 // recordKey was pressed
+    std::function<std::string()> banner;          // a line to show while the window is closed; empty for none
+    std::function<void(const std::string&)> drawBanner;
     std::function<void(bool& open, uint64_t frame, double seconds)> draw;
 };
 

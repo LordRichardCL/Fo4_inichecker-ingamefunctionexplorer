@@ -33,16 +33,25 @@ public:
     void FindTables(std::vector<ClassTable>& tables) override;
     void ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables, std::vector<TableEntry>& entries,
                     std::vector<CodePatch>& patches) override;
+    bool StartRecording(bool keep, std::string& error) override;
+    void StopRecording() override;
+    bool Recording() override;
+    PerfRecording LastRecording() override;
+    std::vector<Check> Checks() override;
     std::string Facts() override;
+    std::string EarlierFiles() override;
+    std::string LoadText(const std::string& fileName) override;
     std::string SaveText(const std::string& fileName, const std::string& text) override;
 
 private:
     std::string IniName(uint32_t pointer, const char* expected) const;
 
     uint64_t base_ = 0, size_ = 0;
-    bool codeMatches_ = false;              // call counters stay off without this
+    bool codeMatches_ = false;              // call counters and timers stay off without this
+    int samples_ = 0, sameSamples_ = 0;
+    int settingsFound_ = 0;
     CallCounters counters_;
-    mutable std::mutex watchLock_;
+    mutable std::mutex watchLock_;          // also for the hooks of the timers
     std::unordered_map<uint32_t, uint64_t> watched_;   // function index -> address
 };
 

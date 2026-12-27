@@ -51,6 +51,18 @@ public:
             patches.push_back({ fo4::FunctionDatabase::npos, tables[0].offset, fo4::CodePatch::Table, "ExampleCamera.dll", tables[0].name + ", entry 0" });
     }
     std::string Facts() override { return "Preview\n"; }
+    bool StartRecording(bool, std::string&) override { return recording_ = true; }
+    void StopRecording() override { recording_ = false; }
+    bool Recording() override { return recording_; }
+    fo4::PerfRecording LastRecording() override { return sample; }
+    std::vector<fo4::Check> Checks() override
+    {
+        return { { "Game code is 1.10.163", fo4::Check::Passed, "16 of 16 samples match" }, { "Display", fo4::Check::Info, "2560 x 1440, borderless window" } };
+    }
+    std::string EarlierFiles() override { return "None\n"; }
+    std::string LoadText(const std::string& name) override { return files[name]; }
+    std::map<std::string, std::string> files;
+    fo4::PerfRecording sample;
     bool StartWatch(const fo4::FunctionDatabase&, uint32_t f, std::string&) override { watched_.push_back(f); return true; }
     void StopWatch(uint32_t f) override { std::erase(watched_, f); }
     std::vector<fo4::WatchSample> Watches(const fo4::FunctionDatabase& db) override
@@ -77,9 +89,10 @@ public:
         add("PlayerCharacter::UpdateCamera", false, "ExampleCamera.dll");
         return out;
     }
-    std::string SaveText(const std::string& name, const std::string&) override { return "C:\\Users\\You\\Documents\\My Games\\Fallout4\\F4SE\\" + name; }
+    std::string SaveText(const std::string& name, const std::string& text) override { files[name] = text; return "C:\\Users\\You\\Documents\\My Games\\Fallout4\\F4SE\\" + name; }
 
 private:
+    bool recording_ = false;
     std::string folder_;
     std::map<std::string, std::string> changed_;
     std::vector<uint32_t> watched_;

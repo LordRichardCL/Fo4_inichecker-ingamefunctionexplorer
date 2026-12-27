@@ -1,11 +1,13 @@
 #include "../ui/inspector.h"
 #include "f4se.h"
 #include "fallout4.h"
+#include "frame_timer.h"
 #include "log.h"
 #include "overlay.h"
 
 #include <shlobj.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <mutex>
@@ -17,10 +19,12 @@ static uint32_t g_handle;
 static Fallout4* g_game;
 static Inspector* g_inspector;     // made the first time the window opens, so the game starts no slower
 
-static int ReadKey(const std::string& ini)
+static int ReadKey(const std::string& ini, const char* name, const char* normal, std::string* shown = nullptr)
 {
     char text[32] = {};
-    GetPrivateProfileStringA("Main", "ToggleKey", "F7", text, sizeof text, ini.c_str());
+    GetPrivateProfileStringA("Main", name, normal, text, sizeof text, ini.c_str());
+    if (shown)
+        *shown = Trim(text);
     const std::string key = Lower(Trim(text));
     const struct { const char* name; int code; } names[] = {
         { "insert", VK_INSERT }, { "delete", VK_DELETE }, { "home", VK_HOME }, { "end", VK_END }, { "pageup", VK_PRIOR },
@@ -35,8 +39,49 @@ static int ReadKey(const std::string& ini)
     if (key.starts_with("0x"))
         if (const long code = std::strtol(key.c_str(), nullptr, 16); code > 0 && code < 256)
             return static_cast<int>(code);
-    Log("ToggleKey \"" + key + "\" isn't known. Using F7.");
-    return VK_F7;
+    Log(std::string(name) + " \"" + key + "\" isn't known. Using " + normal + ".");
+    if (shown)
+        *shown = normal;
+    return VK_F1 + std::atoi(normal + 1) - 1;
+}
+
+// ---- The record key, and the line on the screen that goes with it ----
+static std::string g_recordKey, g_toggleKey;
+static std::mutex g_noticeLock;
+static std::string g_notice;
+static uint64_t g_noticeUntil;
+
+static void Notice(const std::string& text)
+{
+    std::scoped_lock hold(g_noticeLock);
+    g_notice = text;
+    g_noticeUntil = GetTickCount64() + 8000;
+}
+
+static void ToggleRecording()
+{
+    if (g_game->Recording()) {
+        g_game->StopRecording();
+        const PerfRecording done = g_game->LastRecording();
+        Notice("Recording stopped, " + std::to_string(done.StutterCount()) + " stutters. " + g_toggleKey + ", Performance shows the result.");
+        return;
+    }
+    std::string error;
+    if (!g_game->StartRecording(true, error))
+        Notice(error);
+}
+
+static std::string Banner()
+{
+    if (g_game->Recording()) {
+        const auto now = frame_timer::Now();
+        char text[128];
+        std::snprintf(text, sizeof text, "REC %d:%02d   stutters: %d   %s stops", static_cast<int>(now.seconds) / 60, static_cast<int>(now.seconds) % 60,
+                      now.stutters, g_recordKey.c_str());
+        return text;
+    }
+    std::scoped_lock hold(g_noticeLock);
+    return GetTickCount64() < g_noticeUntil ? g_notice : std::string();
 }
 
 static void OpenLogIn(std::string folder)
@@ -75,7 +120,11 @@ static void OnMessage(F4SEMessage* message)
     }
     const std::string ini = PluginFolder() + "EngineInspector.ini";
     overlay::Options options;
-    options.toggleKey = ReadKey(ini);
+    options.toggleKey = ReadKey(ini, "ToggleKey", "F7", &g_toggleKey);
+    options.recordKey = ReadKey(ini, "RecordKey", "F8", &g_recordKey);
+    options.record = &ToggleRecording;
+    options.banner = &Banner;
+    options.drawBanner = &Inspector::DrawBanner;
     options.fontSize = static_cast<float>(GetPrivateProfileIntA("Main", "FontSize", 0, ini.c_str()));
     options.style = &Inspector::ApplyStyle;
     options.draw = [](bool& open, uint64_t frame, double seconds) {
@@ -91,7 +140,7 @@ extern "C" __declspec(dllexport) bool F4SEPlugin_Query(const F4SEInterface* f4se
 {
     info->infoVersion = 1;
     info->name = "EngineInspector";
-    info->version = 1;
+    info->version = 3;
     return !f4se->isEditor && f4se->runtimeVersion == kRuntime_1_10_163;
 }
 

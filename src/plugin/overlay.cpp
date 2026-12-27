@@ -1,5 +1,6 @@
 #include "overlay.h"
 
+#include "frame_timer.h"
 #include "log.h"
 #include "memory.h"
 
@@ -104,7 +105,8 @@ bool Start(IDXGISwapChain* swapChain, float height)
     return ImGui_ImplDX11_Init(g_device, g_context);
 }
 
-void Render(IDXGISwapChain* swapChain)
+// Draws the window, or only a line of text when there is one.
+void Render(IDXGISwapChain* swapChain, const std::string& banner)
 {
     ID3D11Texture2D* target = nullptr;
     if (FAILED(swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&target)))) {
@@ -121,7 +123,8 @@ void Render(IDXGISwapChain* swapChain)
         return;
     }
 
-    HoldCursor(true);
+    if (banner.empty())
+        HoldCursor(true);
     ImGuiIO& io = ImGui::GetIO();
     const ImVec2 screen(static_cast<float>(desc.Width), static_cast<float>(desc.Height));
     if (g_screen.x != screen.x || g_screen.y != screen.y) {
@@ -130,7 +133,7 @@ void Render(IDXGISwapChain* swapChain)
         io.AddMousePosEvent(g_mouse.x, g_mouse.y);
     }
     io.DisplaySize = screen;
-    io.MouseDrawCursor = true;
+    io.MouseDrawCursor = banner.empty();
     const int64_t now = Now();
     io.DeltaTime = std::clamp(static_cast<float>(static_cast<double>(now - g_lastTime) / static_cast<double>(g_timeUnit)), 0.0001f, 0.25f);
     g_lastTime = now;
@@ -138,7 +141,10 @@ void Render(IDXGISwapChain* swapChain)
     ImGui_ImplDX11_NewFrame();
     ImGui::NewFrame();
     bool open = true;
-    g_options.draw(open, g_frame, static_cast<double>(now - g_startTime) / static_cast<double>(g_timeUnit));
+    if (banner.empty())
+        g_options.draw(open, g_frame, static_cast<double>(now - g_startTime) / static_cast<double>(g_timeUnit));
+    else
+        g_options.drawBanner(banner);
     ImGui::Render();
 
     ID3D11RenderTargetView* oldTargets[D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT] = {};
@@ -173,10 +179,10 @@ int Describe(EXCEPTION_POINTERS* error)
 }
 
 // A mistake in this window must not take the game down with it.
-void RenderSafely(IDXGISwapChain* swapChain)
+void RenderSafely(IDXGISwapChain* swapChain, const std::string& banner)
 {
     __try {
-        Render(swapChain);
+        Render(swapChain, banner);
     } __except (Describe(GetExceptionInformation())) {
         g_broken = true;
         g_open = false;
@@ -190,8 +196,18 @@ HRESULT STDMETHODCALLTYPE Present(IDXGISwapChain* swapChain, UINT interval, UINT
         ++g_frame;
         if (g_open && !g_broken) {
             std::scoped_lock hold(g_lock);
-            RenderSafely(swapChain);
+            RenderSafely(swapChain, {});
+        } else if (!g_broken && g_options.banner) {
+            if (const std::string banner = g_options.banner(); !banner.empty()) {
+                std::scoped_lock hold(g_lock);
+                RenderSafely(swapChain, banner);
+            }
         }
+        int64_t slot;
+        frame_timer::PresentBegins(slot);
+        const HRESULT result = g_present(swapChain, interval, flags);
+        frame_timer::PresentEnds(slot);
+        return result;
     }
     return g_present(swapChain, interval, flags);
 }
@@ -300,6 +316,11 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM w, LPARAM l)
             if (ImGui::GetCurrentContext())
                 ImGui::GetIO().ClearInputKeys(), ImGui::GetIO().ClearInputMouse();
         }
+        return 0;
+    }
+    if (message == WM_KEYDOWN && static_cast<int>(w) == g_options.recordKey && g_options.record) {
+        if (!(l & (1 << 30)))
+            g_options.record();
         return 0;
     }
     if (!g_open)

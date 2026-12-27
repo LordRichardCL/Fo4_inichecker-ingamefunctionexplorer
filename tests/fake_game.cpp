@@ -6,6 +6,7 @@
 // Usage: fake_game <EngineInspector.dll> <data folder> <work folder>
 #include "../src/core/function_db.h"
 #include "../src/core/ini_file.h"
+#include "../src/core/perf.h"
 #include "../src/plugin/f4se.h"
 #include "check.h"
 
@@ -63,6 +64,11 @@ static void AddSetting(Collection& to, uint32_t offset, const char* key, uint64_
 static volatile LONG64 g_ran;
 static constexpr uint32_t kOnIdle = 0xD38E60, kAllocate = 0x1B0EFD0;
 
+static bool g_hitch;               // the next frame has to attach new cells
+static void AttachCells() { Sleep(g_hitch ? 150 : 0); }
+static void OtherWork() {}
+static void Run(int stage) { reinterpret_cast<void (*)()>(At(kStages[static_cast<size_t>(stage)].offset))(); }
+
 static void PlaceCode(uint32_t classTable)
 {
     uint8_t* f = At(kOnIdle);
@@ -74,6 +80,18 @@ static void PlaceCode(uint32_t classTable)
     std::memcpy(f, start, sizeof start);
     std::memcpy(f + sizeof start, &counter, 8);
     std::memcpy(f + sizeof start + 8, rest, sizeof rest);
+
+    // The other functions that recordings time.
+    for (int i = 1; i < StHooked; ++i) {
+        const Stage& stage = kStages[static_cast<size_t>(i)];
+        uint8_t* at = At(stage.offset);
+        VirtualProtect(at, stage.size, PAGE_EXECUTE_READWRITE, &old);
+        std::memset(at, 0x90, stage.size);
+        void (*body)() = i == StAttach ? &AttachCells : &OtherWork;
+        const uint8_t code[] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 };       // mov rax, body; jmp rax
+        std::memcpy(at, code, sizeof code);
+        std::memcpy(at + 2, &body, 8);
+    }
 
     // Another "mod" has replaced MemoryManager::Allocate: a jump to a stub, and from there into its DLL.
     uint8_t* stub = nullptr;
@@ -119,6 +137,9 @@ static void Frame()
     const LONG64 before = g_ran;
     CHECK(reinterpret_cast<int (*)()>(At(kOnIdle))() == 1234);   // the "game" runs its loop, counted or not
     CHECK(g_ran == before + 1);
+    Run(StScripts);
+    if (g_hitch)
+        std::thread([] { Run(StAttach); }).join(), g_hitch = false;
     ID3D11Texture2D* back = nullptr;
     ID3D11RenderTargetView* view = nullptr;
     g_chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&back));
@@ -323,6 +344,17 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
         }
     }
 
+    // The menus, and a player who stands somewhere.
+    static struct { uint8_t head[0x1E0]; uint32_t menus; } ui{};
+    static struct { uint8_t head[0xB8]; void* cell; uint8_t gap[0x10]; float at[3]; } player{};
+    static struct { uint8_t head[0x14]; uint32_t id; uint8_t gap[0x28]; uint8_t flags; } cell{};
+    cell.id = 0x0000DF42, player.cell = &cell, player.at[0] = 1234, player.at[1] = -567, player.at[2] = 89;
+    *reinterpret_cast<void**>(At(0x58D0898)) = &ui;
+    *reinterpret_cast<void**>(At(0x5AA4388)) = &player;
+    fs::create_directories(user / "F4SE");
+    std::ofstream(user / "F4SE" / "crash-2026-12-27-10-00-00.log") << "Fallout 4 v1.10.163\nUnhandled exception somewhere\n";
+    std::ofstream(user / "F4SE" / "EngineInspector.log") << "the session before\n";
+
     // The first message can come before there is a window.
     F4SEMessage message{ "F4SE", 0, 0, nullptr };
     for (uint32_t type = 0; type < 11; ++type)
@@ -455,11 +487,65 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(text.find("OnIdle") == std::string::npos);   // our own counter isn't a mod
     std::printf("%s", text.substr(0, 600).c_str());
 
+    // Record while playing: two planted stutters.
+    Press(VK_F7);
+    CHECK(!Shown());
+    const auto plain = Picture();
+    Press(VK_F8);
+    CHECK(g_gameKeys == keys);
+    CHECK(Has(Text(log), "Recording started with 41 of 41 timers."));
+    CHECK(Picture() != plain);                 // the line in the corner
+    Frames(80);
+    g_hitch = true;
+    Frames(60);
+    g_hitch = true;
+    ui.menus = 1;
+    Frames(60);
+    ui.menus = 0;
+    Picture("game_8_recording.ppm");
+    Press(VK_F8);
+    CHECK(Has(Text(log), "Recording stopped."));
+    fs::path recording;
+    for (const auto& file : fs::directory_iterator(user / "F4SE"))
+        if (file.path().filename().string().starts_with("EngineInspector_performance_"))
+            recording = file.path();
+    text = Text(recording);
+    std::printf("--- the recording\n%s---\n", text.c_str());
+    CHECK(Has(text, "ms instead of"));
+    CHECK(Has(text, "Adding and removing cells around you (other thread)"));
+    CHECK(Has(text, "cell 0000DF42 at 1234, -567, 89"));
+    CHECK(Has(text, ", in a menu"));
+    Press(VK_F7);
+    CHECK(Shown());
+    Click(546, 96);                            // Performance
+    Frames(60);
+    Picture("game_9_performance.ppm");
+
     const fs::path test = user / "F4SE" / "EngineInspector_test_report.txt";
-    for (const LONG x : { 530, 540, 550, 520 })     // Help, then Save a test report
-        if (!fs::exists(test))
-            Click(x, 96), Click(187, 129);
+    const auto timers = [&] { const std::string l = Text(log); size_t n = 0; for (size_t at = 0; (at = l.find("adding timers", at)) != std::string::npos; ++at) ++n; return n; };
+    for (const LONG x : { 602, 592, 612, 622 })     // Test, then Run the checks
+        if (timers() < 2) {
+            Click(x, 96), Click(180, 172);
+            WaitFor([&] { return timers() == 2 || fs::exists(test); });
+        }
+    CHECK(WaitFor([&] { return fs::exists(test); }));
+    Frames(10);
+    Picture("game_10_test.ppm");
     text = Text(test);
+    CHECK(Has(text, "PASS  Game code is 1.10.163: 2 of 3"));
+    CHECK(Has(text, "PASS  Your INI files can be read"));
+    CHECK(Has(text, "PASS  INI lines with a known answer"));
+    CHECK(Has(text, "PASS  A setting can be changed and put back"));
+    CHECK(Has(text, "PASS  Counting calls"));
+    CHECK(Has(text, "PASS  Timing the engine: 41 of 41"));
+    CHECK(Has(text, "1280 x 720"));
+    CHECK(Has(text, "done  Run through the city"));
+    CHECK(Has(text, "-     Fire a weapon"));
+    CHECK(Has(text, "Unhandled exception somewhere"));
+    CHECK(Has(text, "the session before"));
+    CHECK(Has(text, "---- EngineInspector_performance_"));
+    CHECK(Has(text, "---- Active plugins\n\nActive.esp\n"));
+    std::printf("--- the test report\n%s---\n", text.substr(0, 2600).c_str());
     CHECK(Has(text, "Game code check"));
     CHECK(Has(text, "only named by the game itself"));
     CHECK(text.find(", 0 of them only named") == std::string::npos);   // this exe has some type information of its own
@@ -468,6 +554,9 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(Has(text, "Main::OnIdle()\t"));
     CHECK(Has(text, "A mod changes this") || Has(text, "Never used"));
     CHECK(Has(text, "uGridsToLoad:General\t7"));
+    for (const uint32_t offset : { kStages[StScripts].offset, kStages[StAttach].offset })
+        CHECK(At(offset)[0] == 0x48);          // no timers left behind
+    Click(639, 96);                            // Help
     Picture("game_7_help.ppm");
 
     // Closing and opening again, on a "loading screen" that is drawn from another thread.

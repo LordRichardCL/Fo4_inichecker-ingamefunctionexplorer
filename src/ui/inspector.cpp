@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 
@@ -66,6 +67,27 @@ std::string Short(const std::string& name)
 }
 
 }  // namespace
+
+static const char* const kQuestionText[] = {
+    "F7 opened and closed this window at the main menu",
+    "F7 opened and closed this window while playing",
+    "F7 opened and closed this window with the Pip-Boy or another menu open",
+    "The mouse pointer and clicks landed in the right place",
+    "The text was easy to read",
+    "After closing the window, moving, aiming and all keys worked as usual",
+    "Alt-Tab out of the game and back worked",
+    "The game felt as smooth as usual with this mod installed",
+    "The game felt as smooth as usual while recording",
+};
+static const char* const kTaskText[] = {
+    "Record at least 10 minutes in all",
+    "Run through the city until new areas load",
+    "Go into a building and out again",
+    "Fire a weapon",
+    "Pick up some items, then open the Pip-Boy",
+    "Use a workshop at a settlement",
+    "Save the game",
+};
 
 Inspector::Inspector(GameLink& game) : game_(game)
 {
@@ -272,6 +294,11 @@ void Inspector::Draw(bool& open, uint64_t frame, double seconds)
         Wrapped("Reinstall the mod and keep its files together in Data\\F4SE\\Plugins.");
     } else {
         UpdateRates(frame, seconds);
+        if (seconds - recordingRead_ > 0.5 || recordingRead_ < 0) {
+            recordingRead_ = seconds;
+            RefreshRecording();
+        }
+        ContinueChecks(frame, seconds);
         if (ImGui::BeginTabBar("tabs")) {
             const std::string counters = rates_.empty() ? "Call counters###w" : "Call counters (" + std::to_string(rates_.size()) + ")###w";
             const struct { const char* label; Tab tab; void (Inspector::*draw)(); } tabs[] = {
@@ -280,6 +307,8 @@ void Inspector::Draw(bool& open, uint64_t frame, double seconds)
                 { "Functions", TabFunctions, &Inspector::DrawFunctions },
                 { counters.c_str(), TabWatches, &Inspector::DrawWatches },
                 { "Changed by mods", TabPatches, &Inspector::DrawPatches },
+                { "Performance", TabPerformance, &Inspector::DrawPerformance },
+                { "Test", TabTest, &Inspector::DrawTest },
                 { "Help", TabHelp, &Inspector::DrawHelp },
             };
             const Tab wanted = wanted_;
@@ -810,14 +839,345 @@ void Inspector::DrawPatches()
     }
 }
 
+void Inspector::DrawBanner(const std::string& text)
+{
+    ImGui::SetNextWindowPos({ Em(0.8f), Em(0.8f) });
+    ImGui::SetNextWindowBgAlpha(0.6f);
+    if (ImGui::Begin("##banner", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoInputs |
+                                              ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoSavedSettings))
+        Text(text);
+    ImGui::End();
+}
+
+// ---- Performance ----------------------------------------------------------------------------------------------------
+
+void Inspector::RefreshRecording()
+{
+    LoadAnswers();
+    if (Checking())
+        return;
+    PerfRecording latest = game_.LastRecording();
+    if (latest.title.empty() || latest.title == trialTitle_)
+        return;
+    recording_ = std::move(latest);
+    played_[recording_.title] = recording_.Seconds();
+    double all = earlierPlay_;
+    for (const auto& [name, seconds] : played_)
+        all += seconds;
+    const bool now[kTasks] = {
+        all >= 600, recording_.Calls(StAttach) > 0, recording_.Calls(StInterior) > 0, recording_.Calls(StShot) > 0,
+        recording_.Calls(StPipBoy) > 0, recording_.Calls(StWorkshop) > 0, recording_.Calls(StSave) > 0,
+    };
+    bool changed = false;
+    for (int i = 0; i < kTasks; ++i)
+        if (now[i] && !tasks_[i])
+            tasks_[i] = changed = true;
+    if (changed)
+        SaveAnswers();
+}
+
+void Inspector::DrawPerformance()
+{
+    const bool on = game_.Recording();
+    ImGui::BeginDisabled(Checking());
+    if (ImGui::Button(on ? "Stop recording" : "Start recording")) {
+        recordingStatus_.clear();
+        if (on)
+            game_.StopRecording();
+        else
+            game_.StartRecording(true, recordingStatus_);
+        recordingRead_ = -1;
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    Muted(on ? "Close this window and play. Time with it open doesn't count." : "Or press F8 while you play. Finds out what the game was doing when it stuttered.");
+    if (!recordingStatus_.empty())
+        Wrapped(recordingStatus_);
+    if (recording_.title.empty() || !recording_.Frames()) {
+        ImGui::Spacing();
+        Wrapped("Nothing recorded yet. A recording times " + std::to_string(static_cast<int>(StCount)) + " parts of the engine: scripts, NPCs, loading, physics, menus and "
+                "drawing. Play as you normally do for a few minutes, then come back here.");
+        Wrapped("Each recording is also saved as a text file in Documents\\My Games\\Fallout4\\F4SE.");
+        return;
+    }
+
+    char text[256];
+    std::snprintf(text, sizeof text, "%.0f fps on average, %.0f in the slowest 1%%", recording_.AverageFps(), recording_.LowFps(0.01));
+    ImGui::Spacing();
+    Text(text);
+    std::snprintf(text, sizeof text, "%d stutters in %d:%02d of play. Longest frame %.0f ms. Loading isn't counted.", recording_.StutterCount(),
+                  static_cast<int>(recording_.Seconds()) / 60, static_cast<int>(recording_.Seconds()) % 60, recording_.Percentile(1));
+    Muted(text);
+    ImGui::BeginChild("results");
+    ImGui::SeparatorText("What caused the stutters");
+    const auto causes = recording_.Causes();
+    if (causes.empty())
+        Muted("No stutters yet.");
+    else if (ImGui::BeginTable("causes", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
+        ImGui::TableSetupColumn("Part of the game", ImGuiTableColumnFlags_WidthStretch, 4);
+        ImGui::TableSetupColumn("Stutters", ImGuiTableColumnFlags_WidthStretch, 1);
+        ImGui::TableSetupColumn("Time lost", ImGuiTableColumnFlags_WidthStretch, 1);
+        ImGui::TableSetupColumn("Longest frame", ImGuiTableColumnFlags_WidthStretch, 1);
+        ImGui::TableHeadersRow();
+        for (const CauseSum& c : causes) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            Text(StageLabel(c.stage));
+            ImGui::TableNextColumn();
+            ImGui::Text("%d", c.count);
+            ImGui::TableNextColumn();
+            ImGui::Text("%.1f s", c.lost / 1000);
+            ImGui::TableNextColumn();
+            ImGui::Text("%.0f ms", c.worst);
+        }
+        ImGui::EndTable();
+    }
+    ImGui::SeparatorText("Where the time goes in an average frame");
+    if (ImGui::BeginTable("parts", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
+        ImGui::TableSetupColumn("Part of the game", ImGuiTableColumnFlags_WidthStretch, 4);
+        ImGui::TableSetupColumn("Main thread", ImGuiTableColumnFlags_WidthStretch, 1.5f);
+        ImGui::TableSetupColumn("Other threads", ImGuiTableColumnFlags_WidthStretch, 1.5f);
+        ImGui::TableHeadersRow();
+        std::vector<std::pair<float, int>> parts;
+        for (int i = 0; i < StCount; ++i)
+            if (const StageCost a = recording_.Average(i); a.ms + a.elsewhere >= 0.02f)
+                parts.emplace_back(a.ms + a.elsewhere, i);
+        std::sort(parts.rbegin(), parts.rend());
+        for (const auto& [sum, i] : parts) {
+            const StageCost a = recording_.Average(i);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            Text(StageLabel(i));
+            ImGui::TableNextColumn();
+            ImGui::Text("%.2f ms", a.ms);
+            ImGui::TableNextColumn();
+            ImGui::Text("%.2f ms", a.elsewhere);
+        }
+        ImGui::EndTable();
+    }
+    for (const std::string& note : recording_.notes)
+        Muted(note);
+    ImGui::EndChild();
+}
+
+// ---- Test -----------------------------------------------------------------------------------------------------------
+
+static constexpr const char* kAnswersFile = "EngineInspector_answers.txt";
+
+void Inspector::LoadAnswers()
+{
+    if (answersLoaded_)
+        return;
+    answersLoaded_ = true;
+    const std::string text = game_.LoadText(kAnswersFile);
+    const auto digits = [&text](const char* name) {
+        const size_t at = text.find(name);
+        return at == std::string::npos ? std::string() : text.substr(at + std::strlen(name), text.find_first_of("\r\n", at) - at - std::strlen(name));
+    };
+    const std::string answers = digits("answers="), tasks = digits("tasks=");
+    for (size_t i = 0; i < kQuestions && i < answers.size(); ++i)
+        answers_[i] = answers[i] == '1' ? 1 : answers[i] == '2' ? 2 : 0;
+    for (size_t i = 0; i < kTasks && i < tasks.size(); ++i)
+        tasks_[i] = tasks[i] == '1';
+    earlierPlay_ = std::atof(digits("seconds=").c_str());
+    if (const size_t at = text.find("notes=\n"); at != std::string::npos)
+        std::snprintf(notes_, sizeof notes_, "%s", text.c_str() + at + 7);
+}
+
+void Inspector::SaveAnswers()
+{
+    double all = earlierPlay_;
+    for (const auto& [name, seconds] : played_)
+        all += seconds;
+    std::string text = "answers=";
+    for (const int a : answers_)
+        text += std::to_string(a);
+    text += "\ntasks=";
+    for (const bool t : tasks_)
+        text += t ? '1' : '0';
+    text += "\nseconds=" + std::to_string(static_cast<int>(all)) + "\nnotes=\n" + notes_;
+    game_.SaveText(kAnswersFile, text);
+}
+
+void Inspector::StartChecks()
+{
+    if (!data_ || Checking())
+        return;
+    RefreshRecording();
+    checks_ = game_.Checks();
+    checkStep_ = 0;
+}
+
+// The checks that need time run one after another while the window is drawn.
+void Inspector::ContinueChecks(uint64_t frame, double seconds)
+{
+    if (!Checking())
+        return;
+    const auto add = [this](const char* name, bool passed, std::string detail) { checks_.push_back({ name, passed ? Check::Passed : Check::Failed, std::move(detail) }); };
+    const auto next = [&] { ++checkStep_, checkTime_ = seconds, checkFrame_ = frame; };
+    const auto onIdle = data_->functions.Find(kStages[StFrame].offset);
+    switch (checkStep_) {
+    case 0: {
+        int read = 0;
+        for (const IniSource& s : inis_)
+            read += s.file.readable;
+        add("Your INI files can be read", read >= 2, std::to_string(read) + " files, " + std::to_string(report_.findings.size()) + " lines");
+        const std::vector<IniSource> sample = { { ParseIni("Fallout4Custom.ini", "[General]\nbUseThreadedParticleSystem=1\niFakeSetting=1\n"), IniRole::Custom } };
+        const Report r = fo4::CheckInis(sample, data_->settings);
+        const bool right = r.findings.size() == 2 && r.findings[0].headline == "Never used" && r.findings[1].headline == "Not a Fallout 4 setting";
+        add("INI lines with a known answer", right, right ? "both right" : "wrong answer");
+
+        // A setting that nothing in the game reads: changing it proves that writing works and can't break anything.
+        const SettingInfo* harmless = nullptr;
+        for (const SettingInfo* s : allSettings_)
+            if (EqualNoCase(s->key, "bUseThreadedParticleSystem:General"))
+                harmless = s;
+        std::string before, after, error;
+        if (harmless) {
+            before = game_.LiveValue(*harmless).value_or("");
+            if (!before.empty() && game_.SetValue(*harmless, before == "1" ? "0" : "1", error)) {
+                after = game_.LiveValue(*harmless).value_or("");
+                game_.SetValue(*harmless, before, error);
+            }
+        }
+        const bool changed = !after.empty() && after != before && game_.LiveValue(*harmless).value_or("") == before;
+        add("A setting can be changed and put back", changed, changed ? "worked on one the game never uses" : error.empty() ? "it kept its value" : error);
+        next();
+        break;
+    }
+    case 1: {
+        std::string error;
+        checkOwnsCounter_ = !Watching(onIdle);
+        checkedCounter_ = !checkOwnsCounter_ || game_.StartWatch(data_->functions, onIdle, error);
+        checkCalls_ = UINT64_MAX;
+        if (!checkedCounter_)
+            add("Counting calls", false, error);
+        next();
+        break;
+    }
+    case 2: {
+        if (!checkedCounter_) {
+            next();
+            break;
+        }
+        uint64_t calls = UINT64_MAX;
+        for (const WatchSample& s : game_.Watches(data_->functions))
+            if (s.function == onIdle)
+                calls = s.calls;
+        if (checkCalls_ == UINT64_MAX || calls == UINT64_MAX) {
+            checkCalls_ = calls, checkTime_ = seconds, checkFrame_ = frame;
+            if (calls != UINT64_MAX)
+                break;
+        }
+        if (calls != UINT64_MAX && (seconds - checkTime_ < 1.5 || frame < checkFrame_ + 30))
+            break;
+        const double each = calls == UINT64_MAX ? 0 : static_cast<double>(calls - checkCalls_) / static_cast<double>(std::max<uint64_t>(1, frame - checkFrame_));
+        char text[64];
+        std::snprintf(text, sizeof text, "Main::OnIdle ran %.2f times per frame, 1 expected", each);
+        add("Counting calls", each > 0.8 && each < 1.2, text);
+        if (checkOwnsCounter_)
+            game_.StopWatch(onIdle);
+        next();
+        break;
+    }
+    case 3: {
+        std::string error;
+        if (game_.Recording()) {
+            add("Timing the engine", true, "a recording is already running");
+            checkStep_ = 5;
+        } else if (!game_.StartRecording(false, error)) {
+            add("Timing the engine", false, error);
+            checkStep_ = 5;
+        } else {
+            next();
+        }
+        break;
+    }
+    case 4: {
+        if (seconds - checkTime_ < 2 || frame < checkFrame_ + 40)
+            break;
+        game_.StopRecording();
+        const PerfRecording r = game_.LastRecording();
+        trialTitle_ = r.title;
+        int used = 0;
+        for (int i = 0; i < StHooked; ++i)
+            used += r.Calls(i) > 0;
+        const double frames = static_cast<double>(frame - checkFrame_);
+        const bool good = r.timers * 10 >= StHooked * 8 && static_cast<double>(r.Seen()) > frames * 0.8 && static_cast<double>(r.Seen()) < frames * 1.2;
+        add("Timing the engine", good, std::to_string(r.timers) + " of " + std::to_string(static_cast<int>(StHooked)) + " timers in place, " + std::to_string(used) +
+            " used just now, " + std::to_string(r.Seen()) + " of " + std::to_string(frame - checkFrame_) + " frames seen");
+        for (const std::string& note : r.notes)
+            checks_.push_back({ "", Check::Info, note });
+        next();
+        break;
+    }
+    case 5:
+        ScanPatches();
+        next();
+        break;
+    default: {
+        if (Scanning())
+            break;
+        const bool f4se = std::any_of(owners_.begin(), owners_.end(), [](const auto& o) { return Lower(o.first).starts_with("f4se_"); });
+        add("Finding changes made by mods", f4se, std::to_string(patches_.size()) + " changes from " + std::to_string(owners_.size()) + " files" + (f4se ? ", F4SE among them" : ", but F4SE isn't among them"));
+        checkStep_ = -1;
+        recordingRead_ = -1;
+        SaveTestReport();
+        testStatus_ = status_;
+        break;
+    }
+    }
+}
+
+void Inspector::DrawTest()
+{
+    LoadAnswers();
+    if (ImGui::Button("Save the test report")) {
+        SaveTestReport();
+        testStatus_ = status_;
+    }
+    ImGui::SameLine();
+    Muted(testStatus_.empty() ? "Everything on this page, your recordings and any crash log, in one file." : testStatus_);
+    ImGui::BeginChild("test");
+    ImGui::SeparatorText("1. Automatic checks. Keep this window open, about 10 seconds");
+    ImGui::BeginDisabled(Checking());
+    if (ImGui::Button(Checking() ? "Checking..." : checks_.empty() ? "Run the checks" : "Run them again"))
+        StartChecks();
+    ImGui::EndDisabled();
+    for (const Check& c : checks_) {
+        ImGui::TextColored(c.state == Check::Passed ? kGood : c.state == Check::Failed ? kBad : kMuted, c.state == Check::Passed ? "Pass" : c.state == Check::Failed ? "Fail" : "Info");
+        ImGui::SameLine(Em(3.2f));
+        Wrapped(c.name.empty() ? c.detail : c.detail.empty() ? c.name : c.name + ": " + c.detail);
+    }
+    ImGui::SeparatorText("2. Play with the recorder on");
+    Wrapped("Save your game, close this window, press F8 and play. Press F8 again to stop. These tick themselves off, also after a restart.");
+    for (int i = 0; i < kTasks; ++i) {
+        ImGui::TextColored(tasks_[i] ? kGood : kMuted, tasks_[i] ? "Done" : "To do");
+        ImGui::SameLine(Em(3.2f));
+        Text(kTaskText[i]);
+    }
+    ImGui::SeparatorText("3. Your answers");
+    bool changed = false;
+    for (int i = 0; i < kQuestions; ++i) {
+        ImGui::PushID(i);
+        changed |= ImGui::RadioButton("Yes", &answers_[i], 1);
+        ImGui::SameLine();
+        changed |= ImGui::RadioButton("No", &answers_[i], 2);
+        ImGui::SameLine(Em(8.5f));
+        Wrapped(kQuestionText[i]);
+        ImGui::PopID();
+    }
+    ImGui::Spacing();
+    Muted("Anything else: what looked wrong, where the game stuttered, what you clicked before a crash");
+    ImGui::InputTextMultiline("##notes", notes_, sizeof notes_, { -FLT_MIN, Em(6) });
+    changed |= ImGui::IsItemDeactivatedAfterEdit();
+    if (changed)
+        SaveAnswers();
+    ImGui::EndChild();
+}
+
 void Inspector::DrawHelp()
 {
-    if (ImGui::Button("Save a test report"))
-        SaveTestReport();
-    ImGui::SameLine();
-    Muted("One file with the log, loaded mods, INI check and settings. Your Windows user name is left out.");
-    if (!status_.empty())
-        Muted(status_);
     ImGui::BeginChild("help");
     ImGui::SeparatorText("INI checker");
     Wrapped("Works: the game reads the line and uses it. No effect: the line does nothing, or not what its name promises. "
@@ -833,6 +1193,9 @@ void Inspector::DrawHelp()
     ImGui::SeparatorText("Call counters");
     Wrapped("Counting puts a small jump at the start of a function. Save first, count a few functions at a time, and "
             "stop when you're done. Nothing is kept after you quit the game.");
+    ImGui::SeparatorText("Performance");
+    Wrapped("A recording times " + std::to_string(static_cast<int>(StCount)) + " parts of the engine while you play and notes what grew when a frame took too long. It "
+            "costs a little speed itself, and it stops completely when you stop it.");
     ImGui::SeparatorText("Where this comes from");
     Wrapped("Names, addresses and links between functions come from the community's Fallout 4 decompilation, for game "
             "version 1.10.163. \"Never used\" means no code there refers to the setting. A setting that is only "
@@ -843,7 +1206,19 @@ void Inspector::DrawHelp()
 void Inspector::SaveTestReport()
 {
     const auto title = [](const char* text) { return "\n\n######## " + std::string(text) + "\n\n"; };
-    std::string text = "Fallout 4 Engine Inspector, test report\n\n" + game_.Facts();
+    LoadAnswers();
+    RefreshRecording();
+    std::string text = "Fallout 4 Engine Inspector, test report\n" + title("Automatic checks");
+    if (checks_.empty())
+        text += "Not run.\n";
+    for (const Check& c : checks_)
+        text += std::string(c.state == Check::Passed ? "PASS  " : c.state == Check::Failed ? "FAIL  " : "      ") + c.name + ": " + c.detail + "\n";
+    text += title("Answers");
+    for (int i = 0; i < kQuestions; ++i)
+        text += std::string(answers_[i] == 1 ? "yes   " : answers_[i] == 2 ? "NO    " : "-     ") + kQuestionText[i] + "\n";
+    for (int i = 0; i < kTasks; ++i)
+        text += std::string(tasks_[i] ? "done  " : "-     ") + kTaskText[i] + "\n";
+    text += "\nNotes:\n" + std::string(notes_) + "\n" + title("Log and mods") + game_.Facts();
     text += title("Changed by mods");
     if (!scanned_)
         text += "Not scanned.\n";
@@ -859,6 +1234,7 @@ void Inspector::SaveTestReport()
         std::snprintf(offset, sizeof offset, "%X", s.offset);
         text += std::string(offset) + (s.prefs ? "\tprefs\t" : "\tini\t") + s.key + "\t" + game_.LiveValue(s).value_or("") + "\n";
     }
+    text += title("Recordings, crash logs and other files") + game_.EarlierFiles();
     const std::string path = game_.SaveText("EngineInspector_test_report.txt", HideUserNames(text));
     status_ = path.empty() ? "The report could not be saved." : "Saved to " + path;
 }

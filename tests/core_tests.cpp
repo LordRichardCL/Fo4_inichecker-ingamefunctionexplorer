@@ -1,5 +1,6 @@
 #include "../src/core/code_scan.h"
 #include "../src/core/ini_check.h"
+#include "../src/core/perf.h"
 #include "check.h"
 #include "fake_db.h"
 
@@ -282,6 +283,75 @@ static void TestPatches()
     CHECK(!CanDetour(loop, 9, reason));                // jnz back to offset 2
 }
 
+static void TestPerformance()
+{
+    PerfRecording r;
+    r.title = "test";
+    const auto frame = [](int i) {
+        PerfFrame f;
+        f.time = i / 50.0;
+        f.ms = 20;
+        f.cost[StFrame] = { 8, 0, 1 }, f.cost[StDrawWorld] = { 6, 0, 1 }, f.cost[StWorkers] = { 6, 0, 2 }, f.cost[StActor] = { 0, 9, 10 };
+        return f;
+    };
+    for (int i = 0; i < 1000; ++i) {
+        PerfFrame f = frame(i);
+        if (i == 500)                                  // the main thread waits while another one attaches cells
+            f.ms += 60, f.cost[StWorkers].ms += 60, f.cost[StAttach] = { 0, 55, 1 }, f.shaders = true;
+        if (i == 600)
+            f.ms += 40, f.cost[StPipItem] = { 38, 0, 200 }, f.menu = true;
+        if (i == 700)                                  // busy threads that aren't to blame
+            f.ms += 100, f.cost[StPresent] = { 100, 0, 1 }, f.cost[StActor].elsewhere += 90;
+        if (i == 800)
+            f.ms += 9;                                 // longer, but no stutter
+        if (i == 900)
+            f.ms = 4000, f.cost[StLoading].calls = 30; // a loading screen
+        if (i == 950)
+            f.ms = 700, f.ignore = true;
+        Stutter* s = r.Add(f);
+        CHECK_EQUAL(s != nullptr, i == 500 || i == 600 || i == 700);
+        if (i == 500 && s) {
+            CHECK_EQUAL(s->cause, static_cast<int>(StAttach));
+            CHECK(s->elsewhere);
+            s->place = { true, false, 0xABCD, 1, 2, 3 };
+        }
+        if (i == 700 && s)
+            CHECK_EQUAL(s->cause, static_cast<int>(StPresent));
+    }
+    CHECK_EQUAL(r.Seen(), 1000u);
+    CHECK_EQUAL(r.Frames(), 998u);
+    CHECK_EQUAL(r.StutterCount(), 3);
+    CHECK_EQUAL(r.LoadingSeconds(), 4.0);
+    CHECK_EQUAL(r.Percentile(0.5), 20.f);
+    CHECK_EQUAL(r.Percentile(1), 120.f);
+    CHECK(r.AverageFps() > 48 && r.AverageFps() < 50);
+    CHECK(r.LowFps(0.001) < 9);
+    const auto causes = r.Causes();
+    CHECK_EQUAL(causes.size(), 3u);
+    CHECK_EQUAL(causes[0].stage, static_cast<int>(StPresent));
+    CHECK_EQUAL(causes[0].lost, 100.0);
+    CHECK(r.Average(StActor).elsewhere > 8.9f && r.Average(StActor).elsewhere < 9.2f);
+    CHECK_EQUAL(r.Average(StActor).calls, 1000u);
+    const std::string report = r.Report();
+    CHECK(report.find("0:10\t80.0 ms instead of 20.0\tAdding and removing cells around you (other thread), new shader\tcell 0000ABCD at 1, 2, 3") != std::string::npos);
+    CHECK(report.find("Pip-Boy: rebuilding an item, in a menu") != std::string::npos);
+
+    PerfRecording many;                                // keeps the longest ones when there are too many
+    for (int i = 0; i < 40000; ++i) {
+        PerfFrame f = frame(i);
+        if (i % 40 == 39)
+            f.ms = 100 + static_cast<float>(i) / 100;
+        many.Add(f);
+    }
+    CHECK(many.StutterCount() > 900);
+    CHECK_EQUAL(many.Stutters().size(), PerfRecording::kMaxStutters);
+    float shortest = 1e9f;
+    for (const Stutter& s : many.Stutters())
+        shortest = std::min(shortest, s.frame.ms);
+    CHECK(shortest > 300);
+    CHECK(PerfRecording().Report().find("Nothing was recorded") != std::string::npos);
+}
+
 int main(int argc, char** argv)
 {
     TestParser();
@@ -291,6 +361,7 @@ int main(int argc, char** argv)
     TestCleaning();
     TestFunctions();
     TestPatches();
+    TestPerformance();
     if (argc > 1) {                                    // the real data files
         FunctionDatabase functions;
         SettingDatabase settings;
@@ -303,6 +374,14 @@ int main(int argc, char** argv)
         for (const SettingInfo& s : settings.All())
             for (const uint32_t reader : s.readers)
                 CHECK(functions.Find(reader) != FunctionDatabase::npos);
+        for (const Stage& s : kStages) {
+            if (!s.offset)
+                continue;
+            const uint32_t f = functions.Find(s.offset);
+            CHECK(f != FunctionDatabase::npos);
+            CHECK_EQUAL(functions.Offset(f), s.offset);
+            CHECK_EQUAL(functions.Size(f), s.size);
+        }
         CHECK_EQUAL(functions.Name(functions.Search("Main::OnIdle", 5).at(0)), "Main::OnIdle()");
     }
     return Finish();

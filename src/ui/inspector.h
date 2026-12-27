@@ -18,7 +18,7 @@ public:
     bool Ready() const { return ready_; }
 
     // For tests and screenshots.
-    enum Tab { TabInis, TabSettings, TabFunctions, TabWatches, TabPatches, TabHelp, TabNone };
+    enum Tab { TabInis, TabSettings, TabFunctions, TabWatches, TabPatches, TabPerformance, TabTest, TabHelp, TabNone };
     void Show(Tab tab) { wanted_ = tab; }
     void Search(const std::string& text);
     void Open(uint32_t function);
@@ -28,7 +28,11 @@ public:
     void ScanPatches();
     bool Scanning() const { return scan_.valid(); }
 
+    void StartChecks();
+    bool Checking() const { return checkStep_ >= 0; }
+
     static void ApplyStyle(float scale);
+    static void DrawBanner(const std::string& text);      // one line in the corner, while the window is closed
 
 private:
     struct Loaded {
@@ -58,7 +62,13 @@ private:
     void DrawFunctionList(const char* title, const char* empty, std::span<const uint32_t> list);
     void DrawWatches();
     void DrawPatches();
+    void DrawPerformance();
+    void DrawTest();
     void DrawHelp();
+    void RefreshRecording();
+    void ContinueChecks(uint64_t frame, double seconds);
+    void LoadAnswers();
+    void SaveAnswers();
     void UpdateRates(uint64_t frame, double seconds);
     bool FunctionLink(uint32_t f, const char* id);
     void ToggleWatch(uint32_t f);
@@ -107,6 +117,23 @@ private:
     std::string owner_;
     bool scanned_ = false;
     char patchFilter_[128] = {};
+
+    PerfRecording recording_;                              // refreshed twice a second while its tab is open
+    double recordingRead_ = -1;
+    std::string recordingStatus_, trialTitle_;             // trialTitle_: the short one made by the checks
+
+    static constexpr int kQuestions = 9, kTasks = 7;
+    std::vector<Check> checks_;
+    int checkStep_ = -1;                                   // -1: not running
+    double checkTime_ = 0;
+    uint64_t checkFrame_ = 0, checkCalls_ = 0;
+    bool checkedCounter_ = false, checkOwnsCounter_ = false, answersLoaded_ = false;
+    int answers_[kQuestions] = {};                         // 0: not answered, 1: yes, 2: no
+    bool tasks_[kTasks] = {};
+    std::unordered_map<std::string, double> played_;       // recording -> seconds
+    double earlierPlay_ = 0;                               // from sessions before this one
+    char notes_[4096] = {};
+    std::string testStatus_;
 };
 
 }  // namespace fo4

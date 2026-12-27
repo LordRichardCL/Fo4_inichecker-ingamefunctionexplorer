@@ -3,6 +3,7 @@
 #include "../src/plugin/call_counter.h"
 #include "../src/plugin/f4se.h"
 #include "../src/plugin/fallout4.h"
+#include "../src/plugin/frame_timer.h"
 #include "../src/plugin/memory.h"
 #include "../src/plugin/overlay.h"
 #include "../src/ui/inspector.h"
@@ -20,6 +21,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <stdexcept>
 #include <thread>
 
 namespace fs = std::filesystem;
@@ -518,6 +520,169 @@ static void TestPluginFile()
     CHECK(text.find("so it stays off") != std::string::npos);
 }
 
+// ---- Timing the engine ----------------------------------------------------------------------------------------------
+
+static uint8_t* g_engine;                      // memory laid out like the exe, with our own functions in it
+
+template <class Result, class... Args>
+static Result Engine(int stage, Args... args)
+{
+    return reinterpret_cast<Result (*)(Args...)>(g_engine + kStages[static_cast<size_t>(stage)].offset)(args...);
+}
+
+static void Busy(double ms)
+{
+    LARGE_INTEGER unit, start, now;
+    QueryPerformanceFrequency(&unit);
+    QueryPerformanceCounter(&start);
+    do
+        QueryPerformanceCounter(&now);
+    while (static_cast<double>(now.QuadPart - start.QuadPart) * 1000 < ms * static_cast<double>(unit.QuadPart));
+}
+
+static void PutJump(int stage, void* to)
+{
+    uint8_t* at = g_engine + kStages[static_cast<size_t>(stage)].offset;
+    std::memset(at, 0x90, kStages[static_cast<size_t>(stage)].size);
+    const uint8_t code[] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 };    // mov rax, to; jmp rax
+    std::memcpy(at, code, sizeof code);
+    std::memcpy(at + 2, &to, 8);
+}
+
+static bool g_hitch, g_throw;
+static int g_enginePieces;
+
+static void EngineFrame(void*)
+{
+    Busy(1);
+    CHECK_EQUAL(Engine<uint64_t>(StScripts, uint64_t(1), uint64_t(2), uint64_t(3), uint64_t(4)), 0x1234567890ABCDEFull);
+    CHECK_EQUAL((Engine<float>(StPhysics, 1.5f, 2.5f)), 4.f);
+    std::thread other([] { Engine<void>(StActor, g_hitch ? 30 : 1); });
+    other.join();
+    if (g_throw) {
+        bool caught = false;
+        try {
+            Engine<void>(StPlayer, 1);
+        } catch (const std::exception& e) {        // has to find its way through two wrappers
+            caught = std::string(e.what()) == "from the engine";
+        }
+        CHECK(caught);
+    }
+    Engine<void>(StDraw);
+}
+
+static void TestFrameTimer()
+{
+    constexpr size_t size = 0x2A00000;
+    g_engine = static_cast<uint8_t*>(VirtualAlloc(nullptr, size, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    CHECK(g_engine != nullptr);
+    if (!g_engine)
+        return;
+    for (int i = 0; i < StHooked; ++i)
+        PutJump(i, reinterpret_cast<void*>(+[] { ++g_enginePieces; }));
+    PutJump(StFrame, reinterpret_cast<void*>(&EngineFrame));
+    PutJump(StScripts, reinterpret_cast<void*>(+[](uint64_t a, uint64_t b, uint64_t c, uint64_t d) {
+        CHECK(a == 1 && b == 2 && c == 3 && d == 4);
+        Busy(3);
+        return uint64_t(0x1234567890ABCDEF);
+    }));
+    PutJump(StPhysics, reinterpret_cast<void*>(+[](float a, float b) { return a + b; }));
+    PutJump(StActor, reinterpret_cast<void*>(+[](int ms) { Busy(ms); }));
+    PutJump(StPlayer, reinterpret_cast<void*>(+[](int) { Engine<void>(StCombat, 1); }));
+    PutJump(StCombat, reinterpret_cast<void*>(+[](int) { throw std::runtime_error("from the engine"); }));
+    PutJump(StDraw, reinterpret_cast<void*>(+[] {
+        Busy(1);
+        int64_t slot;
+        frame_timer::PresentBegins(slot);
+        Busy(2);
+        frame_timer::PresentEnds(slot);
+    }));
+    // A function that changes nothing but rax, and a caller that counts on that, as optimised game code can.
+    const uint8_t quiet[] = { 0xB8, 7, 0, 0, 0, 0xC3 };
+    std::memcpy(g_engine + kStages[StPlants].offset, quiet, sizeof quiet);
+    uint8_t* caller = g_engine + size - 256;
+    const uint8_t code[] = {
+        0x48, 0x83, 0xEC, 0x28,                    // sub rsp, 28h
+        0x49, 0xBA, 1, 2, 3, 4, 5, 6, 7, 8,        // mov r10, ...
+        0x49, 0xBB, 9, 8, 7, 6, 5, 4, 3, 2,        // mov r11, ...
+        0x66, 0x49, 0x0F, 0x6E, 0xDA,              // movq xmm3, r10
+        0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0,        // mov rax, function
+        0xFF, 0xD0,                                // call rax
+        0x66, 0x48, 0x0F, 0x7E, 0xD8,              // movq rax, xmm3
+        0x4C, 0x29, 0xD0,                          // sub rax, r10
+        0x4C, 0x01, 0xD8,                          // add rax, r11
+        0x48, 0x83, 0xC4, 0x28, 0xC3 };
+    std::memcpy(caller, code, sizeof code);
+    const uint64_t plants = reinterpret_cast<uint64_t>(g_engine + kStages[StPlants].offset);
+    std::memcpy(caller + 31, &plants, 8);
+    const auto registers = reinterpret_cast<uint64_t (*)()>(caller);
+    CHECK_EQUAL(registers(), 0x0203040506070809ull);
+
+    static CallCounters hooks;
+    const uint64_t frameAddress = reinterpret_cast<uint64_t>(g_engine) + kStages[StFrame].offset;
+    std::string error;
+    CHECK(hooks.Start(frameAddress, kStages[StFrame].size, error));   // counted before it is timed
+    std::string saved;
+    const auto setup = [&] {
+        frame_timer::Setup s;
+        s.base = reinterpret_cast<uint64_t>(g_engine);
+        s.mainThread = GetCurrentThreadId();
+        s.place = [] { return Place{ true, true, 0x77, 1, 2, 3 }; };
+        s.save = [&saved](const PerfRecording& r) { saved = r.Report(); };
+        return s;
+    };
+    for (int round = 0; round < 2; ++round) {      // it can be used again
+        CHECK(frame_timer::Start(hooks, setup(), "round " + std::to_string(round), error));
+        CHECK(frame_timer::Running());
+        for (int i = 0; i < 80; ++i) {
+            g_hitch = i == 60;
+            g_throw = i % 10 == 5;
+            Engine<void>(StFrame, nullptr);
+        }
+        CHECK_EQUAL(registers(), 0x0203040506070809ull);
+        frame_timer::Stop(hooks);
+        CHECK(!frame_timer::Running());
+        const PerfRecording r = frame_timer::Result();
+        for (const std::string& note : r.notes)
+            std::printf("  %s\n", note.c_str());
+        CHECK_EQUAL(r.timers, static_cast<int>(StHooked));
+        CHECK_EQUAL(r.Seen(), 79u);
+        CHECK_EQUAL(r.Calls(StScripts), 79u);
+        CHECK_EQUAL(r.Calls(StActor), 79u);
+        const StageCost scripts = r.Average(StScripts), actors = r.Average(StActor), present = r.Average(StPresent), draw = r.Average(StDraw), rest = r.Average(StFrame);
+        std::printf("  average ms: scripts %.2f, actors %.2f elsewhere, present %.2f, drawing %.2f, rest %.2f\n", scripts.ms, actors.elsewhere, present.ms, draw.ms, rest.ms);
+        CHECK(scripts.ms >= 2.9f && scripts.ms < 6);
+        CHECK(actors.ms == 0 && actors.elsewhere >= 0.9f);
+        CHECK(present.ms >= 1.9f && present.ms < 4);
+        CHECK(draw.ms >= 0.9f && draw.ms < 2.9f);  // without the 2 ms inside it
+        const auto worst = std::max_element(r.Stutters().begin(), r.Stutters().end(), [](const Stutter& a, const Stutter& b) { return a.frame.ms < b.frame.ms; });
+        CHECK(worst != r.Stutters().end());
+        if (worst != r.Stutters().end()) {
+            CHECK_EQUAL(worst->cause, static_cast<int>(StActor));
+            CHECK(worst->elsewhere && worst->place.interior && worst->place.cell == 0x77);
+        }
+        CHECK(saved.find("round " + std::to_string(round)) != std::string::npos);
+        CHECK(saved.find("NPC updates (other thread)") != std::string::npos);
+    }
+    uint64_t calls = 0, from = 0;
+    CHECK(hooks.Sample(frameAddress, calls, from));
+    CHECK_EQUAL(calls, 160u);                      // the counter went on through it all
+    Engine<void>(StFrame, nullptr);
+    CHECK(hooks.Sample(frameAddress, calls, from) && calls == 161);
+    hooks.Stop(frameAddress);
+    CHECK(g_engine[kStages[StFrame].offset] == 0x48);     // and every function is back to what it was
+    CHECK(g_engine[kStages[StScripts].offset] == 0x48);
+
+    // A mod got there first with something that can't be moved: the rest still works.
+    const uint8_t loop[] = { 0xFF, 0xC1, 0xFF, 0xC9, 0x90, 0x90, 0x75, 0xFA, 0xC3 };
+    PutJump(StStory, reinterpret_cast<void*>(+[] {}));
+    static CallCounters fresh;
+    std::memcpy(g_engine + kStages[StStory].offset, loop, sizeof loop);
+    void* original = nullptr;
+    CHECK(!fresh.Wrap(reinterpret_cast<uint64_t>(g_engine) + kStages[StStory].offset, 197, caller, &original, error));
+    CHECK(!error.empty());
+}
+
 int main(int argc, char** argv)
 {
     if (argc != 4)
@@ -529,7 +694,7 @@ int main(int argc, char** argv)
     fs::create_directories(g_out);
     const struct { const char* name; void (*run)(); } tests[] = {
         { "INI rules", TestAgainstWindows }, { "game memory", TestGameMemory }, { "call counters", TestCounters },
-        { "patch scan", TestPatchScan }, { "plugin file", TestPluginFile }, { "window", TestOverlay },
+        { "frame timer", TestFrameTimer }, { "patch scan", TestPatchScan }, { "plugin file", TestPluginFile }, { "window", TestOverlay },
     };
     for (const auto& t : tests) {
         std::printf("%s\n", t.name);

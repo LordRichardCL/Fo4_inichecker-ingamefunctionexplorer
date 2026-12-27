@@ -21,6 +21,11 @@ void OpenLog(const std::string& path)
     std::scoped_lock hold(g_lock);
     if (g_file)
         return;
+    if (const size_t end = path.rfind(".log"); end != std::string::npos) {   // keep the one of the last session
+        const std::string previous = path.substr(0, end) + "_previous.log";
+        std::remove(previous.c_str());
+        std::rename(path.c_str(), previous.c_str());
+    }
     g_file = _fsopen(path.c_str(), "w", _SH_DENYWR);   // others may read it while the game runs
     if (g_file)
         Write(g_all);

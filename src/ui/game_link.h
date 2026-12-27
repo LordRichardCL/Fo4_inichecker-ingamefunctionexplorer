@@ -1,6 +1,7 @@
 #pragma once
 #include "../core/code_scan.h"
 #include "../core/ini_check.h"
+#include "../core/perf.h"
 
 #include <cstdint>
 #include <optional>
@@ -14,6 +15,12 @@ struct WatchSample {
     uint64_t calls = 0;            // since counting started
     uint32_t lastCaller = FunctionDatabase::npos;
     std::string lastCallerModule;  // set when the last caller is outside the exe
+};
+
+struct Check {
+    std::string name;
+    enum State { Failed, Passed, Info } state = Info;
+    std::string detail;
 };
 
 // What the windows need from the running game. The plugin talks to Fallout 4; tests use a stand-in.
@@ -37,7 +44,16 @@ public:
     virtual void ReadTables(const FunctionDatabase& functions, const std::vector<ClassTable>& tables,
                             std::vector<TableEntry>& entries, std::vector<CodePatch>& patches) = 0;
 
+    // Times parts of the engine while you play. keep: write the result to a file.
+    virtual bool StartRecording(bool keep, std::string& error) = 0;
+    virtual void StopRecording() = 0;
+    virtual bool Recording() = 0;
+    virtual PerfRecording LastRecording() = 0;
+
+    virtual std::vector<Check> Checks() = 0;                    // what the plugin can tell about itself and the PC
     virtual std::string Facts() = 0;                            // version, log and loaded mods, for a test report
+    virtual std::string EarlierFiles() = 0;                     // recent recordings, crash logs and the log of the last session
+    virtual std::string LoadText(const std::string& fileName) = 0;   // written by SaveText before, or empty
     virtual std::string SaveText(const std::string& fileName, const std::string& text) = 0;   // full path, or empty
 };
 

@@ -150,6 +150,32 @@ int main(int argc, char** argv)
     inspector.Show(Inspector::TabSettings);
     frames(5);
     Save(out + "6_settings.ppm");
+    PerfRecording& r = game.sample;
+    r.title = "2026-12-28 14:05:00";
+    r.timers = 40;
+    for (int i = 0; i < 9000; ++i) {
+        PerfFrame f;
+        f.time = i / 60.0;
+        f.ms = 16.6f;
+        f.cost[StFrame] = { 1.9f, 0, 1 }, f.cost[StDrawWorld] = { 5.1f, 0, 1 }, f.cost[StPresent] = { 6.2f, 0, 1 };
+        f.cost[StWorkers] = { 2.6f, 0, 3 }, f.cost[StActor] = { 0, 3.8f, 24 }, f.cost[StScripts] = { 0, 0.8f, 1 }, f.cost[StMenus] = { 0.4f, 0, 1 };
+        if (i % 700 == 699)
+            f.ms += 48, f.cost[StWorkers].ms += 48, f.cost[StAttach] = { 0, 45, 1 };
+        if (i % 1900 == 1899)
+            f.ms += 31, f.cost[StPipItem] = { 31, 0, 190 };
+        r.Add(f);
+    }
+    r.Report();
+    inspector.Show(Inspector::TabPerformance);
+    frames(40);
+    Save(out + "7_performance.ppm");
+    inspector.Show(Inspector::TabTest);
+    inspector.StartChecks();
+    do
+        frames(1);
+    while (inspector.Checking());
+    frames(5);
+    Save(out + "8_test.ppm");
     inspector.Show(Inspector::TabHelp);
     frames(5);
     Save(out + "5_help.ppm");

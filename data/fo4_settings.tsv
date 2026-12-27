@@ -1,0 +1,2332 @@
+# Fallout 4 1.10.163 INI settings, from f4_decomp 3a69ff05057d20471ef0bd81cc7dba98ae47e6a1. Built by tools/build_database.py; do not edit.
+# key	offset	collection	use	default	readers	note
+	36D85D8	prefs	read		186730	
+	36D85F0	prefs	read		180A80	
+	36D8620	ini	read		18ABB0	
+	36D9B70	ini	read		1D2F40,1D3430	
+	36DA0A0	ini	read		1D6480	
+	36DA0D0	ini	read		1D6C40,1D7010	
+	36DED10	ini	read		284DC0	
+	36E5778	ini	none			
+	36EA130	ini	read		403470	
+	3733D08	ini	read		685A60,687390	
+	3733D20	ini	read		6873A0	
+	3733DB0	ini	read		682290	
+	3733DC8	ini	read		678580	
+	3734268	ini	none			
+	3734280	ini	none			
+	3734298	ini	read		68C900	
+	37342B0	ini	read		6903A0	
+	37442F0	ini	read		75A7F0,75AAC0,75B320,75CE50	
+	3744308	ini	read		75A7F0,75AAC0,75B320,75CE50	
+	3744D08	ini	read		778540	
+	3749910	prefs	read		7C7070	
+	3749958	ini	read		7C5C20	
+	3749F68	ini	read		7D4080	
+	374A600	ini	none			
+	374A648	prefs	read		7B9FB0	
+	374A6C0	ini	read		7DE5A0	
+	374A708	ini	read		7DBA50	
+	374A738	ini	read		7DBA50	
+	374A798	ini	none			
+	374A7B0	ini	none			
+	374A7C8	ini	read		7DCCA0,7DDF30,7E0480	
+	374A7E0	ini	none			
+	374A7F8	ini	none			
+	374A840	ini	none			
+	374A858	ini	none			
+	374B450	ini	read		801DC0	
+	374C638	ini	read		82F140	
+	374C650	ini	read		82F140	
+	374C668	ini	read		82F140	
+	374C680	ini	read		82F140	
+	374C9B8	ini	read		8323B0	
+	374C9D0	ini	read		8323B0	
+	374CA00	ini	read		832260	
+	374CA18	ini	read		832260	
+	374CA30	ini	read		832260	
+	3759B20	ini	read		9E8210	
+	377C760	ini	read		AE8780	
+	377DD00	ini	read		B35210	
+	3782620	prefs	read		A030A0,BC2040,BC3910,12790B0,1279470,12796D0,127AE00,127B640	
+	3782758	prefs	read		A23A10,A23C80,BC2040,BC3910	
+	3787D20	ini	read		C8C6B0	
+	3787D50	ini	read		C8D260,C8D3F0	
+	3787D68	ini	read		C8BE90	
+	3787D80	ini	read		C8BE90	
+	3787DC8	ini	read		C8DA20	
+	3787DF8	ini	read		C8F7F0	
+	3787E10	ini	read		C8F7F0	
+	3787F98	prefs	read		C8EC40	
+	3787FE0	ini	read		C90990	
+	3788040	ini	read		C8C3B0	
+	3788058	ini	read		C8C3B0	
+	3788088	ini	read		C8BE90,C90570	
+	37880A0	ini	read		C8BE90,C90570	
+	37880B8	ini	read		C8BE90,C90570	
+	3788130	ini	read		C8BE90,C8DE90	
+	3788148	ini	read		C8BE90,C8DE90	
+	3788BB8	ini	none			
+	3788BD0	ini	none			
+	3789540	ini	read		CC68B0	
+	3789558	ini	read		CC3B60	
+	3789570	ini	read		CC3B60	
+	3789588	ini	read		CC5DD0,CC6BA0	
+	37895B8	ini	read		CC68B0	
+	378A868	ini	read		129FF30	
+	378E520	ini	read		D38E60,D3A5A0	
+	378E5E0	ini	read		D38E60,D39DB0	
+	378E748	ini	read		D3F290	
+	3791E10	ini	read		D69BA0	
+	3791EA0	ini	read		D6BE50,D6D020	
+	3792998	ini	read		DBA280,DC15F0	
+	3792B78	ini	read		D85D90	
+	3792BD8	ini	read		DC85A0	
+	3792BF0	ini	read		DC85A0	
+	3792C08	ini	none			
+	3792C20	ini	read		D87FE0	
+	3794DA8	ini	read		E55020	
+	3794DD8	ini	read		E4BAB0	
+	3795C28	ini	none			
+	3795D30	ini	read		EC07C0	
+	3795E58	ini	read		EC1B40	
+	3795E70	ini	read		EC1B40	
+	3795E88	ini	read		EC1B40	
+	3795EA0	ini	read		EC1B40	
+	3795EB8	ini	read		EC1B40	
+	3795ED0	ini	read		EC1B40	
+	3795F18	ini	read		EC1E70	
+	3796100	ini	read		EADCD0	
+	37961A8	ini	read		EC69E0	
+	37961D8	ini	read		EB6810	
+	3797B08	ini	read		F0CC10	
+	3797B20	ini	read		F0CC10	
+	3799EC8	ini	read		F3E300	
+	3799EE0	ini	read		F3CF00	
+	3799EF8	ini	read		F3CF00	
+	3799F10	ini	read		F3D7E0	
+	379A6A0	ini	read		BC1170,F437F0	
+	379A6A8	prefs	read		BC1170,BC3910,F437F0	
+	379A6E8	prefs	read		BC1170,BC3910,F437F0	
+	379AE68	ini	read		F4D4A0,F4D800	
+	379B5A8	ini	read			
+	379B5C0	ini	read		F636D0,F638A0,F63950,F63D90,F63E90	
+	379B5F0	ini	read		F636D0,F638A0,F63950,F63D90,F63E90	
+	379B608	ini	read		F637C0	
+	379B638	ini	read		F637C0	
+	379B650	ini	read		F639F0	
+	379B668	ini	read		F639F0	
+	379B680	ini	read		F63BB0	
+	379B698	ini	read		F63CA0	
+	379B6B0	ini	read		F63BB0	
+	379B6C8	ini	read		F63CA0	
+	379B6E0	ini	read		F63BB0,F63CA0	
+	379B6F8	ini	read		F63BB0	
+	379B710	ini	read		F63CA0	
+	37B2BA0	ini	read		FAE490	
+	37B2BC0	ini	read		FB05D0	
+	37B2EB0	ini	read		FD1EE0,FD23A0	
+	37B2EC8	ini	read		FD1EE0,FD23A0	
+	37B2F80	ini	read		FD1030	
+	3804A98	ini	read		1247AA0,1247B90	
+	3804B10	ini	none			
+	38054F8	ini	read		12565E0	
+	3805800	ini	read		125A810	
+	38058A8	ini	read		125E120	
+	3805CB0	ini	read		1266FB0	
+	38066D0	ini	read		127B640	
+	3806730	prefs	read		BC2040,BC3910,12784C0,12785B0,1278790	
+	3806748	prefs	read		BC2040,BC3910,12784C0,12785B0,1278790	
+	3806760	prefs	read		BC2040,BC3910,12784C0,12785B0,1278790	
+	3808950	ini	read		129CCC0	
+	3809F90	ini	none			
+	3809FA8	ini	none			
+	380A008	ini	none			
+	380A020	ini	none			
+	380A038	ini	none			
+	380A050	ini	none			
+	380A068	ini	none			
+	380A080	ini	none			
+	380A098	ini	none			
+	380A0B0	ini	none			
+	382B4C8	ini	read		161D570	
+	382B4E0	ini	read		1620EC0	
+	382B4F8	ini	read		1620EC0	
+	382B510	ini	read		1620EC0,1627DE0	
+	382B528	ini	read		1620EC0	
+	382B540	ini	read		1620EC0	
+	382CCB8	ini	read		16EB620	
+	382CD10	ini	read		16EF000,16EF2B0	
+	38462F0	ini	read		1B264A0	
+	3846308	ini	read		1B264A0	
+	3846320	ini	read		1B27E60,1B28080	
+	384DD38	ini	none			
+	384E6E0	ini	read		1CCA980	
+	384E8A8	ini	read		40B230,1CDA910	
+	384E8C0	ini	read		1CD94A0	
+	384E8F8	ini	read		D55E60,1CDE2D0,1CDE7B0	
+	384E910	ini	read		D55E60,1CDE2D0,1CDE7B0	
+	384E928	ini	read		D55E60,1CDE2D0,1CDE7B0	
+	384E940	ini	read		64F950,1CDE2D0,1CDE7F0	
+	384E958	ini	read		284FCB0	
+	384E970	ini	read		4A4050,4F1FA0,523090,EB91E0,1248A50,124AB50,124AD90,124D1B0,124D260,124E110,1251020	
+	384E988	ini	read		4F1FA0,523090,EB91E0,1243220,12461E0,1248A50,124AB50,124AD90,124D1B0,124D260,124E110	
+	384F6D0	prefs	read		5319E0,1D17460	
+	384F6E8	prefs	read		5319E0,1D17460	
+	384F700	prefs	read		5319E0,1D17460	
+	384F748	prefs	read		5319E0,1D17460	
+	384F778	prefs	read		5319E0,1D17460	
+	384F790	prefs	read		5319E0,1D17460	
+	384F7A8	prefs	read		5319E0,1D17460	
+	384F7C0	prefs	read		5319E0,1D17460	
+	384F7D8	prefs	read		5319E0,1D17460	
+	384F820	prefs	read		5319E0,1D17460	
+	384F838	prefs	read		5319E0,1D17460	
+	38532D0	ini	none			
+	3853318	ini	read		1D98730	
+	3853330	ini	read		1D98730	
+	3853348	ini	read		1D9A5E0	
+	38538A0	ini	read		1DADA60	
+	38538B8	ini	read		1DADA60	
+	38538D0	ini	read		1DADA60	
+	3853B18	ini	read		1DB66B0	
+	3853B30	ini	read		1DB66B0	
+	3853B48	ini	read		1DB5490,1DB5F70	
+	3854F18	ini	none			
+	3854F60	ini	none			
+	3863688	ini	read		1E14E40	
+	3863718	ini	read		1E15890	
+	3863730	ini	read		1E15890	
+	3863748	ini	read		1E15890	
+	3866BD8	ini	read		2111210	
+	3866BF0	ini	read		2111210	
+	3866C08	ini	read		2111210	
+	3866C20	ini	read		2111210	
+	3866C38	ini	read		2111210	
+	3866C50	ini	read		2111210	
+	38A3328	ini	read		248E1A0,252A7B0	
+	38A3340	ini	read		24911E0	
+	38A3358	ini	read		24944E0	
+	38A48F8	ini	read		24F5380	
+	38A4910	ini	read		24F5380	
+	38A4928	ini	read		24F47C0	
+	38A4958	ini	read		24F47C0	
+	38A4970	ini	read		24F47C0	
+	38A4988	ini	read		24F47C0	
+	38A49A0	ini	read		24F47C0	
+	38A49B8	ini	read		24F47C0	
+	38A60D0	ini	read		25098C0	
+	38A60E8	ini	read		2508BC0	
+	38A6EE8	ini	read		252E520	
+	38A6F00	ini	read		252E6E0,252EC00	
+	38A6F18	ini	read		252E6E0	
+	38A6F30	ini	read		252E6E0	
+	38A8D98	ini	read		2538C60	
+	38AA340	ini	none			
+	38AA358	ini	none			
+	38AA370	ini	read		2544CD0	
+	38AA388	ini	read		2544CD0	
+	38AA3A0	ini	read		2544CD0	
+	38AA3B8	ini	read		2544CD0	
+	38AB420	ini	read		2549890	
+	38AC5F8	ini	read		2552FC0	
+	38AC610	ini	read		2551650,2552FC0	
+	38AC658	ini	read		2551650	
+	38AD190	ini	read		2557C50,2557E70,25581F0,2558590	
+	38AD1A8	ini	read		2557B70	
+	38AD440	ini	read		2562420	
+	38AD660	ini	read		2568D30	
+	38AD928	ini	read		B5FD40,2572260	
+	38ADD58	ini	read		257CC30	
+	38ADD70	ini	read		257CC30	
+	38ADD88	ini	read		B6A720,B6C2C0,2580720,2580C20,25811A0,25C8490	
+	38B0B88	prefs	read		25B1340,25B14B0,25B1510	
+	38B0BB8	prefs	read		25B1340,25B14B0,25B1510	
+	38B0BD0	prefs	read		25B1340,25B14B0,25B1510	
+	38B0D40	ini	read		25B2480	
+	38B0D58	ini	read		25B2480	
+	38B0D70	ini	read		25B2480	
+	38B0D88	ini	read		25B2480	
+	38B0DB8	ini	read		25B2480	
+	38B0DD0	ini	read		25B2480	
+	38B0DE8	ini	read		25B2480	
+	38B0E00	ini	read		25B2480	
+	38B0E18	ini	read		25B2480	
+	38B0E30	ini	read		25B2480	
+	38B0E48	ini	read		25B2480	
+	38B28B0	ini	read		25C3C50,25C3D50	
+	38B28E0	ini	read		25C8490	
+	38C4198	ini	read		27B0630	
+	38C41B0	ini	read		27B0630,27B5A90	
+	38C41E0	ini	read		27ACF10,27B0300	
+	38C4E80	ini	none			
+	38C5038	prefs	read		27D4F90	
+	38C5050	prefs	read		27D4F90	
+	38C5168	ini	none			
+	38CB420	prefs	read		27D4F90	
+	38CB450	ini	read		28CA1B0	
+	38CBB00	ini	read		28D6FF0	
+	38CBB30	ini	read		28D6FF0	
+	5A6B3B0	prefs	read		C8DBC0,C8DCC0,C8DDB0,C8EAE0,C8ED70,C90680,C90730,C90920,C90990,C90BE0,C90E40,C90FF0,C911C0,C9CB80	
+an	374A720	ini	read		7DBA50	
+bAsyncResourceCopies	384FCC8	ini	none			
+bBlurEnable	384F718	prefs	read		5319E0,1D17460	
+bBlurSharpnessProfileEnable	384F760	prefs	read		5319E0,1D17460	
+bBorderless	384FC68	prefs	read		D42310	
+bDefaultLandscape_WetnessControl_UseScreenSpaceReflections	38C7C98	ini	read	true	282A430	
+bDepthThresholdEnable	384F808	prefs	read		5319E0,1D17460	
+bEnable	384F648	prefs	read		5319E0,AE9020,1D17460,284D180,2857480	
+bEnableCameraCache	384FCE0	ini	read		1D215C0	
+bForceAllRenderTarget	384FD18	ini	read		1D30E90,1D310C0,1D312D0	
+bFullScreen	384FC50	prefs	read		CAABA0,D42310	
+bMaximizeWindow	384FC80	prefs	read		1D17E10	
+bRainSplash	38C9FA8	ini	read	false	648FB0	
+bSaveOnPause	3782608	prefs	read	true	BC1170,BC3910,C1FB30	
+bSaveOnRest	37825C0	prefs	read	true	BC1170,BC3910,E996F0,E99870	
+bSaveOnTravel	37825F0	prefs	read	true	BC1170,BC3910,E9AC60,EACEF0	
+bSaveOnWait	37825D8	prefs	read	true	BC1170,BC3910,E996F0,E99870	
+bShaderCache	384F888	ini	read		1D09DA0,1D19910,1D19AF0,1D19F60,1D1A050,1D1A4C0,1D1A5B0,1D1AA10,1D1AB10,1D1AFC0,1D1B160	
+bShowCrewOnMainMenu	3808AB8	ini	none	true		
+bSkipFurnitureMarkerVisualization	36E3350	ini	none	false		
+bTopMostWindow	384FC98	prefs	read		1D17E10	
+bUseActorAvoidanceSC	38AA328	ini	read		2544060	
+bWarpOnConsecutiveFailuresSC	3799E98	ini	read		F3CF00,F3D7E0	
+eBlurRadius	384F730	prefs	read		5319E0,1D17460	
+eDepthClampMode	384F7F0	prefs	read		5319E0,1D17460	
+fDefaultLandscape_WetnessControl_EnvMapScale	38C7CF8	ini	read	1.5	282A430	
+fDefaultLandscape_WetnessControl_FresnelPower	38C7D10	ini	read	0.65	282A430	
+fDefaultLandscape_WetnessControl_Metalness	38C7D28	ini	read	0.35	282A430	
+fDefaultLandscape_WetnessControl_SpecMin	38C7CE0	ini	read	0.3	282A430	
+fDefaultLandscape_WetnessControl_SpecPowerScale	38C7CC8	ini	read	2.75	282A430	
+fDefaultLandscape_WetnessControl_SpecScale	38C7CB0	ini	read	0.5	282A430	
+fDensityDistModifier	38C9FF0	ini	none	0.089		
+fFollowingCompanionFailsAtDistanceRatio	373DD60	ini	read	2.0	6DB130,6DB3E0,6DBF10,6DEFC0	
+fFollowingCompanionPreferredWarpDistance	373DD78	ini	none	400.0		
+fIronSightsFOVRotateMult	3796008	ini	read	1.0	EC1700	
+fLowPerfCombatantVoiceDistance	37CD168	ini	none	1000.0		
+fMaxSplashSize	38C9FD8	ini	none	8.0		
+fMinSplashSize	38C9FC0	ini	none	3.0		
+fPipboyItemRotateSpeed	37815D8	ini	read	0.5	B0A820,B93C80	
+fPipboyLightShadowDepthBias	3796068	ini	read	8.0	EB9410	
+fSecondsToBlendOut1stPersonRotationOffset	3796050	ini	read	0.6	EBE600	
+fSkyCellRefFadeDistance	38C4FA0	prefs	read	150000.0	1CFAC0	
+iDetectionHighNumPicks	3792860	ini	none	40		
+iINIScreenHeight	384FC08	prefs	read		D42310	
+iINIScreenPosX	384FC20	ini	read		D42310	
+iINIScreenPosY	384FC38	ini	read		D42310	
+iINIScreenWidth	384FBF0	prefs	read		D42310	
+iMaxAnisotropy	3851C40	prefs	read		1D510D0	
+iMaxNumberOfCopiesPerFrame	3851A48	ini	read		1D4B580	
+iMaxQuestObjectives	3795F60	ini	read	3000	EA4240	
+iPipboyColorB	37815C0	ini	none	23		
+iPipboyColorG	37815A8	ini	none	255		
+iPipboyColorR	3781590	ini	none	20		
+iPresentInterval	384FCB0	prefs	read		D42310	
+iUseDXDeviceDebug	3850CF8	ini	none			
+NVHBAO	384F850	prefs	read		5319E0,1D17460	
+sBethesdaLoggingKey	38B0DA0	ini	read		25B2480	
+sBNetEnvironment	38AD940	ini	read		2572260	
+sSaveGameFaceScreenshotName	3789A90	ini	read	BGSSaveLoadHeader_FaceScreenshot	CE94C0	
+sSaveGameScreenshotName	3789A78	ini	read	BGSSaveLoadHeader_Screenshot	CE94C0	
+strShaderIDPath	384F8A0	ini	none			
+uFollowingCompanionFailsBeforeWarpAttempt	373DD48	ini	read	20	6DB130,6DB3E0,6DBF10,6DEFC0	
+uMaxRainSplashPerFrame	38C9F78	ini	read	32	287C900	
+uPAEmergencyLIghtBlinkTimer	3806838	ini	read	1000	127A3E0	
+uPersistentUuidData1	38B0BA0	prefs	read		25B1340,25B14B0,25B1510	
+uRainSplashBufferSize	38C9F90	ini	read	16	287C900	
+bUseNavMeshForMovement:Actor	3792BC0	ini	read		DC85A0	
+bEndOfPathTracksTargetWhenTargetNotFollowingPath:AI	373DC70	ini	read	false	6DBFD0	
+bSandboxPathFailedDebug:AI	3740768	ini	none	false		
+bSandboxSmoothPathDebug:AI	3740738	ini	none	false		
+bSandboxStandingEnterDebug:AI	3740750	ini	none	false		
+bShowFurnitureEntryMarkers:AI	36E3368	ini	none	true		
+bShowFurnitureExitMarkers:AI	36E3380	ini	none	true		
+bUseTargetNotFollowingPathBehavior:AI	373DC58	ini	read	true	6DB9B0,6DBFD0	
+fStandingEnterOnlyWeightMultiplier:AI	3740720	ini	read	0.5	6F99D0	
+iFramesBetweenClosePointRequests:AI	3742990	ini	read	10	715650	
+bAllowGraphDriven:Animation	3792A88	ini	read		D7CC70,D7D780,DBCFC0,DC3B10	
+bAllowQueuedEventsSent:Animation	3794D48	ini	read	true	E39370	
+bAlwaysSaveAllInfo:Animation	382B4B0	ini	read		163AB20	
+bAnimInterpEnable:Animation	3792A40	ini	read		DBC9A0	
+bApplyFootSyncVelocityChange:Animation	374B438	ini	read		801DC0	
+bAssertOnBadMovementAngle:Animation	3792B48	ini	none			
+bDisplayMarkWarning:Animation	374BBE8	ini	none	false		
+bDrawAnimPoseInVDB:Animation	382B5A0	ini	none			
+bDrawRagdollPoseInVDB:Animation	382B5B8	ini	none			
+bDriveRagdollWithGraph:Animation	382B588	ini	read		161EDE0,1628A00	
+bFeedbackToGraphFromCharacterController:Animation	3792A58	ini	read		DBD260	
+bFootIK:Animation	382B558	ini	read		161D9A0,1620EC0	
+bFootIKFeedback:Animation	37B28F8	ini	read		FA1100	
+bHandIK:Animation	382B570	ini	read		161D9A0	
+bHumanoidFootIKEnable:Animation	3792A70	ini	read		DBB570	
+bIgnoreNIFFlags:Animation	382E098	ini	read		1704940	
+bRandomizeGraphSeed:Animation	382E068	ini	read		1703C00	
+bShowPoseTransformWarnings:Animation	382E080	ini	none			
+bSkipAnimationTextExport:Animation	36D5338	ini	none			
+bUseAnimationBoneLOD:Animation	3792B60	ini	read		DC4520	
+bUseAttachRefController:Animation	36D9988	ini	read	true	3C78F0,3C79E0,3C9B10,3DE740,401640,4318E0,482260,4824F0,4827B0,1403C20	
+bUseContoursToControlSpeeds:Animation	37B0248	ini	read		F929F0	
+bUseVariableCache:Animation	382F3C0	ini	read		1721B10,1721CE0,1721EB0	
+bValidateStanceData:Animation	3715FF0	ini	none			
+fApproximateDistanceToWalkSpeedFromStanding:Animation	3795150	ini	read	25.0	6FB0B0,E75840	
+fFurnitureAnimationStartTimeout:Animation	3795168	ini	read	10.0	E749C0	
+fFurnitureAnimationTimeout:Animation	3795180	ini	read	24.0	E749C0	
+fFurnitureWalkingEntryMinAcceptableDistanceSq:Animation	3795138	ini	read	60.0	6F99D0,6FB0B0,E75840	
+fMaxFrameCounterDifferenceToConsiderVisible:Animation	3792B00	ini	read	0.06666667	DC4520,F0CC10	
+fMaxTimeToMarkSec:Animation	374BBD0	ini	none	3.0		
+fMotionFeedbackMinAngleDelta:Animation	3794D00	ini	read	20.0	E47570	
+fMotionFeedbackMinSpeed:Animation	3794D18	ini	read	5.0	E47570	
+fMotionFeedbackMinSpeedDelta:Animation	3794CE8	ini	read	25.0	E47570	
+fMotionFeedbackMinTime:Animation	3794D30	ini	read	0.5	E47570	
+fMountDismountTimeout:Animation	3795120	ini	read	8.0	E79DC0	
+fPlayerCharacterDrawSheatheTimeout:Animation	3795CA0	ini	read	3.0	EABAA0,EFB9D0	
+fPlayerFirstSpeedDeltaSmoothedMaxAcceleration:Animation	379B620	ini	read		F637C0	
+fRotationSpeedDeltaSmoothedMaxAcceleration:Animation	379B5D8	ini	read		F636D0,F638A0,F63950,F63D90,F63E90	
+iMaxAnimatedRefDelayFrames:Animation	36E9C70	ini	read	1	3C7E30	
+iMaxAnimatedRefPhysicsDelayFrames:Animation	36E9C88	ini	read	1	3C7E30	
+iMinAnimatedRefDelayFrames:Animation	36E9C58	ini	read	1	3C7E30	
+iMinBonesForForceMinimalBoneUpdate:Animation	3792B30	ini	read		DC4520	
+iMinBonesToGenerateWhileSitting:Animation	3792B18	ini	read		DC4520	
+iPlayerCharacterImagespaceModifierAnimCount:Animation	3795C88	ini	read	2	E97440	
+sHkxDBNameContextPrefix:Animation	3827B68	ini	read	meshes\\	14A69B0,14A6B80,14A6D10,14A73B0	
+strPlayerCharacterBehavior1stPGraphName:Animation	374B4B0	ini	read	FirstPersonBase.hkx	8023D0	
+strPlayerCharacterBehavior1stPGraphPathAddition:Animation	374B498	ini	read	_1stPerson\\	8023D0,EA6650	
+uVariableCacheSize:Animation	3792A28	ini	read	64	C86D0,DC4210	
+bCheckRuntimeCollisions:Archive	378EDD8	ini	none	false		
+bInvalidateOlderFiles:Archive	378EE50	ini	read	false	D360A0,D3EF60,D3F290	
+bTrackFileLoading:Archive	36D4CE8	ini	none	false		
+bUseArchives:Archive	378E5F8	ini	none	true		
+iMultiplexDecompressionBufferSize:Archive	378F168	ini	none	65536		
+iRetainDirectoryStringTable:Archive	378EDF0	ini	none	1		
+iRetainFilenameOffsetTable:Archive	378EE20	ini	none	1		
+iRetainFilenameStringTable:Archive	378EE08	ini	none	1		
+sAnimationArchiveName:Archive	3828F30	ini	read		14AF6E0	
+sArchiveList:Archive	378E6A0	ini	none			
+sCellResourceIndexFileList:Archive	378E778	ini	read		D3F290	
+sDLCArchiveNameSuffix:Archive	3828F48	ini	read		14AF6E0	
+sDLCDefaultVoiceSuffix:Archive	36D51D0	ini	read	en	11D410	
+sGeometryPackageList:Archive	378E760	ini	read		D3F290	
+sInvalidationFile:Archive	378EE38	ini	none	ArchiveInvalidation.txt		
+sResourceArchive2List:Archive	378E700	ini	read		D3F290	
+sResourceArchiveList2:Archive	378E730	ini	read		D3F290	
+sResourceArchiveList:Archive	378E6E8	ini	read		D3F290	
+sResourceArchiveMemoryCacheList:Archive	378E718	ini	read		D3EF60	
+sResourceArchiveRetainFileNameList:Archive	378E790	ini	read		D3EF60	
+sResourceIndexFileList:Archive	378E6B8	ini	read		D3F290	
+sResourcePrefixList:Archive	36D51B8	ini	read	TEXTURES\\, MESHES\\, FACEGEN\\, INTERFACE\\ , MUSIC\\, SOUND\\, SCRIPTS\\, MAXHEIGHTS\\, VIS\\, GRASS\\, STRINGS\\, MATERIALS\\, LODSETTINGS\\, MISC\\, SHADERSFX\\, PROGRAMS\\	D3EF60,D3F290	
+sResourceStartUpArchiveList:Archive	378E6D0	ini	read		D3B800,D3EF60	
+bAudioRumbleEnabled:Audio	374C9E8	ini	read		832260,832340,8323B0,832470	
+bEnableAsyncLoads:Audio	378EA00	ini	read	true	D37830	
+bEnableAudio:Audio	378E9E8	ini	read	true	D37830	
+bFootstepSoundsEnabled:Audio	378A820	ini	read		D193E0	
+bRegionSoundsEnabled:Audio	3787CC0	ini	read		C8C6B0	
+bScriptSoundsEnabled:Audio	3822A68	ini	read		144D480,144D620	
+fASFadeInTime:Audio	3787D38	ini	read		C8D260	
+fCollisionSoundHeavyThreshold:Audio	378A808	ini	read	200.0	D1BC80	
+fDefaultMasterVolume:Audio	378EA30	ini	read	1.0	D37830	
+fDefaultVATSDescriptorThreshold:Audio	36E1060	ini	read	0.3	2DAD70,2DB150	
+fDialogueHeadPitchExaggeration:Audio	36DA088	ini	read		1D6480	
+fDialogueHeadYawExaggeration:Audio	36DA0B8	ini	read		1D6480	
+fDialogueLookingExaggeration:Audio	36DA070	ini	read		1D6480	
+fHardLandingDamageThreshold:Audio	3792A10	ini	read	500.0	DBE170	
+fMinSoundVel:Audio	3717F98	ini	read	30.0	630C70	
+fMusicDuckingSeconds:Audio	36EF9B8	ini	read		4B9750	
+fMusicFinaleCrossFadeTimeIn:Audio	36EF9E8	ini	read		4B98A0	
+fMusicFinaleCrossFadeTimeOut:Audio	36EFA00	ini	read		4B98A0	
+fMusicUnDuckingSeconds:Audio	36EF9D0	ini	read		4B9790	
+fRegionLoopFadeInTime:Audio	3787D98	ini	read		C8C6B0	
+fRegionLoopFadeOutTime:Audio	3787DB0	ini	read		C8C6B0	
+fRegionRandomSoundPlacementBase:Audio	3787CD8	ini	read		C8C6B0	
+fRegionSoundPlacementRandomOffset:Audio	3787CF0	ini	read		C8C6B0	
+fRegionSoundPlacementZOffset:Audio	3787D08	ini	read		C8C6B0	
+fReverbTransitionTime:Audio	3787DE0	ini	read		C8D260,C8D3F0,C8D770,C8D800	
+fSnapshotTransitionSecsQuick:Audio	3787FF8	ini	read		C8DBC0,C90730	
+fVoiceCategoryChangeFadeSecs:Audio	3788070	ini	read		C8BE90,C90570	
+fWaterAudioFadeInSeconds:Audio	3749F50	ini	read		7D3300	
+hAsyncReadPriorityThreshold:Audio	378EAC0	ini	read	(unsigned char)64	D37830	
+iCollisionSoundTimeDelta:Audio	378A7F0	ini	read	100	D19E10,D1A050,D1B400	
+sAudioAPI:Audio	378E9D0	ini	read	XAudio2	D37830	
+sDeathCameraEffect:Audio	3804698	ini	read	MAGShoutSlowTimeActiveLP	1242480	
+sMissingAssetSoundFile:Audio	378EA90	ini	read		D37830	
+uAudioThreadSleepTimeGameMode:Audio	3787E40	ini	read		C8BE90,C8F5B0	
+uAudioThreadSleepTimeMenuMode:Audio	3787E28	ini	read		C8F5B0	
+uAwakeSoundTransitionTimeMS:Audio	3792AD0	ini	read	500	D6E290	
+uiAudioHWThread:Audio	378EA48	ini	read	2	D37830	
+uiDefaultReferenceSoundFadeTimeMS:Audio	36EA198	ini	read		412FE0,416DC0,41A500	
+uiInitialCacheSize:Audio	378EA60	ini	read	1048576	D37830	
+uiMaxAudioCacheSize:Audio	378EA78	ini	read	2097152	D37830	
+uiParentedMarkerSoundFadeTimeMS:Audio	36EA1B0	ini	read		412CB0	
+uMaxSizeForCachedSound:Audio	378EA18	ini	read	262144	D37830	
+uStreamingThreshold:Audio	378EAA8	ini	read	4194304	D37830	
+uWaterAudioAmbientAttenuation:Audio	3749FB0	ini	read		7D3300	
+uWaterAudioAxisSamplePoints:Audio	3749F98	ini	read		7D3150,7D3300	
+uWaterAudioSamplePointsToUse:Audio	3749F80	ini	read		7D3150,7D3300	
+bBackgroundCellLoads:BackgroundLoad	36E92D8	ini	read	true	F57C0	
+bBackgroundLoadLipFiles:BackgroundLoad	37926E0	ini	read	true	D71160,D7E0E0,D91410,E495D0,E63220	
+bLoadBackgroundFaceGen:BackgroundLoad	3733D68	ini	none			
+bLoadHelmetsInBackground:BackgroundLoad	36D9910	ini	none			
+bSelectivePurgeUnusedOnFastTravel:BackgroundLoad	36D47F0	ini	read		E9CA70	
+bUseBackgroundFileLoader:BackgroundLoad	378ED90	ini	none	false		
+bUseMultiThreadedFaceGen:BackgroundLoad	3733D38	ini	none			
+bUseMultiThreadedTrees:BackgroundLoad	36D4AF0	ini	none	true		
+iPostProcessMilliseconds:BackgroundLoad	384DCD8	ini	read	5	1CA37D0	
+iPostProcessMillisecondsEditor:BackgroundLoad	384DD08	ini	none	50		
+iPostProcessMillisecondsLoadingQueuedPriority:BackgroundLoad	384DCF0	ini	read	20	1CA37D0	
+iPostProcessTaskWarningMilliseconds:BackgroundLoad	384DD20	ini	none	20		
+bAutoSkipMainMenuLogin:Bethesda.net	3808B30	ini	read	true	12A07E0	
+bModShowDownloadInsteadOfInstallLimit:Bethesda.net	377FF00	ini	read	false	B659A0	
+bTESTGameDataWait:Bethesda.net	377FE58	ini	read	true	B73EB0	
+fEULATimeOutSeconds:Bethesda.net	377FEB8	ini	read	30.0	B60360	
+fModLimitVisibilityThreshold:Bethesda.net	377FED0	ini	read	0.85	B659A0	
+fSteamPollDuration:Bethesda.net	377E8F0	ini	read	90.0	B460D0,B4BEB0,B4EB30,B50190	
+fSteamPollInterval:Bethesda.net	377E8D8	ini	read	10.0	B460D0,B50190	
+sCreationsDownloadDirectory:Bethesda.net	377E800	ini	read	Creations	B4AF20,B4DBC0,B51AE0,B51F70,B54E70	
+sCreationsInstallDirectory:Bethesda.net	377E818	ini	read		B559B0	
+sDeveloperEmail:Bethesda.net	3808B18	ini	read		B51F70,B70390,12A3090	
+sDeveloperUsername:Bethesda.net	377FE88	ini	read		B4C570,B51F70,B653C0,B70390,12A3140,12A3B30,12A4A10	
+sModsDownloadDirectory:Bethesda.net	377FE40	ini	read	Mods	B5F510,B64460,B67650,B67A20,B6AF60,B6C6C0,B70390	
+sModsInstallDirectory:Bethesda.net	377FE70	ini	read		B70390	
+uModLimitRefreshFrameCount:Bethesda.net	377FEE8	ini	none	30		
+uNumFramesBeforeImageRelease:Bethesda.net	377FEA0	ini	read	2	B4F4E0,B6DDF0	
+bOutQuadInLin:bLightAttenuation	36E3B38	ini	read		322080	
+bUseConstant:bLightAttenuation	36E3B80	ini	read	false	321FA0	
+bUseLinear:bLightAttenuation	36E3B98	ini	read	false	321FA0	
+bUseQuadratic:bLightAttenuation	36E3BB0	ini	read	true	321FA0	
+fConstantValue:bLightAttenuation	36E3B20	ini	read		322080	
+fLinearRadiusMult:bLightAttenuation	36E3B50	ini	read		321FA0,322080	
+fLinearValue:bLightAttenuation	36E3AF0	ini	read		322080	
+fQuadraticRadiusMult:bLightAttenuation	36E3B68	ini	read		321FA0,322080	
+fQuadraticValue:bLightAttenuation	36E3B08	ini	read		322080	
+uLinearMethod:bLightAttenuation	36E3AC0	ini	read		321FA0,322080	
+uQuadraticMethod:bLightAttenuation	36E3AD8	ini	read		321FA0,322080	
+fBreakableFXExpireTimeSec:Breakables	36D2EB0	ini	read		CA860	
+fBreakableFXStopTimeSec:Breakables	36D2EC8	ini	read		CA860	
+fFindClosestEdgesRadius:BSPathing	38A3310	ini	read		248CB90	
+bApplyCameraNodeAnimations:Camera	3805308	ini	read	true	9DE450,12461E0,1251020,1254FF0	
+bDebugCameraPathSelection:Camera	36EB698	ini	none	false		
+bDisableAutoVanityMode:Camera	3804C00	ini	read	false	1248A50,124A850,124A880,124AD90,124B320,124B6F0,124B750,124B860,124BEB0,124DD50,124E110	
+bForceAutoVanityMode:Camera	3804C18	ini	read	false	1249690,124A880	
+bReturnTo1stPersonFromVanity:Camera	3805398	ini	read	false	12523E0	
+bTestLeftSideCameras:Camera	36F0788	ini	read	false	4D3DA0	
+f1st3rdSwitchDelay:Camera	38047D8	ini	read	0.25	1243EA0,12523E0	
+f1stHorzDampeningSpringConstant:Camera	38047A8	ini	read	0.0001	1243220	
+f1stHorzDampeningVelocityDampening:Camera	38047C0	ini	read	0.4	1243220	
+f1stPitchOffsetMouseFollowSpeed:Camera	3804868	ini	read	15.0	1244B20	
+f1stPitchOffsetMouseMaxLag:Camera	3804880	ini	read	4.0	1244B20	
+f1stPitchOffsetMultOffAccel:Camera	3804838	ini	read	1.0	1244940	
+f1stPitchOffsetMultOffMaxSpeed:Camera	3804850	ini	read	1.0	1244940	
+f1stPitchOffsetMultOnAccel:Camera	3804808	ini	read	0.5	1244940	
+f1stPitchOffsetMultOnMaxSpeed:Camera	3804820	ini	read	0.6	1244940	
+f1stPitchOffsetTarget:Camera	38047F0	ini	read	0.75	1243220,1244860,1244940	
+f1stVertDampeningSpringConstant:Camera	3804778	ini	read	0.001	1243220	
+f1stVertDampeningVelocityDampening:Camera	3804790	ini	read	0.6	1243220	
+f3rdPersonAimDist:Camera	38053E0	ini	read	30.0	1251020	
+f3rdPersonAimDollySpeed:Camera	38053F8	ini	read	6.0	12531F0	
+f3rdPersonAimFOV:Camera	38053B0	ini	read	50.0	1251020	
+f3rdPersonAimFOVAnimateSec:Camera	38053C8	ini	read	0.15	1251020	
+f3rdPersonPowerArmorCameraAdjust:Camera	3805320	ini	read	-6.0	1253A80	
+fActorFadeOutBoundMax:Camera	374C570	ini	read	100.0	823130,826440	
+fActorFadeOutLimit:Camera	374C558	ini	read	30.0	823130	
+fAutoVanityIncrement:Camera	3804648	ini	read	0.3	1241C90	
+fCameraCasterBleedOutSize:Camera	3804C90	ini	read	17.0	124C210	
+fCameraCasterDialogueSize:Camera	3804CA8	ini	read	3.0	124C210	
+fCameraCasterSize:Camera	3804C30	ini	read	15.0	124C210	
+fCameraCasterTargetFurnitureSize:Camera	3804C60	ini	read	40.0	124C5D0	
+fCameraCasterTargetPASize:Camera	3804C48	ini	read	15.0	124C5D0	
+fCameraCasterTargetSize:Camera	3804C78	ini	read	8.0	124C5D0	
+fCameraCollisionRigCastLength:Camera	374C5B8	ini	read	150.0	82C4B0	
+fCameraCollisionRigSphereRadius:Camera	374C5A0	ini	read	12.0	82BA50	
+fCameraCollisionRigSpring:Camera	374C588	ini	read	30.0	82BE20	
+fCameraRecoveryMult:Camera	38052F0	ini	read	0.9	1253A80	
+fCharControllerCheckHeightOffset:Camera	3804CC0	ini	read	124.0	124C5D0	
+fChaseCameraMaxAngle:Camera	3805380	ini	read	30.0	12531F0	
+fChaseCameraSpeed:Camera	3805368	ini	read	10.0	12531F0	
+fCollisionRecoverySpeed:Camera	3805350	ini	none	3.0		
+fDefaultAutoVanityZoom:Camera	3804618	ini	read	300.0	1241EC0	
+fDefaultEyeHeight:Camera	3804D98	ini	read	120.0	124A040	
+fFirstPersonDisablePOVLerpDPS:Camera	3804718	ini	read	2.0	1244610	
+fFirstPersonSittingAngleLimit:Camera	3804760	ini	read		1244610	
+fFirstPersonSittingRotationSpeedX:Camera	3804730	ini	read	0.1	1244610	
+fFirstPersonSittingRotationSpeedY:Camera	3804748	ini	read	0.05	1244610	
+fFreeCameraRotationSpeed:Camera	3804900	ini	read	3.0	5207E0,1245BB0	
+fFreeCameraRunSpeed:Camera	3804918	ini	read	2.0	1245BB0	
+fFreeCameraTranslationSpeed:Camera	38048E8	ini	read	20.0	5207E0,1245BB0	
+fFreeCameraTriggerDeadzone:Camera	3804930	ini	read	0.1	12452D0	
+fFreeRotationDialogueSpeed:Camera	3805188	ini	read	0.1	1253590	
+fFreeRotationSpeed:Camera	3805170	ini	read	3.0	1247C60,1253590,12538E0	
+fFurnitureCameraAngle:Camera	38049A0	ini	read	0.3926991	1246E10	
+fFurnitureCameraZoom:Camera	3804988	ini	read	250.0	1246E10	
+fHorseDismountYawCorrection:Camera	3804D68	ini	read	0.32	124B860	
+fLookingSpeed:Camera	3804CD8	ini	none	0.1		
+fMinCurrentZoom:Camera	3805128	ini	read	0.0	1251020,1251D90,12523E0,12531F0,12538E0	
+fMinTimeInvisible:Camera	3804CF0	ini	read	0.05	124C5D0	
+fMouseWheelZoomIncrement:Camera	38051B8	ini	read	0.075	12523E0	
+fMouseWheelZoomMinDelta:Camera	38051E8	ini	none	0.005		
+fMouseWheelZoomSpeed:Camera	38051D0	ini	read	3.0	12531F0	
+fOverlayNormalSnowStrength:Camera	374D950	ini	none	0.4		
+fOverlayNormalStrength:Camera	374D938	ini	none	1.1		
+fOverlayScale:Camera	374D968	ini	none	3.5e-05		
+fOverlaySnowScale:Camera	374D980	ini	none	4.5e-05		
+fOverShoulderCombatAddY:Camera	3805260	ini	read	0.0	1251020,1251DE0	
+fOverShoulderCombatPosX:Camera	3805230	ini	read	0.0	1251020,1251DE0	
+fOverShoulderCombatPosZ:Camera	3805248	ini	read	0.0	1251020,1251DE0	
+fOverShoulderHorseAddY:Camera	3804AB0	ini	read	-300.0	1247AA0,1247B90	
+fOverShoulderHorsePosX:Camera	3804A80	ini	read	0.0	1247AA0,1247B90	
+fOverShoulderMeleeCombatAddY:Camera	38052A8	ini	read	0.0	1251DE0	
+fOverShoulderMeleeCombatPosX:Camera	3805278	ini	read	0.0	1251DE0	
+fOverShoulderMeleeCombatPosZ:Camera	3805290	ini	read	0.0	1251DE0	
+fOverShoulderOffsetCollisionScalar:Camera	38052D8	ini	none	0.3		
+fOverShoulderPosX:Camera	3805200	ini	read	0.0	1250AB0,1251DE0	
+fOverShoulderPosZ:Camera	3805218	ini	read	0.0	1250AB0,1251DE0	
+fPitchZeroBlendTime:Camera	3804D80	ini	read	0.75	124D3B0	
+fPitchZoomOutMaxDist:Camera	3805338	ini	read	100.0	1253590	
+fShoulderDollySpeed:Camera	38052C0	ini	read	3.0	12531F0	
+fThumbstickZoomSpeed:Camera	38051A0	ini	read	0.05	12538E0	
+fTweenCamRotAngle:Camera	3805418	ini	read	0.05	1255FC0	
+fTweenCamRotClosingSpeed:Camera	3805448	ini	read	10.0	1256120	
+fTweenCamRotSpeed:Camera	3805430	ini	read	4.0	1256120	
+fTweenCamZoomFOVMod:Camera	3805460	ini	read	10.0	1255D60	
+fTweenCamZoomSpeed:Camera	3805478	ini	read	25.0	1256120	
+fVanityModeMaxDist:Camera	3805110	ini	read	150.0	9DE450,1252C90	
+fVanityModeMinDist:Camera	38050F8	ini	read	0.0	9DE450,1252C90	
+fVertibirdAutoVanityZoom:Camera	3804630	ini	read	975.0	1241EC0	
+fVertibirdVanityModeMaxDist:Camera	3805158	ini	read	2000.0	1252C90	
+fVertibirdVanityModeMinDist:Camera	3805140	ini	read	975.0	1252C90	
+fWorkbenchCameraPitch:Camera	38049D0	ini	read	0.5	1246E10	
+fWorkbenchCameraTranslateX:Camera	3804A00	ini	read	0.0	1246E10	
+fWorkbenchCameraTranslateY:Camera	3804A18	ini	read	50.0	1246E10	
+fWorkbenchCameraTranslateZ:Camera	3804A30	ini	read	-50.0	1246E10	
+fWorkbenchCameraYaw:Camera	38049E8	ini	read	-1.0	1246E10	
+fWorkbenchCameraZoom:Camera	38049B8	ini	read	100.0	1246E10	
+fWorldCameraDepthBlurScale:Camera	374D9C8	ini	none	0.3		
+fWorldCameraFocalDepth:Camera	374D998	ini	none	45000.0		
+fWorldCameraMaximumDepthBlur:Camera	374D9B0	ini	none	0.45		
+fWorldCameraNearDepthBlurScale:Camera	374D9E0	ini	none	4.0		
+fWorldTransitionHeight:Camera	374D8F0	ini	none	10000.0		
+iAnimatedTransitionMillis:Camera	3804D38	ini	read	1000	124BC70	
+iBleedoutTransitionMillis:Camera	3804D20	ini	read	500	124BB50	
+iDialogueTransitionMillis:Camera	3804D50	ini	none	500		
+iHorseTransitionMillis:Camera	3804D08	ini	read	500	124B860	
+sMapCloudNIF:Camera	374D8D8	ini	none	Meshes\\Sky\\SkyrimWorldMapCloudBank.nif		
+sWorldCameraOverlayNormalSnowTexture:Camera	374D920	ini	none	Data\\Textures\\Terrain\\WorldMapOverlaySnow_n.dds		
+sWorldCameraOverlayNormalTexture:Camera	374D908	ini	none	Data\\Textures\\Terrain\\WorldMapOverlay_n.dds		
+sWorldDefaultWorldSpace:Camera	374D8C0	ini	read	Commonwealth	518310,840C60,841230	
+bRecord:CameraPath	378EB20	ini	read	false	D3AB00	
+bStart:CameraPath	378EB08	ini	read	false	D3AB00,12AB100	
+iFPS:CameraPath	378EB68	ini	read	30	D38700,D3AB00	
+iTake:CameraPath	378EB98	ini	read	0	D38700,D3AB00	
+sDirectoryName:CameraPath	378EB80	ini	read	TestCameraPath	D38700,D3AB00	
+sNif:CameraPath	378EB50	ini	read	Cameras\\CameraTest.nif	D3AB00	
+sOffsetID:CameraPath	378EB38	ini	read		D3AB00	
+bAnimateClothOnDead:Cloth	3797A90	ini	read	false	F0CC10	
+bAnimateClothOnDown:Cloth	3797A78	ini	read	true	F0CC10	
+bAnimateClothOnSitSleep:Cloth	3797A48	ini	read	true	F0CC10	
+bAnimateClothOnSwim:Cloth	3797A60	ini	read	true	F0CC10	
+bAnimClothLOD:Cloth	3853858	ini	read		1DAF3B0	
+bConstantlySwitchClothLOD:Cloth	3797A30	ini	none	false		
+bDrawClothDeformedBones:Cloth	3853828	ini	none			
+bDrawParticleStepPositions:Cloth	3853840	ini	none			
+bEnablePrediction:Cloth	3853870	ini	none			
+bEnableScaling:Cloth	3853888	ini	none			
+bLoadLocalSetupData:Cloth	3853810	ini	none			
+bSimulateClothDisable:Cloth	3797AA8	ini	read	false	F0CC10	
+uMaxClothCount:Cloth	3797B38	ini	read		F0CC10	
+uMaxClothCount:Cloth	3797B50	ini	read		F0CC10	
+uNumSimSettleSteps:Cloth	3851FB0	ini	read		1D732B0	
+bDrawVDBContactResults:CollisionQuery	3854F48	ini	none			
+bDrawVDBRaycastResults:CollisionQuery	3854F30	ini	none			
+bAimSights:Combat	36E5730	ini	none	false		
+bChainExplosionDebug:Combat	378A930	ini	none	false		
+bCombatDisableAmmoUsage:Combat	37945C0	ini	none	false		
+bCombatPathSmoothing:Combat	37F0000	ini	read	true	11E74E0,11E7780	
+bCombatPathSprinting:Combat	37F1048	ini	read	true	11F9C80	
+bDebugCombat:Combat	37C98B8	ini	read	false	10841D0	
+bDebugCombatAimLocations:Combat	3755A68	ini	none	false		
+bDebugCombatArea:Combat	3755A38	ini	none	false		
+bDebugCombatAttackRange:Combat	3755AB0	ini	none	false		
+bDebugCombatCoverReservations:Combat	37B5088	ini	none	false		
+bDebugCombatDialogue:Combat	37B83D0	ini	none	false		
+bDebugCombatLOS:Combat	37CD1B0	ini	none	false		
+bDebugCombatPositionReservations:Combat	3756DF8	ini	none	false		
+bDebugCombatProjectileLOS:Combat	37CD1C8	ini	none	false		
+bDebugCombatTargetLocations:Combat	37C9A10	ini	none	false		
+bDebugCombatTargets:Combat	3755A98	ini	none	false		
+bDebugCombatTextColorDark:Combat	37CD180	ini	none	false		
+bDebugCombatThreading:Combat	37C98D0	ini	none	false		
+bDebugCombatThreats:Combat	37CC8C0	ini	none	false		
+bDebugCombatUnreachableLocations:Combat	3755A50	ini	none	false		
+bDebugCombatViewLocations:Combat	3755A80	ini	none	false		
+bDisableCombatDialogue:Combat	37B83B8	ini	read	false	10231B0,1023550	
+bDisableNPCAttacks:Combat	37928A8	ini	none	false		
+bDismemberOneLimb:Combat	3792770	ini	none	true		
+bEncounterZoneTargetRestrict:Combat	37CBF90	ini	read	true	10A2B30,113B090	
+bForceNPCsUseAmmo:Combat	36E5748	ini	read	false	34C0B0	
+bHazardDebug:Combat	37B2D78	ini	none	false		
+bIronSightsZoomEnable:Combat	3796DA0	ini	none	true		
+bLaserSights:Combat	36E5718	ini	none	false		
+bMagicDebug:Combat	3787030	ini	none	false		
+bPlayerAlwaysStaggered:Combat	37945D8	ini	read	true	E01630	
+bPlayerUnequipAttackCondition:Combat	3794540	ini	read	true	DF9920	
+bPlayHitLocationIdles:Combat	3792890	ini	none	true		
+bPlayStaggers:Combat	3792878	ini	none	true		
+bProjectileDebug:Combat	37B2E68	ini	none	false		
+bUseHitLocationAnim:Combat	3792908	ini	read	true	DA6C90	
+bVATSProjectileDebug:Combat	37B2F20	ini	none	false		
+cBeamProjectileMaxRaycastResults:Combat	37B2A10	ini	read		FA5280	
+f1PArrowTiltUpAngle:Combat	36E5760	ini	none	2.0		
+fAimChaseLookingMult:Combat	37950F0	ini	none	3.0		
+fAimDownDegrees:Combat	37950D8	ini	none	90.0		
+fAimModelPlayerSnapCapsuleRadius:Combat	374DBF8	ini	read	85.0	8448D0	
+fAimModelPlayerSnapHeightPercent:Combat	374DC28	ini	read	0.7	843DE0	
+fAimModelPlayerSnapMaxDist:Combat	374DC10	ini	read	2000.0	8448D0	
+fAimModelPlayerSnapSpeedDeg:Combat	374DC58	ini	read	80.0	843DE0	
+fAimModelPlayerSnapTimeSec:Combat	374DC40	ini	read	0.4	843DE0	
+fAimUpDegrees:Combat	37950C0	ini	none	90.0		
+fDeathForceCleared:Combat	3794D78	ini	read	1.0	DB27B0,E45F60,E690C0	
+fDebugCombatProjectileLOSTime:Combat	37CD1E0	ini	none	5.0		
+fDebugCombatTextSize:Combat	37CD198	ini	none	0.5		
+fHitEffectThresholdMod:Combat	37928F0	ini	read	0.04	DAECD0,FAFD30,FC7950,FD58A0	
+fHitEffectThresholdSevere:Combat	37928D8	ini	read	0.043	DAECD0,FD58A0	
+fHitVectorDelay:Combat	37927D0	ini	none	0.4		
+fIronSightsZoomDefault:Combat	3796DB8	ini	none	50.0		
+fMagnetismFalloffBorderHeight:Combat	3796EA8	ini	read	50.0	F00BD0	
+fMagnetismFalloffBorderMaxMult:Combat	3796F08	ini	read	15.0	F00BD0,F014F0	
+fMagnetismFalloffBorderMaxRange:Combat	3796EF0	ini	read	6000.0	F00BD0,F014F0	
+fMagnetismFalloffBorderMinMult:Combat	3796ED8	ini	read	0.05	F00BD0,F014F0	
+fMagnetismFalloffBorderMinRange:Combat	3796EC0	ini	read	0.01	F00BD0,F014F0	
+fMagnetismFalloffBorderWidth:Combat	3796E78	ini	read	100.0	EFB120,F00BD0	
+fMagnetismFalloffExponent:Combat	3796F20	ini	read	0.7		
+fMagnetismInputMovementLimit:Combat	3796F80	ini	read	0.45	EFB120	
+fMagnetismInputRotationPitchLimit:Combat	3796F50	ini	read	0.3	EFB120	
+fMagnetismInputRotationTargetMoveYaw:Combat	3797028	ini	read	0.4	EFB120	
+fMagnetismInputRotationTargetMoveYawLimit:Combat	3797058	ini	read	0.1	EFB120	
+fMagnetismInputRotationYawLimit:Combat	3796F68	ini	read	0.6	EFB120	
+fMagnetismMaxActorDistance:Combat	3796E48	ini	read	6000.0	F00BD0	
+fMagnetismMeleeMovementLimit:Combat	3797010	ini	read	0.45	EFB120	
+fMagnetismMeleeRotationPitchLimit:Combat	3796FE0	ini	read	0.3	EFB120	
+fMagnetismMeleeRotationYawLimit:Combat	3796FF8	ini	read	0.6	EFB120	
+fMagnetismMinActorWidth:Combat	3796E30	ini	read	60.0	F00BD0,F014F0	
+fMagnetismObjHeadingMult:Combat	37970A0	ini	read	0.3	EFB120	
+fMagnetismObjLookingMult:Combat	3797088	ini	read	0.0	EFB120	
+fMagnetismSightsFalloffBorderWidth:Combat	3796E90	ini	read	100.0	EFB120	
+fMagnetismSightsInputRotationTargetMoveYaw:Combat	3797040	ini	read	0.4	EFB120	
+fMagnetismSightsMovementLimit:Combat	3796FC8	ini	read	0.45	EFB120	
+fMagnetismSightsRotationPitchLimit:Combat	3796F98	ini	read	0.45	EFB120	
+fMagnetismSightsRotationYawLimit:Combat	3796FB0	ini	read	0.6	EFB120	
+fMagnetismStrafeMinDistance:Combat	3797070	ini	read	200.0	EFB120	
+fMagnetismTargetScoreAngleWeight:Combat	3796E60	ini	none	6000.0		
+fMagnetismTargetSpeedMax:Combat	3796F38	ini	none	300.0		
+fMagnetismZeroInputFalloffSec:Combat	3796E18	ini	read	0.33	EFB120	
+fMinBloodDamage:Combat	37927E8	ini	read	1.0	DA5E20	
+fMostCommonProjectileCollisionRadius1:Combat	37B2E98	ini	read		FD1EE0,FD23A0	
+fMountedAttackRangeMultiplier:Combat	37CD1F8	ini	read	1.1	10AE1C0	
+fProjectileDebugDuration:Combat	37B2E80	ini	none	5.0		
+fProjectileDefaultWaterSplashSize:Combat	37B2F68	ini	read	10.0	FCFAF0,FD3E90,FD4370	
+fProjectileMaxPenetration:Combat	37B2F50	ini	read	120.0	FCFAF0	
+fProjectileNearMissDist:Combat	37B2F38	ini	read	400.0	FCFAF0	
+fTeammateAutoAimScreenMult:Combat	3796E00	ini	read	4.0	EFD420	
+fTeammateCommandMenuDegrees:Combat	3758E78	ini	read	16.0	9E0530	
+iMaxHiPerfCombatCount:Combat	3792800	ini	read		DA4A00	
+iShowHitVector:Combat	37927B8	ini	none	0		
+fKeepAliveReceiveTimeoutMs:Companion	3844260	ini	read	10000.0	1B0AF00,1B0B610	
+iKeepAliveSendDelayMs:Companion	3844248	ini	read	1000	1B0AFB0	
+iMaxIncomingMessageSize:Companion	3844278	ini	read	1000000	1B0B610	
+iReceiveBufferInitialSize:Companion	3844290	ini	read	256	1B0AB70	
+iSmartglassReceiveTimeoutMs:Companion	38442A8	ini	none	2000		
+iSocketAcceptTimeoutMs:Companion	38442C0	ini	read	800	1B0CB00	
+iSocketReceiveTimeoutMs:Companion	38442F0	ini	read	2000	1B0CB00	
+iSocketSendTimeoutMs:Companion	38442D8	ini	read	5000	1B0CB00	
+bAlwaysRunByDefault:Controls	379A688	prefs	read		F42370	
+bBackgroundMouse:Controls	3846668	ini	read	false	D38B40,D40190	
+bDampenFirstPlayerControls:Controls	3795FC0	ini	read	true	EC1B40	
+bDampenThirdPlayerControls:Controls	3795FA8	ini	read	true	EC1B40	
+bDoPlayerControlsPickIdle:Controls	36DEC68	ini	read		284790	
+bEnableLayerDebugging:Controls	378F138	ini	read	true	D360A0	
+bForceFirstPersonLerpGraph:Controls	379A898	ini	read	false	F458C0,F45A90	
+bGamePadRumble:Controls	379A658	prefs	read	true	BC1170,BC3910,D360A0,D3B6F0	
+bInvertMovementThumbstick:Controls	37827D0	ini	read	false	BBF990,D3B6F0	
+bInvertYValues:Controls	379A670	prefs	read	false	BC1170,BC3910,F437F0,12538E0,128BA20	
+bPlayerGraphFeedback:Controls	3795E28	ini	read	false	EC0A90	
+bUseCyclicControlInFirstPerson:Controls	3796038	ini	none	false		
+bUseScreenSpaceMovement:Controls	3792950	ini	read	true	DB0240	
+fAccelerationDampeningMult:Controls	36DECE0	ini	read		283B00	
+fAlternateFurnitureExitDelay:Controls	379A8F8	ini	read	0.4		
+fAttackQueueThresholdSec:Controls	379A958	ini	read	0.1667	F4B080	
+fDefaultAngleThreshold:Controls	36DEC80	ini	read		283B00	
+fDefaultWalkSpeedPercentageThreshold:Controls	36DEC98	ini	read		283B00	
+fDirectionalDeadzone:Controls	38465B0	ini	read	0.5	BE7680,1B2E020	
+fDualCastChordTime:Controls	379A910	ini	read	0.05	F48930	
+fEnterWorkshopDelay:Controls	379A868	ini	read	1.5	F4A270	
+fFavoritesGamepadDelay:Controls	3809498	ini	none	0.3		
+fFirstToThirdPersonAngularScalar:Controls	379A8C8	ini	read	4.0	F45A90	
+fGamepadHeadingSensitivity:Controls	379A6B8	prefs	read		BC1170,BC3910,F437F0	
+fGamepadHeadingSensitivityMax:Controls	37827B8	ini	read	1.5556	BC1170,BC3910	
+fGamepadHeadingSensitivityMin:Controls	37827A0	ini	read	0.4445	BC1170,BC3910	
+fGamepadLookAccelPitchMult:Controls	379A7C0	ini	read	3.0	F437F0	
+fGamepadLookAccelSec:Controls	379A790	ini	read	1.1	F437F0	
+fGamepadLookAccelYawMult:Controls	379A7A8	ini	read	3.0	F437F0	
+fGamepadLookMaxRotationSpring:Controls	379A7F0	ini	read	20.0	F46000	
+fGamepadLookMultExponent:Controls	379A7D8	ini	read	0.0	F437F0	
+fHorseClampAngle:Controls	3796020	ini	read	10.0	EC1700	
+fHorseControlsDampenTimeMultiplier:Controls	37956A0	ini	read	10.0	E946D0	
+fHorseHeadingMovementMult:Controls	379A820	ini	read	0.75	F437F0	
+fInitialPowerAttackDelay:Controls	379A5E0	ini	read	0.3	F46280,F48D00	
+fInitialPowerBashDelay:Controls	379A610	ini	read	0.3	F48D00,F48E80	
+fIronSightsPitchSpeedRatio:Controls	3795FF0	ini	read	0.8	EC1700	
+fKeyboardRepeatDelay:Controls	3809400	ini	read	0.3	A911D0,12AA4C0,12AAA00	
+fKeyboardRepeatRate:Controls	3809418	ini	read	0.05	A911D0,12AA4C0,12AAA00	
+fLockCooldownFromRunTime:Controls	36DECC8	ini	read		283720,283940	
+fLockToWalkTime:Controls	36DECB0	ini	read		283720,283940	
+fLookCurveSensitivityThreshold:Controls	379A988	ini	read	0.1	F437F0	
+fLookGraphCoefficient1:Controls	379A730	ini	read	0.115141	F437F0	
+fLookGraphCoefficient2:Controls	379A748	ini	read	-0.382666	F437F0	
+fLookGraphCoefficient3:Controls	379A760	ini	read	2.02865	F437F0	
+fLookGraphCoefficient4:Controls	379A778	ini	read	-0.754499	F437F0	
+fLookSnapToAxisStrength:Controls	379A9A0	ini	read	0.15	F437F0	
+fLThumbDeadzone:Controls	3846538	ini	read	0.25	1B32580,1B33890	
+fLThumbDeadzoneMax:Controls	3846580	ini	read	0.94	1B32580,1B33890	
+fMaxAngleToConsiderFullInput:Controls	379A8B0	ini	read	60.0	F45A90	
+fMouseHeadingNormalizeMax:Controls	379A808	ini	read	20.0	F437F0	
+fMouseHeadingSensitivityDefault:Controls	379A6D0	ini	read	0.03	BC1170	
+fMouseHeadingSensitivityMax:Controls	3782788	ini	read	0.06	BC1170,BC3910	
+fMouseHeadingSensitivityMin:Controls	3782770	ini	read	0.01	BC1170,BC3910	
+fMouseHeadingXScale:Controls	379A700	ini	read	0.021	F437F0	
+fMouseHeadingYScale:Controls	379A718	ini	read	0.021	F437F0	
+fMovementAxisDeadzone:Controls	379A5C8	ini	read	0.0	12452D0,1245370	
+fPipboyLightDelay:Controls	3809468	ini	read	0.3	12AB480	
+fPipboyZoomDelay:Controls	3809480	ini	read	0.18	12ACE70	
+fPitchSpeedRatio:Controls	3795FD8	ini	read	0.5625	EC1700,F63CA0	
+fPlayerAutoReloadDelaySec:Controls	3796080	ini	read	0.66	E9D530	
+fPlayerFirstPowerArmorDecelerationDampenTime:Controls	3795EE8	ini	read		EC1B40	
+fPlayerMaxLookDown:Controls	3792AB8	ini	read	-80.0	D982C0,EC1D50,1253590	
+fPlayerMaxLookUp:Controls	3792AA0	ini	read	80.0	D982C0,EC1D50,1244610,1253590	
+fPlayerThirdAccelerationDampenTime:Controls	3795E40	ini	read		EC1B40	
+fPowerArmorExitDelay:Controls	379A8E0	ini	read	0.4	F4AAC0	
+fReloadReadyDelay:Controls	379A880	ini	read	0.4	F49D80	
+fReverseDirThreshold:Controls	379A5B0	ini	read	0.3	F44870	
+fRThumbDeadzone:Controls	3846550	ini	read	0.25	1B32580,1B33890	
+fRThumbDeadzoneMax:Controls	3846598	ini	read	0.94	1B32580,1B33890	
+fSprintStopDirectionThresholdDegrees:Controls	3795F30	ini	read	33.0	EC07C0	
+fSprintStopSpeedPercentageThreshold:Controls	3795F48	ini	read	0.5	EC07C0,F4CBB0	
+fSubsequentPowerAttackDelay:Controls	379A5F8	ini	read	2.0	F46280,F48D00	
+fSubsequentPowerBashDelay:Controls	379A628	ini	read	2.0	F48D00,F48E80	
+fThirdPersonAngularAccelerationMult:Controls	36DECF8	ini	read		283B00	
+fThrowDelay:Controls	379A640	ini	read	0.3	F498D0	
+fThumbstickRepeatLong:Controls	38465E0	ini	read	0.5	1B2E200,1B2E360	
+fThumbstickRepeatShort:Controls	38465C8	ini	read	0.1	1B2E200,1B2E360	
+fTogglePOVDelay:Controls	379A850	ini	read	0.0	F4A270,1243EA0,12523E0	
+fTriggerDeadzone:Controls	3846568	ini	read	0.05	12452D0,1245370,1B32580,1B33890	
+fTriggerLatchEngagePercent:Controls	379A928	ini	read	0.33	F4B080	
+fTriggerLatchReleasePercent:Controls	379A940	ini	read	0.15	F4B080	
+fZKeyDelay:Controls	379A838	ini	read	0.2	F4AAC0	
+uPlayerControlScheme:Controls	379A970	ini	none	0		
+uRepeatsUntilShort:Controls	38465F8	ini	read	1	1B2E160	
+sCopyProtectionMessage2:CopyProtectionStrings	378ED78	ini	none	Insert the Fallout4 Disc.		
+sCopyProtectionMessage:CopyProtectionStrings	378ED48	ini	none	Unable to find a CD-ROM/DVD drive on this computer.		
+sCopyProtectionTitle2:CopyProtectionStrings	378ED60	ini	none	Fallout4 Disc Not Found		
+sCopyProtectionTitle:CopyProtectionStrings	378ED30	ini	none	CD-ROM Drive Not Found		
+bDebugFaceGenCriticalSection:Debug	3733E30	ini	none	false		
+bDebugFaceGenMultithreading:Debug	3733E18	ini	none	false		
+bDisplayAutoLockpickHackingOdds:Debug	3795D90	ini	none	true		
+bShowLLRandomRolls:Debug	36D7A30	ini	none			
+bUseFlattenedBoneTree:Debug	3848A88	ini	read	true	1BA0AD0	
+bWriteTACOutputToFile:Debug	36D4D00	ini	none	false		
+bAllowDecalsOnAlpha:Decals	36D86B0	ini	read		186730	
+bBackgroundInitializeGeometryDecals:Decals	3743A90	ini	none	true		
+bDecalMultithreaded:Decals	36D8650	ini	none			
+bDecals:Decals	36D8668	ini	read		180860	
+bForceAllDecals:Decals	36D8698	ini	read		180860,185C10	
+bSkinnedDecals:Decals	36D8680	ini	none			
+uMaxSkinDecalPerActor:Decals	36D8608	ini	read		1817B0	
+fUpdateBudgetMS:DeferredDeleter	378ABA8	ini	read	1.0	D24480	
+bBlendPCapEmotions:Dialogue	3733330	ini	read	false	669050	
+bDialogueActiveRefRequired:Dialogue	37888D8	ini	none	true		
+bDialogueCaemraPlayerShootCameras:Dialogue	374D368	ini	read	false	838FD0,839530,83B110,83BEE0,83C460	
+bDialogueCameraPlayerTooClose2ndWay:Dialogue	374D320	ini	read	true	839530	
+bDialogueCameraSkipNPCtoNPCCamera:Dialogue	374D200	ini	read	false	83C460	
+bDialogueCameraSkipShortLineResetTimer:Dialogue	374D1E8	ini	read	false	839530	
+bDialogueDelayMenuExit:Dialogue	3792668	ini	read	true	D91410	
+bDialogueSwingCameraNewPlayerInput:Dialogue	3788908	ini	read	false	CA2D00	
+bDialogueUseFrustrumCheckNotPick:Dialogue	37888F0	ini	read	true	CA32E0,EA3060	
+bPlayDialogueRotations:Dialogue	3795F00	ini	read		EA2360	
+bUseDialogueCursor:Dialogue	3805F60	ini	read	true	B7B820,B7BAF0,126B180,126B8C0,126BE00	
+fDialogueCameraCutVoiceLength:Dialogue	374D1B8	ini	read	1.2	839530	
+fDialogueCameraLeftThumbstickExit:Dialogue	374D218	ini	read	0.5	83AA30	
+fDialogueCameraMouseMoveExit:Dialogue	374D248	ini	read	80.0	83ABC0	
+fDialogueCameraNextSceneDelay:Dialogue	374D1A0	ini	read	0.75	839530	
+fDialogueCameraOffscreenBorder:Dialogue	374D2C0	ini	read	0.1	839530	
+fDialogueCameraOffscreenSpring:Dialogue	374D2D8	ini	read	1.0	839530	
+fDialogueCameraPlayerControlsDelay:Dialogue	374D278	ini	read	0.13333334	839530	
+fDialogueCameraPlayerControlsRightStickTimer:Dialogue	374D2A8	ini	read	1.5	83AA30	
+fDialogueCameraPlayerControlsTimer:Dialogue	374D290	ini	read	0.6	83A850,83AA30	
+fDialogueCameraPlayerDesiredDist2ndWay:Dialogue	374D338	ini	read	50.0	839530	
+fDialogueCameraPlayerDesiredDist:Dialogue	374D308	ini	read	80.0	839530	
+fDialogueCameraPlayerForceResponseDelay:Dialogue	374D350	ini	read	1.0	83C460	
+fDialogueCameraPlayerPosDeltaExit:Dialogue	374D230	ini	read	60.0	83C380	
+fDialogueCameraPlayerRotBlendOutTime:Dialogue	374D380	ini	read	70.0	839530,83AA30	
+fDialogueCameraPlayerRotDeltaExit:Dialogue	374D260	ini	read	8.0	83AA30,83C380	
+fDialogueCameraPlayerTooCloseDist:Dialogue	374D2F0	ini	read	65.0	839530	
+fDialogueCameraResumeTime:Dialogue	3795F78	ini	read	1.0	EA3060,EA38B0	
+fDialogueCameraSkipShortLineCameraTimer:Dialogue	374D1D0	ini	read	7.0	839530	
+fDialogueMagnetismFalloffBorder:Dialogue	37970E8	ini	read	135.0	EFB120	
+fDialogueMagnetismInputMovementLimit:Dialogue	37970B8	ini	read	0.5	EFB120	
+fDialogueMagnetismInputRotationLimit:Dialogue	37970D0	ini	read	0.5	EFB120	
+fDialogueMaxCursorLookSpeed:Dialogue	3805F48	ini	read	10.0	B7BAF0,126B8C0	
+fDialogueRotationPitchOffset:Dialogue	3795D60	ini	read	0.2	EA2360	
+fDialogueRotationPitchOffsetFurniture:Dialogue	3795D78	ini	read	0.2	EA2360	
+fDialogueRotationSecs:Dialogue	3795D48	ini	read	1.85	EA2360	
+fDialogueScreenBottomDivider:Dialogue	3805F30	ini	read	0.1	B7BAF0,126B8C0	
+fDialogueScreenDivider:Dialogue	3805F18	ini	read	0.2	B7BAF0,126B8C0	
+bDisplayCutPlanes:Dismemberment	36E00C8	ini	none			
+iNumSteps:Dismemberment	36E00B0	ini	read		29C9C0	
+bActorSelfShadowing:Display	3792650	ini	none			
+bAllowMergeInstancing:Display	378F078	ini	read	true	36CC50	
+bAllowShadowcasterNPCLights:Display	3795198	prefs	read		E76F60	
+bAutoViewDistance:Display	384E9A0	ini	read	false	1CDE800	
+bBuildPrimitives:Display	378F120	ini	none	false		
+bCompileOnRender:Display	38CAF00	ini	none	true		
+bComputeShaderDeferredTiledLighting:Display	38C9408	prefs	read	true	2813990,28529B0,286DC90,2896680	
+bDisableLandTextureLoad:Display	36E9780	ini	read	false	3A8040	
+bDo30VFog:Display	38C5138	ini	none	true		
+bDoHUDQuadsMerge:Display	38CBB18	ini	none			
+bDoTestHDR:Display	38C5180	ini	none	false		
+bDynamicObjectQueryManager:Display	378EF40	ini	read	true	D360A0	
+bEnableWetnessMaterials:Display	38C79A0	prefs	read	true	51D400,551650,649480	
+bForceIgnoreSmoothness:Display	38C93C0	prefs	none	false		
+bHDRinCS:Display	38C9860	ini	read	false	28689F0,28D3790	
+bImageSpaceEffects:Display	38C5150	ini	none	true		
+bLoadMarkers:Display	378F108	ini	read	true	1CEC80,1D18A0,323BB0,325920,407D80,559E20,567EE0,567FF0	
+bLowHealthIModEnabled:Display	3796160	ini	read		EABAA0,EB3850	
+bMergeInstancingOnAllCombinedMeshes:Display	378F090	ini	read	false	36CC50	
+bMeshCombinerMaterialComparison:Display	38C92A8	ini	none	false		
+bMultiThreadedAccumulation:Display	378EF58	ini	read	true	D360A0	
+bMultiThreadedRendering:Display	378EEC8	ini	none	false		
+bMultiThreadedRenderingDFL:Display	378EEE0	ini	none	false		
+bMultiThreadedRenderingFWD:Display	378EEF8	ini	none	false		
+bMultiThreadedRenderingPPLD:Display	378EF28	ini	none	false		
+bMultiThreadedRenderingPPM:Display	378EF10	ini	none	false		
+bMultiThreadedRenderingUNP:Display	378EF70	ini	none	true		
+bPauseMenuDrawOptimization:Display	378E4F0	ini	read	true	D3C120,D3CBE0	
+bPrecipitationOcclusion:Display	3718F40	prefs	read		64D560,64E530	
+bSAOEnable:Display	38C9B20	prefs	read	true	286B020,2873190	
+bScreenshotToClipboard:Display	3790540	ini	read		D56710	
+bScreenshotToFile:Display	3790528	ini	read		D56710	
+bShowMarkers:Display	378F0F0	ini	read	false	1D18A0,323BB0,375120,3E0090,407D80	
+bSimpleLighting:Display	38CAEE8	ini	read	false	27CE4E0	
+bSinglePassDirShadow:Display	38C9390	prefs	none	true		
+bUseAsyncComputeAO:Display	38C9938	ini	none	false		
+bUseAutoDynamicResolution:Display	38C9468	ini	none	false		
+bUsePreCulledObjects:Display	38C7888	ini	read		2809160,2809310,2809410,2809720,2809AA0,2809E30,2809E70,2809EB0	
+bUseSunbeams:Display	378F0A8	ini	none	false		
+bVolumetricLightingEnable:Display	38C9EE8	prefs	read	true	2878490,2878560,2878580,2896680	
+bVolumetricLightingForceCasters:Display	38C9450	prefs	read	false	52FAC0	
+bZPrePass:Display	38C9438	ini	read	true	51B690,284D9D0	
+fAOBlurSigma:Display	38C98E0	ini	read	1.5	5198E0,2869F90	
+fAOLightingStrength:Display	38C98B0	ini	read	1.0	5198E0,2869F90	
+fAORadius:Display	38C98C8	ini	read	20.0	5198E0,2869F90	
+fBlendSplitDirShadow:Display	38C93A8	prefs	read	100.0	27D4F90	
+fDecalLifetime:Display	36D8638	ini	read		1825F0	
+fDecalLOD0:Display	36D8708	ini	read		180860	
+fDefaultFOV:Display	38C7BD0	ini	read	80.0	83E560,83E830,AE75A0,D55D60,EC1700,12B6330,12B7070,28201F0,2820430	
+fDirShadowDistance:Display	38CB438	prefs	read	3000.0	27D4F90	
+fInteriorMeshLODLevel1FadeDist:Display	38C4EE0	prefs	read	2600.0	27D2240	
+fInteriorMeshLODLevel2FadeDist:Display	38C4EF8	prefs	read	1950.0	27D2240	
+fLinePrimitiveWidth:Display	36D96B0	ini	read	8.0	1BC060,1BCAD0	
+flocalShadowMapHalveEveryXUnit:Display	38CBC80	prefs	read	750.0	28D9E40,28DADD0	
+fLowHealthIModInterval:Display	3796178	ini	read		EBD2F0	
+fLowHealthIModStrengthMin:Display	3796190	ini	read		EC69E0	
+fMaxFocusShadowMapDistance:Display	378EDC0	prefs	read	450.0	D38E60,D3DC10	
+fMeshLODFadeBoundDefault:Display	38C4F58	prefs	read	256.0	27D2240	
+fMeshLODFadePercentDefault:Display	38C4F70	prefs	read	1.2	27D2240	
+fMeshLODFadeScalar:Display	38C4F40	prefs	read	1.0	BC3910,27D2240	
+fMeshLODFadeTime:Display	38C4F88	ini	read		27D2240,27D2530	
+fMeshLODLevel1FadeDist:Display	38C4EB0	prefs	read	3500.0	27D2240,27D2470	
+fMeshLODLevel1FadeTreeDistance:Display	38C4F10	prefs	read	2844.0	27D2240	
+fMeshLODLevel2FadeDist:Display	38C4EC8	prefs	read	2000.0	27D2240,27D24A0	
+fMeshLODLevel2FadeTreeDistance:Display	38C4F28	prefs	read	2048.0	27D2240	
+fMipBias:Display	38C5198	ini	none	0.0		
+focusShadowMapDoubleEveryXUnit:Display	38CBC30	prefs	read	450.0	28D9820	
+fPipboyScreenDiffuseIntensity:Display	3784890	ini	read	0.15	C21240	
+fPipboyScreenDiffuseIntensityPA:Display	37848A8	ini	read	1.0	C21240	
+fPipboyScreenEmitIntensity:Display	37848C0	ini	read	1.25	C21240	
+fPipboyScreenEmitIntensityPA:Display	37848D8	ini	read	3.0	C21240	
+fPipboyScreenGlassDepth:Display	38C9568	ini	read	0.4	B935C0,BC7D60,2862000	
+fPipboyScreenGlassDepth_PowerArmor:Display	38CA108	ini	read	0.0	B935C0,BC7D60	
+fPipboyScreenRefractionStrength:Display	38C9580	ini	read	0.07	B935C0,BC7D60,2862000	
+fPipboyScreenRefractionStrength_PowerArmor:Display	38CA120	ini	read	0.0	B935C0,BC7D60	
+fSAOBias:Display	38C9B68	ini	read	0.6	2871C70	
+fSAOIntensity:Display	38C9B38	ini	read	7.1	2871C70	
+fSAORadius:Display	38C9B50	ini	read	108.2	2871C70	
+fScopeScissorAmount:Display	378F0C0	ini	none	0.3		
+fShadowBiasScale:Display	38CB480	prefs	read	1.0	28C9200,28CA1B0	
+fSunShadowUpdateTime:Display	38CB468	ini	read	1.0	28CACC0	
+fTAAHighFreq:Display	38C9C08	ini	read	0.8	2873880	
+fTAALowFreq:Display	38C9BF0	ini	read	0.5	2873880	
+fTAAPostOverlay:Display	38C9C38	ini	read	0.21	2873880	
+fTAAPostSharpen:Display	38C9C20	ini	read	0.21	2873880	
+fTAASharpen:Display	38C9BD8	ini	read	1.0	2873880	
+fTessFactorMaxDistanceScale:Display	38C51C8	prefs	read	100.0	2863C20	
+fTessFactorMaxDistanceScale:Display	38C51E0	prefs	read	500.0	2863C20	
+iAutoViewHiFrameRate:Display	384E9D0	ini	read	40	1CDE800	
+iAutoViewLowFrameRate:Display	384E9B8	ini	read	20	1CDE800	
+iAutoViewMinDistance:Display	384E9E8	ini	read	2000	1CDE800	
+iDebugTextLeftRightOffset:Display	3867C20	ini	read	10	211ABC0	
+iDebugTextSubPage:Display	378EE98	ini	none	0		
+iDebugTextTopBottomOffset:Display	3867C08	ini	read	20	125C670,211ABC0	
+iDirShadowSplits:Display	38C99A0	prefs	read		280E5B0,28529B0,2896680	
+iMaxDecalsPerFrame:Display	36D85C0	prefs	read		180860	
+iMaxFocusShadows:Display	38C93D8	prefs	read	1	284D1A0	
+iMaxFocusShadowsDialogue:Display	38C93F0	prefs	read	4	284D1A0	
+iMaxNumberOfCubemapsPerFrame:Display	38CAD88	ini	read		289C640,289C8E0,289CB60	
+iRenderPassCacheSize:Display	38CA040	ini	read		287D620	
+iScreenShotIndex:Display	3790510	prefs	read		D56710	
+iShadowMapResolution:Display	38CA530	prefs	read	2048	27D4F90,2896680	
+iTiledLightingMinLights:Display	38C9420	prefs	read	40	2813990	
+iVolumetricLightingQuality:Display	38C9F00	prefs	read	0	52FAC0,2878490,28785D0	
+sAntiAliasing:Display	38C51B0	prefs	read	TAA	27D4F90	
+sDebugText:Display	378EE80	ini	none	VATS		
+sHideTexturePath:Display	378EEB0	ini	none			
+sLoadScreenLUT:Display	38086B8	ini	read	Textures\\Effects\\LUTs\\LoadingMenuColorLUT.dds	12966B0	
+sScreenShotBaseName:Display	37904F8	ini	read		D56710	
+uiOrthoShadowFilter:Display	38CAFB8	prefs	read	3	28C0130	
+uiShadowFilter:Display	38CAFA0	prefs	read	3	28C0130	
+uPipboyTargetHeight:Display	38CA518	prefs	read	700	AE6400,AE6E60,AE6FA0,12B7070,2896680	
+uPipboyTargetWidth:Display	38CA500	prefs	read		AE63E0,AE6E60,AE6FA0,AE9020,12B7070,2896680	
+bUseCustomizationMorphs:FaceGen	3733D98	ini	read		68AFC0,68C670,68E6F0	
+bUseRaceMorph:FaceGen	3733D80	ini	read		68AFC0,68C670,68E6F0	
+fGeneticBlendFactorSkinTone:Facegen	3734250	ini	read		68FE40	
+sFaceEmotionalIdlesAsset:FaceGen	378E598	ini	read	Misc\\FaceEmotions.bin	D3E910	
+uiMaxNumberFaceGenDetailsTextures:FaceGen	3788D48	ini	read	128	CB2540,CB3CE0	
+sDebugTextFont:Fonts	3866BA8	ini	read	$ConsoleFont	2111960	
+sFontConfigFile:Fonts	3866B78	ini	read	Interface\\FontConfig.txt	21113E0	
+uiPipboyLightB:GamepadLight	3846428	ini	read	0	1B2C080	
+uiPipboyLightG:GamepadLight	3846410	ini	read	255	1B2C080	
+uiPipboyLightR:GamepadLight	38463F8	ini	read	0	1B2C080	
+uiPowerArmorB:GamepadLight	38463E0	ini	read	0	1B2C080	
+uiPowerArmorG:GamepadLight	38463C8	ini	read	173	1B2C080	
+uiPowerArmorLightB:GamepadLight	3846398	ini	read	255	1B2C080	
+uiPowerArmorLightG:GamepadLight	3846380	ini	read	255	1B2C080	
+uiPowerArmorLightR:GamepadLight	3846368	ini	read	255	1B2C080	
+uiPowerArmorR:GamepadLight	38463B0	ini	read	255	1B2C080	
+bAllowFlyMountedLiveFastTravel:GamePlay	3795DA8	ini	read	true	E9AC60	
+bAllowHavokGrabTheLiving:GamePlay	3795BC8	ini	read	false	EAEA50	
+bDismemberRedressLimb:GamePlay	3792788	ini	none			
+bEssentialTakeNoDamage:GamePlay	3795BB0	ini	read	true	D98580,DA8870,DB27B0	
+bHealthBarShowing:GamePlay	3795B98	ini	read	false	D9C290	
+bInstantLevelUp:GamePlay	3795B80	ini	none	false		
+bPlayerGrabThrowEnable:Gameplay	37960D0	ini	read		EADCD0	
+bPreloadPAEnter:GamePlay	3758910	ini	read		9CCE80	
+bPreloadPAExit:GamePlay	3758928	ini	read		9CEE60,9D0050	
+bShowFloatingQuestMarkers:GamePlay	37825A8	prefs	read	true	A36CC0,A36D50,BC2040,BC3910	
+bShowQuestMarkers:GamePlay	3782590	prefs	read	true	A3C150	
+bStroud:Gameplay	3795DD8	ini	read	true	4F1FA0,B7FCE0,BC1170,E996F0,EA3BA0,EA3C00,EA3C50,EACEF0,EB06B0,EB06E0,EB07C0,EB0810,EB0920,EB0A20,EB7CE0,EBAEE0	
+bTrackProgress:GamePlay	3795C40	ini	none	false		
+fFootIKDistance:GamePlay	3792848	ini	none	1024.0		
+fKnockdownTargetMagnitude:Gameplay	379B880	ini	read	100.0	F6FD00	
+fMagicTargetLocationExtraLargeActorRadius:Gameplay	3787018	ini	read	256.0	C63AC0	
+fMagicTargetLocationNormalActorRadius:Gameplay	3787000	ini	read	32.0	C63AC0	
+fMapMarkerUpdateTime:GamePlay	3795BE0	ini	read	0.05	EBDF00	
+fMinTerminalActivateDotProduct:Gameplay	3758E60	ini	read		9DFEC0	
+fPlayerGrabThrowImpulseBase:Gameplay	37960E8	ini	read		EADCD0	
+fPlayerGrabThrowImpulseMax:Gameplay	3796118	ini	read		EADCD0	
+fPlayerHealthSaveOnPauseLimit:GamePlay	3795D18	ini	read		EB8DF0	
+iDetectionPicks:GamePlay	3792830	ini	none	21		
+iDifficulty:GamePlay	3795C58	prefs	read	2	4F1FA0,E996F0,EA3BA0,EA3C00,EA3C50,EACEF0,EB06B0,EB06E0,EB0810,EB0920,EB0A20,EB7CE0,EBAEE0	
+iTerminalLockoutTime:Gameplay	3796250	ini	read	10	EBA430	
+sTrackProgressPath:GamePlay	3795C70	ini	none	\\\\bgs\\Fallout\\LevelData\\		
+strPipboyScreenGlowEffect:GamePlay	3795D00	ini	read	ScreenGlowEffect01	EC72E0,ECEFB0	
+bAllowClearOldestBufferedExterior:General	36D4DF0	ini	read	true	F6D40	
+bAllowPluginPreCalcDataWipe:General	36E9C10	ini	read	true	809D0,828F0,3AD000,3AD0E0,3BCFC0,3BD6A0	
+bAllowResourceReloading:General	38CAD70	ini	none	true		
+bAllowTextureFallback:General	378E5B0	ini	none	true		
+bAllowTransitionCells:General	36D3FE0	ini	read	true	E0300	
+bAlwaysActive:General	378E610	ini	read	false	D36D50,D3C5A0	
+bAnimateDoorPhysics:General	36D5FA0	ini	read	false	142C10,1433D0	
+bAutoloadDLC:General	378E4A8	ini	read	true	11D410,D360A0	
+bBackgroundLoadVMData:General	36D7720	ini	read	true	154230	
+bBorderRegionsEnabled:General	3795E10	ini	read	true	9CCB90,CE5EE0,EA0240,EB03D0,EB0450	
+bCalculateArmorMeshAndTextureFileCounts:General	36E4028	ini	none	true		
+bChangeTimeMultSlowly:General	378E958	ini	read	true	D39C70	
+bCheckCellOffsetsOnInit:General	36EB298	ini	none			
+bCheckPurgedTextureList:General	36D4AC0	ini	none	false		
+bCombineStaticCollectionArtOnClone:General	36E25C8	ini	read		2FD090,2FD9D0	
+bCommitTexturesOnMenuLoad:General	36D4DC0	ini	read	false	FFCA0,D69C40	
+bCreate Maps Enable:General	36D5200	ini	none	false		
+bCRTMemoryChecks:General	378E640	ini	none	false		
+bCullingBatch:General	384E770	ini	read		1CCB850	
+bDebugDismemberments:General	36E0098	ini	none			
+bDebugSpectatorThreats:General	379B3B0	ini	none	false		
+bDefaultCOCPlacement:General	36E9CE8	ini	read	false	3BAFB0,3C8E70	
+bDegradeDetachedTextures:General	3791EB8	ini	read		D6CC50	
+bDisableAllGore:General	37928C0	ini	read	false	4D1570,C7BBB0,D71540,D9DA90,DA4A00,DA5E20,E01630,E060A0	
+bDisableComputeShaderOnCombinations:General	38C94F8	ini	read	false	285A780	
+bDisableCustomFaceGeneration:General	3733CF0	ini	read		678580	
+bDisableDuplicateReferenceCheck:General	36D51E8	ini	none	true		
+bDisableGearedUp:General	37154D0	ini	read	true	411C00,5B8D90,DBA9E0,DBF900	
+bDisableLargeRefs:General	36EB250	ini	read		490D50	
+bDisplayBoundingVolumes:General	378EAD8	ini	read	false	D38700	
+bDoMultithreadedVisQuery:General	38C41C8	ini	read		27AE2F0,27AE4B0	
+bEnableBoundingVolumeOcclusion:General	378EAF0	ini	read	true	D38700	
+bEnableFileCaching:General	378E658	ini	read	false	D360A0,D38E60,D3EE60	
+bEnableFileStreamer:General	378E898	ini	read	true	D360A0,D37830	
+bEnableFileStreamerForESM:General	36D59A0	ini	read	true	12E4A0	
+bEnableMainMenuBink:General	3808AA0	ini	read	true	12A0E20	
+bEnableStoryManagerLogging:General	374ABC8	prefs	read	false	5297D0,7EE740,7EEBE0	
+bExternalLODDataFiles:General	36EB268	ini	none			
+bFacegenDisableMorphs:General	37341C8	ini	read	false	685420	
+bFixAIPackagesOnLoad:General	36D6618	ini	read		14CA10	
+bForbidNifErrorMarkers:General	384D110	ini	none			
+bForceUpdateDiffuseOnly:General	3791E28	ini	read		D6B3A0	
+bGamepadEnable:General	3846338	prefs	read	true	BC1170,BC3910,D360A0,D3B6F0,1B2C060,1B31BF0,1B31CF0,1B32580,1B33890	
+bHealthRegenFromRacePlayerOnly:General	371C968	ini	read		65DF90	
+bInstallMenuLoadVideoAsync:General	37828A0	ini	read	false	BC6090	
+bKeepDLStringBlocksLoaded:General	36D95C0	ini	read		1B3520,1B3DB0	
+bKeepILStringBlocksLoaded:General	36D95D8	ini	read		1B3930,1B3DB0	
+bKeepPluginWhenMerging:General	36D53B8	ini	none	false		
+bLaunchVisibilityQueriesInPlayerUpdate:General	378E4D8	ini	read	true	CBE2C0	
+bLeveledCreaturesAreMarkers:General	36EA418	ini	none	true		
+bMergeHavokShape:General	36E25B0	ini	read		2FF8E0	
+bMinimizeCachedExteriors:General	36D48B0	ini	read	false	F5D60	
+bMultiThreadMovement:General	3789250	ini	none			
+bOnlyQueueCellsWhenRefsLoaded:General	36D4E08	ini	read	false	F57C0	
+bParallelAnimUpdate:General	3797AC0	ini	none	false		
+bPauseOnAltTab:General	378E628	ini	read		FB360,D3C5A0,D3FD60	
+bPipboyCompanionEnabled:General	378E508	prefs	read	false	BC1170,BC3910,D360A0,D3FAF0	
+bPlayMainMenuMusic:General	3808A10	ini	read	true	12A0E20	
+bPreCullActors:General	378EBC8	ini	read	true	D38700	
+bPreCulledObjectsEnabled:General	38C4180	ini	read		27ACF10	
+bPreemptivelyUnloadCells:General	36D4850	ini	read	false	F57C0,F5D60,F7A90,F7D50,F8250	
+bPreloadIntroSequence:General	38A3070	ini	read	true	24842E0	
+bPreloadLinkedAreas:General	3795C10	ini	read	false	EBE2A0	
+bPreloadPlayerFlyMountPathCells:General	378EFE8	ini	read	true	D414F0	
+bProgressiveCellAttach:General	36D9B88	ini	read	false	1D38E0	
+bProgressiveCellDetach:General	36D9BA0	ini	read	false	1D38E0	
+bQueueWarnings:General	36D4AD8	ini	none	false		
+bReconstructIDTags:General	36D95F0	ini	read		1B5780,1B79D0,1B7E70	
+bRenamePropertiesOnMaterialSwap:General	36CE2E8	ini	read	false	532A0,2FE090,3B6CB0	
+bRunMiddleLowLevelProcess:General	3797AF0	ini	none	true		
+bRunVTuneTest:General	378E928	ini	none	false		
+bSaveGameOnQuitToMainMenu:General	3780D20	ini	read	true	B7EE10,B7FF70	
+bShowCheckMemoryOutput:General	3790200	ini	none	false		
+bShowGunTarget:General	3796DD0	ini	none	false		
+bShowLoadingAreaMessage:General	36D48C8	ini	none	false		
+bTaskletActorSceneGraphUpdates:General	3797AD8	ini	none			
+bTrackAllDeaths:General	37927A0	ini	none	false		
+bUseCombinedObjects:General	36E9BF8	ini	read	true	365760,36CC50,371740,3ADD60,3B34C0,3B3B70,3B3C20,3B6300,3BDD10,3CF570,3CF660,3DF920	
+bUseDebugGamepad:General	3846350	ini	read	false	1245600,1B2D810	
+bUseEyeEnvMapping:General	3733D50	ini	none			
+bUseFaceGenPreprocessedHeads:General	3733CD8	ini	read		E3B80,5AF310,5B58E0,5BDB50,6795C0,67ADC0,67B3A0,67B970,E60860,E6A160	
+bUseHardDriveCache:General	378EBB0	ini	read	false	D360A0	
+bUseLooseScalingFiles:General	36E4050	ini	none	false		
+bUseMenuLoadCellPreload:General	36D4DD8	ini	read	true	FFCA0	
+bUseMenuLoadThreadPrefs:General	36D4DA8	ini	read	true	FED60,FF560	
+bUseMovementBlockedPackage:General	3792920	ini	read	false	D7A6C0	
+bUseMultibounds:General	36E9C28	ini	read	true	3C2470,3E0090	
+bUseOptimizedTextureLoading:General	36D7A68	ini	none	true		
+bUsePlayerFlyMountCellNextCellQueue:General	378EFA0	ini	read	true	D414F0	
+bUsePlayerFlyMountCellUpdateCustomGridCenter:General	378EFB8	ini	read	true	D414F0	
+bUsePlayerFlyMountCellUpdateLogic:General	378EF88	ini	read	true	D414F0	
+bUsePlayerFlyMountSpeedScale:General	378F030	ini	read	true	D41330	
+bUsePreCreatedSCOL:General	36E2598	ini	read		2FD090,2FD9D0	
+bUseSeparatePlayerAddressTitle:General	3717820	ini	read	false	61A310	
+bUseThreadedMorpher:General	378E9A0	ini	none	false		
+bUseThreadedParticleSystem:General	378E988	ini	none	false		
+bUseThreadedTempEffects:General	378E970	ini	none	true		
+bWarnFinishedCombinationNoCell:General	36E7A90	ini	none			
+bWarnOnMaterialCollisions:General	38C9540	ini	none	false		
+bWarnOnMissingFileEntry:General	36D7A50	ini	none	false		
+bWarnOnRemoveInvalidMod:General	36CDE30	ini	none			
+bWarnWhenReplacingInvalidHeadParts:General	3715428	ini	none	false		
+fAutoCloseDelay:General	36D5FB8	ini	read	0.5	1435D0,1449F0	
+fAutoDoorFadeSecs:General	36E4A20	ini	read	0.5	33DFC0	
+fBetaDeferredKillTimer:General	37951B0	ini	read	15.0	E79B40,E7CF10	
+fCloakEffectUpdateInterval:General	3786750	ini	read	0.5	C57280	
+fDefaultNPCWeightMax:General	3715458	ini	none	25.0		
+fDefaultNPCWeightMin:General	3715440	ini	none	25.0		
+fDefaultSplineColorB:General	36E1638	ini	read	0.1	2E6D00	
+fDefaultSplineColorG:General	36E1620	ini	read	0.1	2E6D00	
+fDefaultSplineColorR:General	36E1608	ini	read	0.1	2E6D00	
+fDefaultSplineFlexibility:General	36E1668	ini	read	0.0	2E6D00	
+fDefaultSplineWindSensibility:General	36E1650	ini	read	0.0	2E6D00	
+fElevatorFadeStartTime:General	37926C8	ini	read	4.0	D9A170	
+fEncumberedReminderTimer:General	37961F0	ini	read	30.0	EA74D0	
+fFlickeringLightDistance:General	36E9CB8	ini	read	1024.0	3AF060	
+fLoadGameFadeSecs:General	3780D08	ini	read	1.0	B80020	
+fMasterFilePreLoadMB:General	36D5988	ini	read	40.0	132E70	
+fMinPlayerMoveToDistForLoadScreen:General	381D140	ini	read		13FE7E0	
+fNormalDoorFadeSecs:General	36E4A50	ini	read	0.4	33D320	
+fNormalDoorFadeWait:General	36E4A38	ini	read		33D320	
+fPlayerBulletAutoAimControllerOffset:General	3796DE8	ini	read	200.0	EFD420	
+fPlayerFlyingMountBaseTargetSpeed:GENERAL	3792728	ini	none	700.0		
+fPlayerFlyMountCellUpdateCustomGridCenterSpeed:General	378EFD0	ini	read	600.0	D414F0	
+fPlayerFlyMountMinSpeed:General	378F060	ini	read	0.4	D41330	
+fPrimitiveAlphaDecalVolume:General	36EA310	ini	none	0.2		
+fPrimitiveAlphaMultiplier:General	36EA328	ini	none	2.0		
+fProcessListsUpdateHighFrameRate:General	3797A18	ini	read	30.0	F041E0	
+fProcessListsUpdateLowFrameRate:General	3797A00	ini	read	20.0	F041E0	
+fProcessListsUpdateTimeMax:General	37979D0	ini	read	2.0	F041E0	
+fProcessListsUpdateTimeMin:General	37979E8	ini	read	0.5	F041E0	
+fSecsBeforeIdle:General	3759738	ini	read	120.0	9E60C0	
+fSmallObjectSize:General	36E9CD0	ini	read	100.0	3B7B30,3C8A90,3E0090	
+fStoryTellerQuestFindTime:General	374B0E0	ini	read		7F8E10	
+fTaskQueueBudgetMS:General	378E5C8	ini	read	5.0	D38E60,D3A560,D3B4E0	
+fTeleportPreloadDistance:General	3795BF8	ini	read	4096.0	EBE2A0	
+fTooCloseToBorderDistance:General	3795DC0	ini	read	1024.0	EB0450	
+fVegetationCollisionActorBaseInfluence:General	378E568	ini	read	1.5	D3A5A0	
+fVegetationCollisionPAMultiplier:General	378E550	ini	read	0.5	D3A5A0	
+fVegetationCollisionRunningAttenuation:General	378E538	ini	read	0.2	D3A5A0	
+iEnumRefsAllowedPerFrame:General	3734D60	ini	read	1	6A2D10	
+iESMFileStreamerPriority:General	36D59B8	ini	read	1	12E4A0	
+iFPSClamp:General	378E940	ini	read	0	D379E0	
+iIntroSequencePriority:General	38A30A0	ini	read	3	24855D0	
+iLargeIntRefCount:General	36D4E20	ini	read	1000	F7D50,F8250	
+iLowProcessingMilliseconds:General	37979B8	ini	none	2		
+iMaxJobThreads:General	378E580	ini	read	32	D360A0	
+iNumBitsForFullySeen:General	3790560	ini	read	248	D56CD0	
+iNumHWThreads:General	36D4898	ini	limited	4	D360A0	The game raises this to at least 4 when it starts and then never uses the number. Changing it does nothing.
+iPlayerFlyMountHighQueuedRefCount:General	378F048	ini	read	200	D41330	
+iPrefetchCellBufferSize:General	36EB228	ini	read	65536	492160	
+iPreloadPlayerFlyMountPathCellsGridSize:General	378F000	ini	read	3	D40EB0	
+iPreloadPlayerFlyMountPathCellsMax:General	378F018	ini	read	6	D40EB0,D41170	
+iPreloadSizeLimit:General	38A3088	ini	limited	419430400	2483AF0	Only used by the video player: videos smaller than this are loaded in one go. It has no effect on loading areas or on stutter.
+iPreloadSizeLimitDefault:General	38A30D0	ini	read	26214400	2483AF0	
+iStoryManagerLoggingEvent:General	374ABE0	prefs	read	-1	5297D0,7EE740,7EEBE0	
+iTextureDegradeDistance0:General	3791E40	ini	read		D699B0	
+iTextureDegradeDistance1:General	3791E58	ini	read		D699B0	
+iTextureUpgradeDistance0:General	3791E70	ini	read		D699B0	
+iTextureUpgradeDistance1:General	3791E88	ini	read		D699B0	
+iUpdateDetectionsAllowedPerFrame:General	3734D78	ini	read	100	6A2D10	
+sCClubCancelSoundFile:General	377E848	ini	read	UIMenuCancel	B46840	
+sCClubFocusSoundFile:General	377E860	ini	read	UIMenuFocus	B46840	
+sCClubOKSoundFile:General	377E830	ini	read	UIMenuOK	B46840	
+sCClubPopupSoundFile:General	377E8A8	ini	read	UIMenuPopUpGeneric	B46840	
+sCClubPurchaseSoundFile:General	377E8C0	ini	read	UILevelUpTextPerkIcon	B551F0	
+sCClubTabLeftSoundFile:General	377E878	ini	read	UIPipBoyRotaryHorizontalLeft	B46840	
+sCClubTabRightSoundFile:General	377E890	ini	read	UIPipBoyRotaryHorizontalRight	B46840	
+sCharGenQuest:General	38089F8	ini	read	0001ED86	12A23E0	
+sEssentialFileCacheList:General	378E670	ini	read		D360A0,D3EE60	
+sGamerIconTextureName:General	3808AD0	ini	read	BGSUserIcon	12A24D0	
+sIntroMovie:General	378A850	ini	none			
+sIntroSequence:General	378A838	ini	read		BC5B70,129FF30	
+sLanguage:General	36D4B38	ini	read	en	11D410,1B45E0,1B5780,1B5DB0,5B6FE0,9FDD40,B1A7B0,BA1410,BC5980,BC5B70,BC6090,BEDE90,1257B90,129FF30,1C93410,2110430,2572260	
+sLocalMasterPath:General	36D5148	ini	read	Data\\	11B8C0	
+sLocalSavePath:General	36D5160	ini	read	Saves\\	CECAB0,CECB70,CECF50,CED6F0,CEE660,CEEB90,CEF290,D3B600	
+sMainMenuMusic:General	3808A28	ini	read	\\Data\\Music\\Special\\MUS_MainTheme.xwm	129FF30,12A1020,12A1D60,12A27C0	
+sMenuCancelSoundFile:General	37823C8	ini	read	Sound\\FX\\UI\\General\\UI_General_Cancel.wav	BBC5D0	
+sMenuFocusSoundFile:General	37823E0	ini	read	Sound\\FX\\UI\\General\\UI_General_Focus.wav	BBC5D0,12ADE80	
+sMenuNewGameSoundFile:General	3808AE8	ini	read	Sound\\FX\\UI\\UI_Start_01.wav	12A1B20	
+sMenuNewGameSoundFile:General	3808B00	ini	read	Sound\\FX\\UI\\UI_Start_NewGame_01.wav	12A1020	
+sMenuOKSoundFile:General	37823B0	ini	read	Sound\\FX\\UI\\General\\UI_General_OK.wav	BBC5D0,12AE500	
+sStartingCell:General	378E8B0	ini	read		FB360,D360A0,D3F5C0	
+sStartingCellX:General	378E8E0	ini	read		FB360,D360A0,D3F5C0	
+sStartingCellY:General	378E8F8	ini	read		FB360,D360A0,D3F5C0	
+sStartingConsoleCommand:General	378E910	ini	read		FB360,D360A0	
+sStartingWorld:General	378E8C8	ini	read		FB360,D360A0,D3F5C0	
+sTestFile10:General	378E880	ini	none			
+sTestFile1:General	378E7A8	ini	none			
+sTestFile2:General	378E7C0	ini	none			
+sTestFile3:General	378E7D8	ini	none			
+sTestFile4:General	378E7F0	ini	none			
+sTestFile5:General	378E808	ini	none			
+sTestFile6:General	378E820	ini	none			
+sTestFile7:General	378E838	ini	none			
+sTestFile8:General	378E850	ini	none			
+sTestFile9:General	378E868	ini	none			
+strPluginsFileHeader:General	36CDED0	ini	read		46330	
+sUnessentialFileCacheList:General	378E688	ini	read		D360A0,D3EE60	
+sValidNameCharsFile:General	37822E0	ini	read		BBA600	
+uDefaultCombinedObjectLevelsXY:General	36E9D18	ini	read	2	3B7B30	
+uDefaultCombinedObjectLevelsZ:General	36E9D30	ini	read	4	3B7B30	
+uESMPageCacheMaxPageCount:General	378E9B8	ini	read	5000	D360A0,D3B800	
+uExterior Cell Buffer:General	36D4880	ini	read		F5D60,F69F0,F6D40,F6E80,F7180,F9930,FB9D0,FBB00,FBBA0,FC030,FC840,FCE20,FCF00,FF410,FF970,FFCA0,100720,1007A0,1008B0	
+uGridsToLoad:General	36D9B48	prefs	read	5	F4700,F57C0,F5D60,F6600,F69F0,F7200,F72B0,F7450,F74C0,F7D50,F8250,F8810,F89C0,F8A60,F9270,F9360,F9460,F9930,FA480,FA880,FAD80,FB020,FB770,FB880,FB9D0,FBE70,FBEC0,FC0D0,FC380,FCE20,FCF40,FD050,FE130,FEB60,FEC00,FF410,FF5D0,FFCA0,1007A0,100A60,100B60,108430,137E50,18FAF0,191D60,1D2B20,35E370,36CC50,3CC5C0,3CF160,3E0090,482260,4827B0,492F70,7C5FA0,7C7070,D3F900,D414F0,1409120	
+uiCellFrameCaptureMinTime:General	36D4D18	ini	none	25000		
+uiMemoryLevelBufferSize:General	3790260	ini	read	10485760	D54140	
+uiMemoryLevelIdle:General	3790230	ini	read	104857600	D54140	
+uiMemoryLevelIdleCritical:General	3790248	ini	read	26214400	D54140	
+uiMemoryLevelLoading:General	3790218	ini	read	419430400	D54140	
+uiMemoryLevelNumPasses:General	3790278	ini	none	3		
+uInstallMenuPlayVideoDelay:General	3782888	ini	read	30	BC5530	
+uInterior Cell Buffer:General	36D4868	ini	read	3	F4700,F4CC0,F57C0,F5D60,F69F0,F6E80,F73D0,F7A90,F7D50,F9930,FBD00,FC030,FC0D0,FC840,FCF10,100450,100520,100670,101110	
+uiWaitCellReadyTime:General	36D4D30	ini	none	5000		
+uMainMenuDelayBeforeAllowSkip:General	3808A88	ini	read	5000	12A0E20	
+uMainMenuMusicAttnmB:General	3808A58	ini	read	300	129FF30,12A1020,12A1D60,12A27C0	
+uMainMenuMusicAttnmB:General	3808A70	ini	read	2000	12A27C0	
+uMainMenuMusicFadeTimeMS:General	3808A40	ini	read	1500	12A07E0,12A1020,12A1D60,12A27C0	
+uMaxRadioPathSearchesPerFrame:General	37895A0	ini	read		CC3B60	
+uMenuPreESMAttenmB:General	37823F8	ini	read	1000	BBC5D0,12A1020,12A1B20,12ADE80,12AE500	
+uMovieFadeGameAudioMS:General	378A880	ini	read	4000	D1D4A0,D1D4C0	
+uScreenshotFastDelayTimer:General	3782428	ini	read	200	BBC5D0	
+uScreenshotSlowDelayTimer:General	3782410	ini	read	5000	BBC5D0	
+sGeneralMasterMismatchWarning:GeneralWarnings	36D5230	ini	none	One or more plugins could not find the correct versions of the master files they depend on. Errors may occur during load or game play. Check the \"Warnings.txt\" file for more information.\015\n		
+sMasterMismatchWarning:GeneralWarnings	36D5218	ini	none	One of the files that \"%s\" is dependent on has changed since the last save.		
+fDefaultLeafAmplitudeRef:Graphics	38C4FD8	ini	read	10.0	27D3A10,27D3A80	
+fDefaultLeafFrequency:Graphics	38C4FF0	ini	read	4.0	27D3A10,27D3A80	
+fPrimitiveAlphaAcousticSpace:Graphics	36EA238	ini	none	0.15		
+fPrimitiveAlphaActivator:Graphics	36EA208	ini	none	0.15		
+fPrimitiveAlphaCollision:Graphics	36EA2B0	ini	none	0.15		
+fPrimitiveAlphaCurrent:Graphics	36EA2C8	ini	none	0.2		
+fPrimitiveAlphaLight:Graphics	36EA2E0	ini	none	0.2		
+fPrimitiveAlphaLODClipVolume:Graphics	36EA2F8	ini	none	0.2		
+fPrimitiveAlphaMultibound:Graphics	36EA220	ini	none	0.15		
+fPrimitiveAlphaOcclusion:Graphics	36EA268	ini	none	0.15		
+fPrimitiveAlphaPortal:Graphics	36EA280	ini	none	0.25		
+fPrimitiveAlphaRoom:Graphics	36EA298	ini	none	0.2		
+fPrimitiveAlphaSoundEmitter:Graphics	36EA250	ini	none	1.0		
+bAllowCreateGrass:Grass	36D8C08	ini	read	true	18FAF0,18FF20	
+bAllowLoadGrass:Grass	36D8C20	ini	read	false	18FF20	
+bDrawShaderGrass:Grass	36D8AE8	ini	read	true	18FAF0,191D20	
+bGenerateGrassDataFiles:Grass	36D8BF0	ini	read	false	18FAF0	
+bGrassPointLighting:Grass	36D8B78	ini	none	false		
+fGrassDefaultStartFadeDistance:Grass	36D8B30	ini	none	3500.0		
+fGrassFadeRange:Grass	36D8B48	ini	read	1000.0	18FAF0,191D60	
+fGrassMaxStartFadeDistance:Grass	36D8B18	prefs	read	7000.0	BC2040,BC3910	
+fGrassMinStartFadeDistance:Grass	36D8B00	prefs	read	1000.0	18FAF0,191D20,BC2040,BC3910	
+fGrassStartFadeDistance:Grass	36D8B60	prefs	read		18FAF0,191D20,191D60,BC2040,BC3910	
+fGrassWindMagnitudeMax:Grass	36D8BA8	ini	none	125.0		
+fGrassWindMagnitudeMin:Grass	36D8BC0	ini	none	5.0		
+fTexturePctThreshold:Grass	36E97F0	ini	read	0.005	3A2F70	
+fWaveOffsetRange:Grass	36E35E0	ini	read		3A2F70,3AA830	
+iGrassCellRadius:Grass	36D8BD8	ini	read	2	18FAF0	
+iMaxGrassTypesPerTexure:Grass	36E97D8	ini	read	2	3A2F70	
+iMinGrassSize:Grass	36D8B90	ini	read	20	18FAF0,191E10	
+fHairPrimSpecPow:HairLighting	38C4D70	ini	read	125.0	1D11160	
+fHairPrimSpecScale:HairLighting	38C4D58	ini	read	0.02	1D11160	
+fHairPrimSpecShift:HairLighting	38C4D88	ini	read	0.36	1D11160	
+fHairSecSpecPow:HairLighting	38C4DB8	ini	read	160.0	1D11160	
+fHairSecSpecScale:HairLighting	38C4DA0	ini	read	1.2	1D11160	
+fHairSecSpecShift:HairLighting	38C4DD0	ini	read	-0.4	1D11160	
+bAddBipedWhenKeyframed:HAVOK	36D4958	ini	read	false	F4700	
+bAllowCharacterBumper:HAVOK	3853300	ini	read		1D9FAF0	
+bDebugMultithreaded:HAVOK	3851F58	ini	none			
+bDisableHavokAsserts:HAVOK	37182C0	ini	read	false	6359B0	
+bDisablePlayerCollision:HAVOK	3795DF8	ini	read	false	E9D530	
+bEnableContactCaching:HAVOK	3851F88	ini	read		1D712C0	
+bEnableThreadSafetyChecks:HAVOK	3851F40	ini	read		1D712C0	
+bFindContactPointsOnAdd:HAVOK	3851F10	ini	none			
+bForceJumpingFromGraph:HAVOK	3792710	ini	read		D73770	
+bHavokDebug:HAVOK	3855208	ini	none			
+bPreventHavokAddAll:HAVOK	36EA358	ini	read	false	4023F0	
+bPreventHavokAddClutter:HAVOK	36EA340	ini	read	false	4023F0	
+bRegisterAllVDBViewers:HAVOK	38551F0	ini	none			
+bshowDisabledAsserts:HAVOK	3855220	ini	none			
+bUseCastFromOffset:Havok	38637D8	ini	read		1E173F0	
+bUseCharacterRB:HAVOK	38532E8	ini	read		D76000,DBCB30,DEB870	
+bUseCharRBExtrapolation:HAVOK	3855240	ini	none			
+bUseCustomCCShapes:Havok	3792680	ini	read	true	D76000	
+bUseWorldLock:HAVOK	3851F70	ini	none			
+fCameraCasterFadeSittingRadius:HAVOK	374C540	ini	read	45.0	823860	
+fCreatedScrapplePhysicsRadius:Havok	36DBB98	ini	read		217720	
+fDefaultWaterfallCurrentVelocity:HAVOK	36EA370	ini	read		4076A0	
+fFloatingObjectBobbingForceMultiplier:Havok	374A188	ini	read	0.1	7D6EB0	
+fFloatingObjectClampOffsetForceDistanceFromCenter:Havok	374A158	ini	read	0.1	7D6EB0	
+fFloatingObjectFlattenedPrecisionMod:Havok	374A140	ini	read	0.01	7D6EB0	
+fFloatingObjectStartBobAtSubmergedPercent:Havok	374A170	ini	read	0.25	7D6EB0	
+fHavokWindMultiplier:HAVOK	3851F28	ini	read	1500.0	1D728A0	
+fJumpAnimDelay:HAVOK	3792818	ini	none	0.75		
+fMaxPickTime:HAVOK	36D4970	ini	read	0.003	F4700	
+fMaxPickTimeDebug:HAVOK	36D49A0	ini	none	0.06		
+fMaxPickTimeDebugVATS:HAVOK	36D49B8	ini	none	0.6		
+fMaxPickTimeVATS:HAVOK	36D4988	ini	read	0.03	F4700	
+fMaxRandomDelay:HAVOK	3851FE0	ini	read	-1.0	1D6EC00	
+fMaxWindActionTimingDifference:HAVOK	3851FC8	ini	read	0.8	1D6FE50	
+fMoveLimitMass:HAVOK	36D4940	ini	read	95.0	F4700	
+fQuadrupedPitchMult:HAVOK	37926F8	ini	read	5.7	D8CD80	
+fTrapHitEventDelayMS:Havok	3718988	ini	none	500.0		
+fTriggerEventDelayMS:Havok	37189A0	ini	read	500.0	641870	
+fWaterGravityFactor:Havok	374A1A0	ini	read	0.1	7D6EB0	
+iEntityBatchRemoveRate:HAVOK	36D49D0	ini	none	100		
+iNumCellWorldExtents:Havok	36E9C40	ini	read	128	3C5280	
+bDisableHeadTracking:HeadTracking	3792968	ini	read	false	DC15F0	
+fMaxPathLookAtPointDist:HeadTracking	37929E0	ini	read	512.0	DC15F0	
+fMinPathLookAtPointDist:HeadTracking	37929C8	ini	read	128.0	DC15F0	
+fPathLookAtPointTime:HeadTracking	37929F8	ini	read	2.0	DC15F0	
+fUpdateDelaySecondsMax:HeadTracking	37929B0	ini	read	1.5	DBA280,DC15F0	
+iUpdateActorsPerFrame:HeadTracking	3792980	ini	none	10		
+bDoDepthOfField:Imagespace	38CB7E0	prefs	read	true	28D0E10,28D1F80	
+bDoRadialBlur:Imagespace	38CACB8	ini	read	true	2899FB0	
+bLensFlare:ImageSpace	38C7B20	prefs	read		51B130,28189B0,2859790	
+bMBEnable:Imagespace	38C9AD0	prefs	read	true	2871910	
+bScreenSpaceBokeh:ImageSpace	38C9C88	prefs	read	true	51B0D0,2875C10,28D0E10	
+bShouldUseDialogueImageSpace:Imagespace	36E95F0	ini	read	true	39B630	
+fLensFlareFalloffRange:ImageSpace	38C7B38	ini	read	256.0	2818B80,2819560	
+fRenderDepthMaxDepth:Imagespace	38CB7F8	ini	read	10000.0	28D0EB0,28D24C0	
+iRadialBlurLevel:Imagespace	38CACD0	ini	read	0	2899E70	
+bAccumulateInstantDamage:Interface	37765C0	ini	read	false	AAA960	
+bAutoSizeQuickContainer:Interface	3772A30	ini	read	false	A8A960	
+bCanPlayAnotherSoundIfAlreadyDisplaying:Interface	376BF68	ini	read	false	A66C90	
+bCloseMenu:Interface	3806240	ini	read	true	126D580	
+bCompMarkerLog:Interface	375F3A0	ini	none			
+bDefRenderLoadingMenu:Interface	38086A0	ini	read	true	1297BE0	
+bDialogueCameraDrawDebug:Interface	3795F90	ini	none			
+bDialogueCameraEnable:Interface	3796148	prefs	read	true	BC2040,BC3910,EA3060,EB8C50	
+bDialogueSubtitles:Interface	3809E38	prefs	read	false	12B2F70,12B3470,12B34A0,12B3530	
+bFileUncacheOnMenuOpen:Interface	3866BC0	ini	read	false	2110AD0	
+bGeneralSubtitles:Interface	3809E20	prefs	read	false	12B2F70,12B3460,12B3480,12B3530	
+bLoadingModel_PlaySoundLoopDuringAutoSpin:Interface	3808340	ini	read	false	1298350	
+bScaleformLargeCacheModeAllowed:Interface	3872238	ini	read	true	22E7200,22E7250	
+bShowAAAAPattern:Interface	3806808	ini	none	false		
+bShowAllModRanks:Interface	377D698	ini	none	false		
+bShowCompass:Interface	375F3B8	prefs	read	true	A1CAD0	
+bShowHUDMessages:Interface	37664C0	ini	read	true	A49090	
+bShowInventory3D:Interface	3807B08	ini	read	true	128A920	
+bShowPowerArmorCompassMarker:Interface	3766EB0	ini	read	false	A51C40	
+bShowQuickLoadingMessage:Interface	3766E68	ini	none	false		
+bShowShaderQuads:Interface	377DBA0	ini	none	false		
+bShowTutorials:Interface	3809EE8	ini	read	true	1276800	
+bUseAllNonDefaultLoadScreensFirst:Interface	3808238	ini	read	false	12985D0	
+bUseFuzzyPicking:Interface	3758D58	ini	read	true	9DE450	
+bWrapLevelPercentBetween:Interface	3761C70	ini	read	true	A2E5D0	
+bWriteTranslationFile:Interface	3872370	ini	none	false		
+f3rdPersonCameraBoneHeightMult:Interface	3758DD0	ini	read	3.0	9DE450	
+f3rdPersonCameraPickBoost:Interface	3758DB8	ini	read	20.0	9DE450	
+fActivatePickLength:Interface	3758D88	ini	read	180.0	4C7770,9DE450,EB7140,EB71F0	
+fActivatePickRadius:Interface	3758D70	ini	read	16.0	9DE1F0,9DE450	
+fAestheticMaskTuningFactor:Interface	375FCB8	ini	read	1.15	A21260	
+fBackgroundScreenLight2DiffuseColorB:Interface	380A200	ini	none	0.8		
+fBackgroundScreenLight2DiffuseColorG:Interface	380A1E8	ini	none	0.81		
+fBackgroundScreenLight2DiffuseColorR:Interface	380A1D0	ini	none	0.7		
+fBackgroundScreenLight2DimmerValue:Interface	380A230	ini	none	3.0		
+fBackgroundScreenLight2Radius:Interface	380A218	ini	none	1024.0		
+fBackgroundScreenLight2X:Interface	380A188	ini	none	160.0		
+fBackgroundScreenLight2Y:Interface	380A1A0	ini	none	96.0		
+fBackgroundScreenLight2Z:Interface	380A1B8	ini	none	160.0		
+fBackgroundScreenLight3DiffuseColorB:Interface	380A2C0	ini	none	1.0		
+fBackgroundScreenLight3DiffuseColorG:Interface	380A2A8	ini	none	1.0		
+fBackgroundScreenLight3DiffuseColorR:Interface	380A290	ini	none	1.0		
+fBackgroundScreenLight3DimmerValue:Interface	380A2F0	ini	none	0.1		
+fBackgroundScreenLight3Radius:Interface	380A2D8	ini	none	1024.0		
+fBackgroundScreenLight3X:Interface	380A248	ini	none	128.0		
+fBackgroundScreenLight3Y:Interface	380A260	ini	none	-160.0		
+fBackgroundScreenLight3Z:Interface	380A278	ini	none	-96.0		
+fBackgroundScreenLightDiffuseColorB:Interface	380A140	ini	none	0.82		
+fBackgroundScreenLightDiffuseColorG:Interface	380A128	ini	none	0.96		
+fBackgroundScreenLightDiffuseColorR:Interface	380A110	ini	none	0.96		
+fBackgroundScreenLightDimmerValue:Interface	380A170	ini	none	1.6		
+fBackgroundScreenLightRadius:Interface	380A158	ini	none	1500.0		
+fBackgroundScreenLightX:Interface	380A0C8	ini	none	-160.0		
+fBackgroundScreenLightY:Interface	380A0E0	ini	none	-160.0		
+fBackgroundScreenLightZ:Interface	380A0F8	ini	none	128.0		
+fBookDistance:Interface	38055E8	ini	read	110.0	1257B90	
+fBookLightDiffuseColorB:Interface	3809FC0	ini	none			
+fBookLightDimmerValue:Interface	3809FF0	ini	none			
+fBookLightRadius:Interface	3809FD8	ini	none			
+fBookLightX:Interface	3809F48	ini	none			
+fBookLightY:Interface	3809F60	ini	none			
+fBookLightZ:Interface	3809F78	ini	none			
+fBookMenuLightDiffuseX:Interface	3805690	ini	read	1.0	1259250	
+fBookMenuLightDiffuseY:Interface	38056A8	ini	read	1.0	1259250	
+fBookMenuLightDiffuseZ:Interface	38056C0	ini	read	1.0	1259250	
+fBookMenuLightDimmerVal:Interface	3805720	ini	read	1.33	1259250	
+fBookMenuLightPosX:Interface	3805648	ini	read	0.0	1259250	
+fBookMenuLightPosY:Interface	3805660	ini	read	0.0	1259250	
+fBookMenuLightPosZ:Interface	3805678	ini	read	80.0	1259250	
+fBookMenuLightSpecularX:Interface	38056D8	ini	read	650.0	1259250	
+fBookMenuLightSpecularY:Interface	38056F0	ini	none	0.0		
+fBookMenuLightSpecularZ:Interface	3805708	ini	none	0.0		
+fBookOpenTime:Interface	3805618	ini	read	1000.0	1257B90	
+fBookPosHeightPercentage:Interface	38055B8	ini	read	0.5	1257B90	
+fBookPosWidthPercentage:Interface	38055D0	ini	read	0.5	1257B90	
+fBookXRotation:Interface	3805630	ini	none	-25.0		
+fCharGenBoneTintScanTime:Interface	38C95F8	ini	read	1.0	2863C20	
+fCommandActivatePickRadius:Interface	3758E48	ini	read	32.0	9DE450	
+fCompMarkerHeight:Interface	37637E0	ini	read	18.0	A39060	
+fCompMarkerY:Interface	375FCA0	ini	read	-3.0	A216C0	
+fContainer3DItemScreenPosX:Interface	377D2C0	ini	read	0.5	B09860	
+fContainer3DItemScreenPosY:Interface	377D2D8	ini	read	0.35	B09860	
+fContainerMenu_MaxZoomDistance:Interface	377D380	ini	read	40.0	B0AA80	
+fContainerMenu_MinZoomDistance:Interface	377D398	ini	read	-40.0	B0AA80	
+fContainerMenu_ThumbstickMin:Interface	377D3B0	ini	read	0.35	B0AA80	
+fContainerMenu_ThumbstickToZoomSpeed:Interface	377D368	ini	read	35.0	B0AA80	
+fCrosshairAlphaPercent:Interface	375FE90	ini	read	100.0	A23A10,A23DC0	
+fDebugFontSize:Interface	3866B90	ini	read	13.0	2111960	
+fDefaultFadePerSecond:Interface	375FDA8	ini	read	1000.0	A22A70,A2E5D0	
+fDialogueCameraCollisionCheckDist:Interface	3796130	ini	read	128.0	EA2A20	
+fExamine3DScreenPositionX:Interface	37833E8	ini	read	0.5	BEBE90	
+fExamine3DScreenPositionY:Interface	3783400	ini	read	0.35	BEBE90	
+fExamineAnimTime:Interface	3783418	ini	none	128.0		
+fFadeToBlackFadeSeconds:Interface	36D4A90	ini	read	1.0	FB360	
+fGamepadCursorDeadzone:Interface	3867478	ini	read	0.07	2113F30	
+fGamepadCursorSpeed:Interface	3867448	ini	read	1400.0	2113B00,21140B0	
+fGamepadCursorSpeedLooksMenu_G:Interface	377E3C0	ini	read	650.0	B3C330,B3EB60	
+fInspect3DScreenPositionX:Interface	377D780	ini	read	0.5	B1F9E0	
+fInspect3DScreenPositionY:Interface	377D798	ini	read	0.5	B1F9E0	
+fInspectItemScreenScale:Interface	377D7B0	ini	read	1.5	B1F9E0	
+fInspectModeMaxZoomDistance:Interface	377D6E0	ini	read	42.5	B181B0,B1AC00,B1F4F0	
+fInspectModeMinZoomDistance:Interface	377D6F8	ini	read	-42.5	B181B0,B1AC00,B1F4F0,128C410	
+fInspectModePCControlsZoomMultiplier:Interface	377D740	ini	read	3.0	B181B0	
+fInspectModeThumbstickAxisMin:Interface	377D710	ini	none	0.35		
+fInspectModeThumbstickToPanSpeed:Interface	377D728	ini	read	0.5	B1AA50	
+fInspectModeTriggerRepeatRate:Interface	377D6B0	ini	read	0.016666		
+fInspectModeZoomDelta:Interface	377D6C8	ini	read	20.0	B181B0,B1AC00,B1F4F0	
+fInventory3DBoundRadiusMult:Interface	3807FE8	ini	read	0.01	128CF00	
+fInventory3DBoundRadiusScale:Interface	3807D60	ini	none	12.5		
+fInventory3DItemPosScale:Interface	3807B98	ini	none	1.87		
+fInventory3DItemPosScaleWide:Interface	3807C70	ini	none	1.5		
+fInventory3DItemPosX:Interface	3807B50	ini	none	0.0		
+fInventory3DItemPosXWide:Interface	3807C28	ini	none	0.0		
+fInventory3DItemPosY:Interface	3807B68	ini	none	120.0		
+fInventory3DItemPosYOffset:Interface	3807BB0	ini	read	-40.0	128A920,128CF00	
+fInventory3DItemPosYWide:Interface	3807C40	ini	none	45.0		
+fInventory3DItemPosZ:Interface	3807B80	ini	none	0.0		
+fInventory3DItemPosZOffset:Interface	3807BC8	ini	read	40.0	128A920,128AF80,128CF00	
+fInventory3DItemPosZWide:Interface	3807C58	ini	none	0.0		
+fInventory3DItemRotMouseSpeed:Interface	3807D48	ini	read	5.0	128BA20	
+fInventory3DItemRotSpeed:Interface	3807D30	ini	read	1.5	128B8B0	
+fInventory3DItemScreenPosX:Interface	3807C88	ini	read	0.5	128A440	
+fInventory3DItemScreenPosY:Interface	3807CA0	ini	read	0.5	128A440	
+fInventory3DItemZoomScale:Interface	3807D18	ini	none	2.25		
+fInventory3DItemZoomSpeed:Interface	3807CB8	ini	none	1.5		
+fInventory3DItemZoomX:Interface	3807CD0	ini	none	0.0		
+fInventory3DItemZoomY:Interface	3807CE8	ini	none	-500.0		
+fInventory3DItemZoomZ:Interface	3807D00	ini	none	0.0		
+fInventory3DMaxScreenThreshold:Interface	3807C10	ini	read	0.7	12908F0,1290BB0	
+fInventory3DMinScreenThreshold:Interface	3807BF8	ini	read	0.25	1290790,1290A50	
+fInventory3DTransitionTime:Interface	3807BE0	ini	read	0.0	128D950	
+fInventoryLight2DiffuseColorB:Interface	3807EB0	ini	read	1.0	127B640,128C8D0	
+fInventoryLight2DiffuseColorG:Interface	3807E98	ini	read	1.0	127B640,128C8D0	
+fInventoryLight2DiffuseColorR:Interface	3807E80	ini	read	1.0	127B640,128C8D0	
+fInventoryLight2DimmerValue:Interface	3807EE0	ini	read	2.25	127B640,128C8D0	
+fInventoryLight2Radius:Interface	3807EC8	ini	read	2000.0	127B640,128C8D0	
+fInventoryLight3DiffuseColorB:Interface	3807F70	ini	read	0.63	127B640,128C8D0	
+fInventoryLight3DiffuseColorG:Interface	3807F58	ini	read	0.67	127B640,128C8D0	
+fInventoryLight3DiffuseColorR:Interface	3807F40	ini	read	0.71	127B640,128C8D0	
+fInventoryLight3DimmerValue:Interface	3807FA0	ini	read	2.5	127B640,128C8D0	
+fInventoryLight3Radius:Interface	3807F88	ini	read	1800.0	127B640,128C8D0	
+fInventoryLightDiffuseColorB:Interface	3807DF0	ini	read	0.785	127B640,128C8D0	
+fInventoryLightDiffuseColorG:Interface	3807DD8	ini	read	0.758	127B640,128C8D0	
+fInventoryLightDiffuseColorR:Interface	3807DC0	ini	read	0.641	127B640,128C8D0	
+fInventoryLightDimmerValue:Interface	3807E20	ini	read	7.0	127B640,128C8D0	
+fInventoryLightRadius:Interface	3807E08	ini	read	2400.0	127B640,128C8D0	
+fInventoryMenuLight2X:Interface	3807E38	ini	read	500.0	128C8D0	
+fInventoryMenuLight2Y:Interface	3807E50	ini	read	-250.0	128C8D0	
+fInventoryMenuLight2Z:Interface	3807E68	ini	read	400.0	128C8D0	
+fInventoryMenuLight3X:Interface	3807EF8	ini	read	-650.0	128C8D0	
+fInventoryMenuLight3Y:Interface	3807F10	ini	read	-512.0	128C8D0	
+fInventoryMenuLight3Z:Interface	3807F28	ini	read	-300.0	128C8D0	
+fInventoryMenuLightX:Interface	3807D78	ini	read	-300.0	128C8D0	
+fInventoryMenuLightY:Interface	3807D90	ini	read	600.0	128C8D0	
+fInventoryMenuLightZ:Interface	3807DA8	ini	read	460.0	128C8D0	
+fLargeActivatePickLength_G:Interface	3758DA0	ini	read	500.0	9DE450	
+fLoadingMenuSceneLight2DiffuseColorB:Interface	3808568	ini	read	0.74	1298030	
+fLoadingMenuSceneLight2DiffuseColorG:Interface	3808550	ini	read	0.78	1298030	
+fLoadingMenuSceneLight2DiffuseColorR:Interface	3808538	ini	read	0.64	1298030	
+fLoadingMenuSceneLight2DimmerValue:Interface	3808598	ini	read	12.0	1298030	
+fLoadingMenuSceneLight2Radius:Interface	3808580	ini	none	4000.0		
+fLoadingMenuSceneLight2SpotFOV:Interface	38085B0	ini	read	10.0	1298030	
+fLoadingMenuSceneLight2X:Interface	38084F0	ini	read	1450.0	1298030	
+fLoadingMenuSceneLight2Y:Interface	3808508	ini	read	2400.0	1298030	
+fLoadingMenuSceneLight2Z:Interface	3808520	ini	read	1700.0	1298030	
+fLoadingMenuSceneLight3DiffuseColorB:Interface	3808640	ini	read	0.74	1298030	
+fLoadingMenuSceneLight3DiffuseColorG:Interface	3808628	ini	read	0.82	1298030	
+fLoadingMenuSceneLight3DiffuseColorR:Interface	3808610	ini	read	0.8	1298030	
+fLoadingMenuSceneLight3DimmerValue:Interface	3808670	ini	read	1.2	1298030	
+fLoadingMenuSceneLight3Radius:Interface	3808658	ini	none	5000.0		
+fLoadingMenuSceneLight3SpotFOV:Interface	3808688	ini	read	10.0	1298030	
+fLoadingMenuSceneLight3X:Interface	38085C8	ini	read	400.0	1298030	
+fLoadingMenuSceneLight3Y:Interface	38085E0	ini	read	-800.0	1298030	
+fLoadingMenuSceneLight3Z:Interface	38085F8	ini	read	220.0	1298030	
+fLoadingMenuSceneLightDiffuseColorB:Interface	3808490	ini	read	0.9	1298030	
+fLoadingMenuSceneLightDiffuseColorG:Interface	3808478	ini	read	1.0	1298030	
+fLoadingMenuSceneLightDiffuseColorR:Interface	3808460	ini	read	1.0	1298030	
+fLoadingMenuSceneLightDimmerValue:Interface	38084C0	ini	read	8.5	1298030	
+fLoadingMenuSceneLightRadius:Interface	38084A8	ini	read	5000.0	1298030	
+fLoadingMenuSceneLightSpotFOV:Interface	38084D8	ini	read	10.0	1298030	
+fLoadingMenuSceneLightX:Interface	3808418	ini	read	-1800.0	1298030	
+fLoadingMenuSceneLightY:Interface	3808430	ini	read	1000.0	1298030	
+fLoadingMenuSceneLightZ:Interface	3808448	ini	read	1500.0	1298030	
+fLoadingModel_DefaultSpinRate:Interface	38082F8	ini	read	0.08	1297120	
+fLoadingModel_MaxScreenThresholdX:Interface	38083D0	ini	read	0.85	129AD90	
+fLoadingModel_MaxScreenThresholdX:Interface	3808400	ini	read	0.65	129AEF0	
+fLoadingModel_MaxZoomDistance:Interface	3808358	ini	none	1.0		
+fLoadingModel_MinScreenThresholdX:Interface	38083B8	ini	read	0.15	129A140,129B060	
+fLoadingModel_MinScreenThresholdX:Interface	38083E8	ini	read	0.35	129AC20	
+fLoadingModel_MinZoomDistance:Interface	3808370	ini	none	-1.0		
+fLoadingModel_MouseToRotateSpeed:Interface	3808268	ini	read	0.005	1297120	
+fLoadingModel_MouseToRotateSpeed:Interface	3808280	ini	read	0.1	1297120	
+fLoadingModel_MouseToZoomSpeed:Interface	3808298	ini	read	0.025	1297120	
+fLoadingModel_ThumbstickAxisMin:Interface	3808388	ini	read	0.35	1297940	
+fLoadingModel_ThumbstickToPanSpeed:Interface	38082E0	ini	read	0.2	1297940	
+fLoadingModel_ThumbstickToRotateSpeed:Interface	38082B0	ini	read	0.6	1297940	
+fLoadingModel_TriggerRepeatRate:Interface	38083A0	ini	none	0.016666		
+fLoadingModel_TriggerZoomSpeed:Interface	38082C8	ini	read	0.02	1297770	
+fLockCenterOffset:Interface	3808848	ini	read	1.3	129CCC0,129D370,129E490	
+fLockMaxAngle:Interface	38087D0	ini	read	90.0	129C0B0,129CCC0,129D370,129DEA0,129E490,129E830,129EA50	
+fLockpickLightDiffuseColorB:Interface	380A500	ini	none	0.83		
+fLockpickLightDiffuseColorG:Interface	380A4E8	ini	none	0.95		
+fLockpickLightDiffuseColorR:Interface	380A4D0	ini	none	0.98		
+fLockpickLightDimmerValue:Interface	380A530	ini	none	1.75		
+fLockpickLightRadius:Interface	380A518	ini	none	400.0		
+fLockpickLightX:Interface	380A488	ini	none	100.0		
+fLockpickLightY:Interface	380A4A0	ini	none	1000.0		
+fLockpickLightZ:Interface	380A4B8	ini	none	100.0		
+fLockpickMenuLightDiffuseX:Interface	38088F0	ini	read	0.95	129CCC0	
+fLockpickMenuLightDiffuseY:Interface	3808908	ini	read	0.984	129CCC0	
+fLockpickMenuLightDiffuseZ:Interface	3808920	ini	read	0.9	129CCC0	
+fLockpickMenuLightPosX:Interface	38088A8	ini	read	30.0	129CCC0	
+fLockpickMenuLightPosY:Interface	38088C0	ini	read	-25.0	129CCC0	
+fLockpickMenuLightPosZ:Interface	38088D8	ini	read	100.0	129CCC0	
+fLockpickMenuLightRadius:Interface	3808938	ini	read	480.0	129CCC0	
+fLockPositionX:Interface	38087E8	ini	read	0.0	129CCC0	
+fLockPositionY:Interface	3808800	ini	read	-10.0	129CCC0	
+fLockPositionYWide:Interface	3808818	ini	read	70.0	129CCC0	
+fLockPositionZ:Interface	3808830	ini	read	1.0	129CCC0	
+fLockRotationSpeed:Interface	38087B8	ini	read	80.0	129C770,129EAE0	
+fLockRotCenterOffsetX:Interface	3808860	ini	read	-0.2	129E490	
+fLockRotCenterOffsetZ:Interface	3808878	ini	read	1.4	129E490	
+fLongRangeUICameraFarDistance:Interface	377C748	ini	read	25000.0	AE75A0	
+fLongRangeUICameraNearDistance:Interface	377C730	ini	read	100.0	AE75A0	
+fLooksMenuBodyMouseScale:Interface	377E318	ini	read	0.001	B3E7F0	
+fLooksMenuBoneTintColorB:Interface	377E258	ini	none	0.0		
+fLooksMenuBoneTintColorG:Interface	377E240	ini	none	1.0		
+fLooksMenuBoneTintColorR:Interface	377E228	ini	none	0.0		
+fLooksMenuBoneTintPulseRate:Interface	377E210	ini	none	0.005		
+fLooksMenuDirectionRepeatRateLong:Interface	377E1F8	ini	read	0.2	B3BD80,B3C330	
+fLooksMenuDirectionRepeatRateShort:Interface	377E1E0	ini	read	0.05	B3BD80,B3C330	
+fLooksMenuHeadMousePitchScale:Interface	377E348	ini	read	0.11	B3E7F0	
+fLooksMenuHeadMouseSculptScale:Interface	377E360	ini	read	0.1	B3E7F0	
+fLooksMenuHeadMouseYawScale:Interface	377E330	ini	read	0.11	B3E7F0	
+fLooksMenuHeadTrackPitchMax:Interface	377E300	ini	read	30.0	B3E7F0,B42890	
+fLooksMenuHeadTrackPitchMin:Interface	377E2D0	ini	read	-30.0	B3E7F0,B42890	
+fLooksMenuHeadTrackPitchScale:Interface	377E2A0	ini	read	70.0	B3EB60	
+fLooksMenuHeadTrackYawMax:Interface	377E2E8	ini	read	60.0	B3E7F0,B42890	
+fLooksMenuHeadTrackYawMin:Interface	377E2B8	ini	read	-60.0	B3E7F0,B42890	
+fLooksMenuHeadTrackYawScale:Interface	377E288	ini	read	70.0	B3EB60	
+fLooksMenuLookAtHeadOnGain:Interface	377E270	ini	read	0.1	B3C330,B3F2C0	
+fMaxActivateHeadingDiff:Interface	3758E30	ini	read		9DFEC0	
+fMaxSubtitleDistance:Interface	3809E50	ini	read	1500.0	12B3530	
+fMaxSubtitleWidth:Interface	377BB10	ini	read	1000.0	AD5450	
+fMinSecondsForLoadFadeIn:Interface	36D4AA8	ini	read	1.5	FB360	
+fModOffset:Interface	3807B20	ini	none	5.0		
+fModZoom:Interface	3807B38	ini	none	0.8		
+fNoteDistance:Interface	3805600	ini	read	36.0	1257B90	
+fPAEmergencyLightBlinkPercent:Interface	3806820	ini	read	0.15	127A3E0	
+fPickMouseRotationSpeed:Interface	3808788	ini	read	15.0	129C9F0	
+fPickRotationSpeed:Interface	3808770	ini	read	400.0	129C940	
+fPipboy3DItemScreenPosX:Interface	3784AB8	ini	read	0.72	C20B00	
+fPipboy3DItemScreenPosX:Interface	3784B00	ini	read	0.7	C20B00	
+fPipboy3DItemScreenPosY:Interface	3784AD0	ini	read	0.35	C20B00	
+fPipboy3DItemScreenPosY:Interface	3784B18	ini	read	0.4	C20B00	
+fPipboy3DItemScreenScale:Interface	3784AE8	ini	read	0.6	C20B00	
+fPipboy3DItemScreenScale:Interface	3784B30	ini	read	0.5	C20B00	
+fPipboyDeadZone:Interface	3781620	ini	read	0.85	B95210	
+fPowerArmorCriticalDamagePercent:Interface	38068C8	ini	read	25.0	9D0C00,9DB6B0,127DA30	
+fPowerArmorEnvironmentalRadsMultiplier:Interface	3776638	ini	read	5.0	AAB080	
+fPrompt_DurationSecs:Interface	3781FB8	ini	read	20.0	BA8AA0	
+fPrompt_HoldDownSecs:Interface	3781FA0	ini	read	0.3	BA9360	
+fQuestFadePerSecond:Interface	376BEC0	ini	read	150.0	A2E5D0,A83B30,A83DD0,A84740	
+fShadedBackgroundDimFactor:Interface	38068B0	ini	read	4.5	1278790,1278820,12788F0	
+fSpacingBetweenStarAndSkull:Interface	3761388	ini	read	4.0	A2B980	
+fUIBackgroundModel_TranslateX:Interface	37596D8	ini	read	0.0	9E5C90	
+fUIBackgroundModel_TranslateY:Interface	37596F0	ini	read	475.0	9E5C90	
+fUIBackgroundModel_TranslateZ:Interface	3759708	ini	read	0.0	9E5C90	
+fUICameraFarDistance:Interface	377C718	ini	read	15000.0	AE75A0,12B6E90,12B7070	
+fUICameraNearDistance:Interface	377C700	ini	read	15.0	AE75A0,12B6E90,12B7070	
+fUIFlatModel_TranslateX:Interface	375ABE0	ini	read	0.0	A01FB0,A030A0,BB6DF0	
+fUIFlatModel_TranslateY:Interface	375ABF8	ini	read	350.0	A01FB0,A030A0,BB6DF0	
+fUIFlatModel_TranslateZ:Interface	375AC10	ini	read	0.0	A01FB0,A030A0,BB6DF0	
+fUIHUDGlass_TranslateX:Interface	377D320	ini	read	0.0	B09860	
+fUIHUDGlass_TranslateY:Interface	377D338	ini	read	350.0	B09860	
+fUIHUDGlass_TranslateZ:Interface	377D350	ini	read	0.0	B09860	
+fUIPowerArmorGeometry_TranslateX:Interface	38066A0	ini	read	0.0	127B640	
+fUIPowerArmorGeometry_TranslateX:Interface	38066E8	ini	read	0.0	127B640	
+fUIPowerArmorGeometry_TranslateY:Interface	38066B8	ini	read	350.0	127B640	
+fUIPowerArmorGeometry_TranslateY:Interface	3806700	ini	read	385.0	127B640	
+fUIPowerArmorGeometry_TranslateZ:Interface	3806718	ini	read	-6.5	127B640	
+fUIRaceSexLight2DiffuseColorB:Interface	380A440	ini	none	0.83		
+fUIRaceSexLight2DiffuseColorG:Interface	380A428	ini	none	0.95		
+fUIRaceSexLight2DiffuseColorR:Interface	380A410	ini	none	0.98		
+fUIRaceSexLight2DimmerValue:Interface	380A470	ini	none	1.75		
+fUIRaceSexLight2Radius:Interface	380A458	ini	none	1400.0		
+fUIRaceSexLight2X:Interface	380A3C8	ini	none	0.5		
+fUIRaceSexLight2Y:Interface	380A3E0	ini	none	150.0		
+fUIRaceSexLight2Z:Interface	380A3F8	ini	none	60.5		
+fUIRaceSexLightDiffuseColorB:Interface	380A380	ini	none	0.83		
+fUIRaceSexLightDiffuseColorG:Interface	380A368	ini	none	0.95		
+fUIRaceSexLightDiffuseColorR:Interface	380A350	ini	none	0.98		
+fUIRaceSexLightDimmerValue:Interface	380A3B0	ini	none	0.65		
+fUIRaceSexLightRadius:Interface	380A398	ini	none	1400.0		
+fUIRaceSexLightX:Interface	380A308	ini	none	0.5		
+fUIRaceSexLightY:Interface	380A320	ini	none	600.0		
+fUIRaceSexLightZ:Interface	380A338	ini	none	60.5		
+fUnlockDoorDelay:Interface	3808890	ini	read	1.5	129C770	
+fVATSBackgroundRectScale:Interface	3782ED8	ini	read	1.0	BE38D0	
+fVATSMouseLimbPickMinimumPrecision:Interface	3782EF0	ini	read	0.9985	BDBAB0	
+fWorkbenchItemScreenScale:Interface	3783430	ini	read	1.5	BEBE90	
+fWorkshopAnimTime:Interface	3783588	ini	read	500.0	BEFE80,BF1C60,BF1EE0	
+fWorkshopDirectionalLightColorB:Interface	3783648	ini	read	0.65	BF7630	
+fWorkshopDirectionalLightColorG:Interface	3783630	ini	read	0.7	BF7630	
+fWorkshopDirectionalLightColorR:Interface	3783618	ini	read	0.7	BF7630	
+fWorkshopDirectionalLIghtDimmer:Interface	3783660	ini	read	3.0	BF7630	
+fWorkshopDirectionalLightXYAngle:Interface	37835E8	ini	read	-80.0	BF7630	
+fWorkshopDirectionalLightZAngle:Interface	3783600	ini	read	-20.0	BF7630	
+fWorkshopFadeOut3DAlpha:Interface	37835B8	ini	read	0.75	BF3240,BF3410,BF4FC0	
+fWorkshopMenuItem3DCameraFOR:Interface	37836A8	ini	read	53.0	BF7630	
+fWorkshopMenuItem3DScale:Interface	3783678	ini	read	6.0	BF54E0	
+fWorkshopMenuItemGlassPosition:Interface	3783690	ini	read	570.0	BF7630	
+fWorkshopReenterTime:Interface	37835D0	ini	read	45.0	BFE960	
+fWorkshopRepeatTime:Interface	3783710	ini	read	0.25	BEFE80	
+fWorkshopRotateSpeed:Interface	37835A0	ini	read	1.0	BF7F90	
+fXPAnimSpeed:Interface	376BEF0	ini	read	0.0025	A66690	
+iDefaultWaitHours:Interface	3809D50	ini	read	1	12B0F40	
+iDialogueSC_Easy_GlowB:Interface	3805FF0	ini	none	45		
+iDialogueSC_Easy_GlowG:Interface	3805FD8	ini	none	73		
+iDialogueSC_Easy_GlowR:Interface	3805FC0	ini	none	125		
+iDialogueSC_Easy_TintB:Interface	3805FA8	ini	read	57	A071A0,126BD10	
+iDialogueSC_Easy_TintG:Interface	3805F90	ini	read	255	A071A0,126BD10	
+iDialogueSC_Easy_TintR:Interface	3805F78	ini	read	240	A071A0,126BD10	
+iDialogueSC_Hard_GlowB:Interface	3806110	ini	none	6		
+iDialogueSC_Hard_GlowG:Interface	38060F8	ini	none	12		
+iDialogueSC_Hard_GlowR:Interface	38060E0	ini	none	124		
+iDialogueSC_Hard_TintB:Interface	38060C8	ini	read	55	126BD10	
+iDialogueSC_Hard_TintG:Interface	38060B0	ini	read	86	126BD10	
+iDialogueSC_Hard_TintR:Interface	3806098	ini	read	238	126BD10	
+iDialogueSC_Med_GlowB:Interface	3806080	ini	none	14		
+iDialogueSC_Med_GlowG:Interface	3806068	ini	none	58		
+iDialogueSC_Med_GlowR:Interface	3806050	ini	none	139		
+iDialogueSC_Med_TintB:Interface	3806038	ini	read	22	A071A0,126BD10	
+iDialogueSC_Med_TintG:Interface	3806020	ini	read	164	A071A0,126BD10	
+iDialogueSC_Med_TintR:Interface	3806008	ini	read	240	A071A0,126BD10	
+iGamepadCursorMouseOverride:Interface	3867460	ini	read	1	2113EC0	
+iHUDColorAltWarningB:Interface	38067F0	ini	read	0	1278730	
+iHUDColorAltWarningG:Interface	38067D8	ini	read	242	1278730	
+iHUDColorAltWarningR:Interface	38067C0	ini	read		1278730	
+iHUDColorWarningB:Interface	38067A8	ini	read	55	12786D0	
+iHUDColorWarningG:Interface	3806790	ini	read	86	12786D0	
+iHUDColorWarningR:Interface	3806778	ini	read		12786D0	
+iMaxDirectionalHitIndicators:Interface	377DD18	ini	read		B35430	
+iMaxExplosiveIndicators:Interface	377DCD0	ini	read		B34CA0	
+iMaxViewCasterPicksFuzzy:Interface	3758DE8	ini	read	5	9DE450	
+iMaxViewCasterPicksGamebryo:Interface	3758E18	ini	none	10		
+iMaxViewCasterPicksHavok:Interface	3758E00	ini	read	10	9DE450	
+iSurvivalBumpDownMessageDelayCount:Interface	3766E98	ini	read	5	A51560	
+sCharGenBoneTintMaskTexture:Interface	38C95C8	ini	read	Interface/CharacterGen/SelectionTest_d.dds	2861DC0	
+sCharGenBoneTintScanTexture:Interface	38C95E0	ini	read	Effects/Gradients/CGScanGrad.dds	2861DC0	
+sCreditsFile:Interface	3805E28	ini	read	Interface/Credits.txt	126A4B0	
+sFlatModelMaterial:Interface	375ABB0	ini	read	Materials\\Interface\\HUDGlassFlat.BGEM	A01FB0,A030A0,B09860,BB6DF0,127AE00,127B640	
+sFlatModelMaterial_Shadow:Interface	375ABC8	ini	read	Materials\\Interface\\ModMenuShadow.BGEM	A01FB0,A030A0,127B640	
+sFlatModelMesh:Interface	375AB80	ini	none	HUDGlassFlat		
+sFlatModelMesh_Shadow:Interface	375AB98	ini	read	HUDShadowFlat	A01FB0,A030A0,127B640	
+sFlatModelNif16x10:Interface	375AB68	ini	read	Interface/Objects/HUDGlassFlat16x10.nif	A01D00,A02DF0,BB6DF0	
+sFlatModelNif:Interface	375AB50	ini	read	Interface/Objects/HUDGlassFlat.nif	A01D00,A02DF0,BB6DF0	
+sForcedLoadScreenEditorID:Interface	3808250	ini	none			
+sHUDGlassMesh_Shadow:Interface	377D308	ini	read	HUDShadow	B09860	
+sHUDGlassNif:Interface	377D2F0	ini	read	Interface/Objects/HUDGlassFlat.nif	B09860	
+sPowerArmorGeometryNif:Interface	3806688	ini	read	Interface/Objects/PADashDials01.nif	127AE00,127C020	
+sSalesmanActorID:Interface	37822C8	ini	read		BBA330	
+uAmmoCounterFadeTimeMS:Interface	375CF28	ini	read	10000	A0E6A0,A0ECC0	
+uAmmoWeightPrecision:Interface	3784550	ini	read	3	AED830,C0E590	
+uConfirmContainerTakeAllMinimumItems:Interface	3805CC8	ini	read	11	12640B0	
+uDelayBeforePlayingXPSoundMS:Interface	376BF80	ini	read	317	A66690,A66C90	
+uDelayBetweenLastObjectiveAndQuestCompleteOrFailed:Interface	376BE18	ini	read	1000	A65EA0,A660F0	
+uFatigueWarningDisplayDurationMS:Interface	3762E70	ini	read	1000	A34B80	
+uHUDActiveEffectWidget:Interface	375C9C8	prefs	read		A09D20,A09D40,A0AAA0	
+uHUDMessageThrottleTimeMS:Interface	3761C08	ini	read	5000	A2DF60	
+uInstantRadiationDisplayDurationMS:Interface	37765D8	ini	read	1000	AAA960	
+uLoadingModel_DelayBeforeAutoSpin:Interface	3808310	ini	read	1000	1297120	
+uLoadingModel_DelayBeforeSoundLoopEnds:Interface	3808328	ini	read	100	1298350	
+uLocationTextDisplayTime:Interface	376BE30	ini	read	4000	A65C20,A66380,B34A40	
+uLocationTextThrottleTimeMS:Interface	3806898	ini	read	30000	127C900	
+uMaxLooksMenuFaceUpdateRate:Interface	377E378	ini	read	100	B3D880	
+uMaxSubtitleFontSize:Interface	377BAC8	ini	none	21		
+uMidSubtitleFontSize:Interface	377BAE0	ini	read	21	AD5450	
+uMinSubtitleFontSize:Interface	377BAF8	ini	read	12	AD5450	
+uModConsumptionSoundTime:Interface	3783448	ini	read	250	BEBE90	
+uNotificationPostDisplayCooldown:Interface	376BE78	ini	read	2000	A664D0,A66D70	
+uNotificationSyncedXPStartDelayMS:Interface	376BED8	ini	read	1000	A65C20,A660F0,A66380	
+uObjectiveVignetteDisplayTime_Max:Interface	376BEA8	ini	read	8000	A65A80	
+uObjectiveVignetteDisplayTime_Min:Interface	376BE90	ini	read	4000	A65A80	
+uPlayBinkMenuSkipWindow:Interface	3781A70	ini	read	3000	BA16B0	
+uQCInventorySortThreshold:Interface	3773AE8	ini	read	15	A91E20	
+uQuestVignetteDisplayTime_Max:Interface	376BE48	ini	read	10000	A65EA0,A660F0	
+uQuestVignetteDisplayTime_Min:Interface	376BE60	ini	read	6000	A65EA0,A660F0	
+uRadCounterFadeInDurationMS:Interface	3775CD0	ini	read	100	AA75C0	
+uRadCounterFadeOutDurationMS:Interface	3775CE8	ini	read	250	AA75C0	
+uRadiationSoundDurationMS:Interface	3776620	ini	read	2000	AAAD50	
+uRadRadiationSoundFadeMS:Interface	37765F0	ini	read	250	AAAD50	
+uRadWarningDisplayTimeMS:Interface	3776608	ini	read	1000	AAA390	
+uSaveLoadMessageMinDuration:Interface	3766E80	ini	read	1500	A512D0	
+uSubtitleB:Interface	377BB58	ini	read	187	AD5AA0	
+uSubtitleG:Interface	377BB40	ini	read	187	AD5AA0	
+uSubtitleR:Interface	377BB28	ini	read	187	AD5AA0	
+uVATSMouseLimbPickEdgeSwitch:Interface	3782F08	ini	read	20	BDBAB0	
+uVaultBoyConditionDisplayTime:Interface	377DCE8	ini	read	5000	B34B60	
+uXPCooldownTimer:Interface	376BF38	ini	read	250	A66690	
+uXPLevelUpDelay:Interface	376BF08	ini	read	5250	A66AB0	
+uXPNormalDelay:Interface	376BF20	ini	read	1000	A66AB0	
+uXPSoundCooldownTimer:Interface	376BF50	ini	read	1000	A66690	
+bCurrentCellOnly:Landscape	36E97C0	ini	none	false		
+bDrawQuadBorders:Landscape	36E9928	ini	none	true		
+fLandBorderHeightFt:Landscape	36E98F8	ini	read	1.0	39F810	
+fLandFriction:Landscape	36E9898	ini	read	2.5	3A6A60	
+fLandTextureTilingMult:Landscape	36E97A8	ini	read	1.5	3A7190	
+fQuadBorderHeightFt:Landscape	36E9910	ini	read	0.5	39F810	
+iLandBorder1B:Landscape	36E9838	ini	read	0	39F810	
+iLandBorder1G:Landscape	36E9820	ini	read	255	39F810	
+iLandBorder1R:Landscape	36E9808	ini	read	255	39F810	
+iLandBorder2B:Landscape	36E9880	ini	read	0	39F810	
+iLandBorder2G:Landscape	36E9868	ini	read	0	39F810	
+iLandBorder2R:Landscape	36E9850	ini	read	0	39F810	
+iQuadBorderB:Landscape	36E98E0	ini	read	255	39F810	
+iQuadBorderG:Landscape	36E98C8	ini	read	255	39F810	
+iQuadBorderR:Landscape	36E98B0	ini	read	0	39F810	
+sDefaultLandDiffuseTexture:Landscape	36E9730	ini	read		3A7190	
+sDefaultLandNormalTexture:Landscape	36E9748	ini	read		3A7190	
+sDefaultLandSpecularTexture:Landscape	36E9760	ini	read		3A7190	
+sFailureMessage:LANGUAGE	36D4B50	ini	none	Something is broken		
+sSysUtil_AutoSaveWarning:LANGUAGE	36D4B80	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_AwardsConfiguring:LANGUAGE	36D4C88	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_AwardsInstalling:LANGUAGE	36D4C58	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_AwardsLoading:LANGUAGE	36D4C40	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_AwardsReinstalling:LANGUAGE	36D4C70	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_AwardsUpdating:LANGUAGE	36D4CA0	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_DirtyDisc:LANGUAGE	36D4C28	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_DiscEject:LANGUAGE	36D4C10	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_GameContentInstalling:LANGUAGE	36D4CD0	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_GameDataCorrupt:LANGUAGE	36D4BB0	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_GameDataInsufficientSpace:LANGUAGE	36D4B98	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_NPDRMInstalling:LANGUAGE	36D4CB8	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_Retry:LANGUAGE	36D4B68	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_SaveDataCreateNew:LANGUAGE	36D4BC8	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_SaveDataInsufficientSpace:LANGUAGE	36D4BE0	ini	none	No Default string.  Must be loaded from INIFile		
+sSysUtil_SaveDataOwnershipWarning:LANGUAGE	36D4BF8	ini	none	No Default string.  Must be loaded from INIFile		
+bScreenSpaceReflections:LightingShader	38C4CF8	prefs	read	true	51A380,27D4F90	
+bScreenSpaceSubsurfaceScattering:LightingShader	38C4D10	prefs	read	true	27D4F90	
+fDecalLODFadeEnd:LightingShader	38C4C98	ini	read	0.06	27CCAD0	
+fDecalLODFadeStart:LightingShader	38C4C80	ini	read	0.05	27CCAD0	
+fDrySpeed:LightingShader	38C4D40	ini	read	0.02	649480	
+fEnvmapLODFadeEnd:LightingShader	38C4C68	ini	read	0.1	27CCAD0	
+fEnvmapLODFadeStart:LightingShader	38C4C50	ini	read	0.09	27CCAD0	
+fEyeEnvmapLODEnd:LightingShader	38C4CE0	ini	read	0.05	27CCAD0	
+fRefractionLODFadeEnd:LightingShader	38C4CC8	ini	read	0.03	27CD790	
+fRefractionLODFadeStart:LightingShader	38C4CB0	ini	read	0.025	27CD790	
+fSpecularLODFadeEnd:LightingShader	38C4C38	ini	read	0.1	27CCAD0	
+fSpecularLODFadeStart:LightingShader	38C4C20	ini	read	0.09	27CCAD0	
+fWetSpeed:LightingShader	38C4D28	ini	read	0.03	649480	
+bDisplayLODLand:LOD	378EBF8	ini	read	true	D360A0	
+bFadePortals:LOD	384E6F8	ini	read		1CCA980	
+bMeshLODRenderAllLevels:LOD	38C4FB8	ini	read		27D0AB0	
+bUseTextureUpgrade:LOD	3791ED8	ini	read		D6A2A0	
+fActorLODMax:LOD	37826E0	ini	read	15.0	BC2040,BC3910	
+fActorLODMin:LOD	37826C8	ini	read	5.0	BC2040,BC3910	
+fDistanceMultiplier:LOD	36D4A18	ini	read	1.0	F4700	
+fFadeInThreshold:LOD	36D4A48	ini	read	0.7	F4700	
+fFadeInTime:LOD	36D4A60	ini	read	1.2	F4700	
+fFadeOutThreshold:LOD	36D4A30	ini	read	0.3	F4700	
+fFadeOutTime:LOD	36D4A78	ini	read	2.0	F4700	
+fItemLODMax:LOD	37826B0	ini	read	10.0	BC2040,BC3910	
+fItemLODMin:LOD	3782698	ini	read	1.5	BC2040,BC3910	
+fLightLODFadeMax:LOD	3782710	ini	none	3000.0		
+fLightLODFadeMin:LOD	37826F8	ini	none	0.0		
+fLODBoundRadiusMult:LOD	36D4060	ini	read	10.0	1CFAC0	
+fLODFadeOutActorMultCity:LOD	378ECD0	ini	read	1.0	D39B30	
+fLODFadeOutActorMultComplex:LOD	378EC88	ini	read	1.0	D39B30	
+fLODFadeOutActorMultInterior:LOD	378ED18	ini	read	1.0	D39B30	
+fLODFadeOutItemMultCity:LOD	378ECB8	ini	read	1.0	D39B30	
+fLODFadeOutItemMultComplex:LOD	378EC70	ini	read	1.0	D39B30	
+fLODFadeOutItemMultInterior:LOD	378ED00	ini	read	1.0	D39B30	
+fLODFadeOutMultActors:LOD	36D4D48	prefs	read	6.0	FECC0,BC2040,BC3910	
+fLODFadeOutMultItems:LOD	36D4D60	prefs	read	2.5	FECC0,BC2040,BC3910	
+fLODFadeOutMultObjects:LOD	36D4D78	prefs	read	4.5	FECC0,BC2040,BC3910	
+fLODFadeOutMultSkyCell:LOD	36D4D90	prefs	read	1.0	FECC0	
+fLODFadeOutObjectMultCity:LOD	378ECA0	ini	read	1.0	D39B30	
+fLODFadeOutObjectMultComplex:LOD	378EC58	ini	read	1.0	D39B30	
+fLODFadeOutObjectMultInterior:LOD	378ECE8	ini	read	1.0	D39B30	
+fLODFadeOutPercent:LOD	36D4078	ini	read	0.6	1CFAC0	
+fLODLandDropAmount:LOD	378EC40	ini	read	230.0	D37DB0	
+fLODLandVerticalBias:LOD	378EBE0	ini	none	0.0		
+fMeshLODFadeScalarMax:LOD	3782680	ini	read	3.0	BC3910	
+fMeshLODFadeScalarMin:LOD	3782668	ini	read	1.0	BC3910	
+fObjectLODMax:LOD	3782650	ini	read	30.0	BC2040,BC3910	
+fObjectLODMin:LOD	3782638	ini	read	5.0	BC2040,BC3910	
+fSpecularLODFadeMax:LOD	3782740	ini	none	0.2		
+fSpecularLODFadeMin:LOD	3782728	ini	none	0.0		
+iFadeNodeMinNearDistance:LOD	38C4E98	ini	read		27D1CF0,27D3310	
+uDistantObjectExtraHideDelayMS:LOD	36E9CA0	ini	read	0	3B1AF0	
+fQuestScriptDelayTime:MAIN	36F0C28	ini	read	5.0	4E25E0,4E3330	
+bCullLocalMap:MapMenu	36DA5D8	ini	read	true	1DD040	
+fLocalCompanionMapLoadedAreaRadius:MapMenu	37813B8	ini	read	4096.0	B88AA0	
+fLocalCompanionMapLoadedAreaRadius_Interior:MapMenu	37813D0	ini	read	4096.0	B88AA0	
+fLocalCompanionMapMinFrustumWidth:MapMenu	37813E8	ini	read	4096.0	B88C00	
+fLocalCompanionMapMinFrustumWidth_Interior:MapMenu	3781400	ini	read	4096.0	B88C00	
+fLocalCompanionMapRatio:MapMenu	37813A0	ini	read	0.63	B88AA0,B88C00	
+fLocalMapLoadedAreaRadius:MapMenu	3781340	ini	read	4096.0	B88AA0	
+fLocalMapLoadedAreaRadius_Interior:MapMenu	3781358	ini	read	4096.0	B88AA0	
+fLocalMapMinFrustumWidth:MapMenu	3781370	ini	read	4096.0	51B7B0,B88C00	
+fLocalMapMinFrustumWidth_Interior:MapMenu	3781388	ini	read	4096.0	B88C00	
+fMapLocalHeight:MapMenu	36DA5C0	ini	read	15000.0	1DCB30,1DCD60	
+fMapMoveSpeedMult_G:MapMenu	3781418	ini	read	65.0	B88260	
+uiCompanionLocalMapMaxCells:MapMenu	36DA5F0	ini	read	5	1DD040	
+uiLocalMapRenderDelay:MapMenu	3781430	ini	read	4	B878F0	
+uLockedObjectMapLOD:MapMenu	3749988	ini	read	16	7C7070	
+uLockedTerrainLOD:MapMenu	3749970	ini	read	32	7C7070	
+bUseConsoleHotkeys:Menu	38058D8	ini	read		125DBA0,125E010,1262770	
+iConsoleHistoryCharBufferSize:Menu	3805860	ini	read		125A810	
+iConsoleSelectedRefColor:Menu	3805878	ini	read		125D2B0	
+iConsoleTextSize:Menu	3805830	ini	read		125A810	
+rConsoleHistoryTextColor:Menu	3805848	ini	read		125A810	
+rConsoleTextColor:Menu	3805818	ini	read		125A810	
+rDebugTextColor:Menu	3867C38	ini	read	4294699519	211BB10	
+sConsoleINI:Menu	3805890	ini	read		125E120,125EB80	
+sConsoleNetworkPath:Menu	38058C0	ini	read		125E010	
+uUISaveBatchLoadInterval:Menu	380AB80	ini	read	125	12BC4D0	
+bAllowYesToAll:MESSAGES	378F288	ini	none	true		
+bBlockMessageBoxes:MESSAGES	378F240	ini	read	true	CAAE00,D40A40	
+bDisableAssertQueuing:MESSAGES	378F270	ini	none	true		
+bFaceGenWarnings:MESSAGES	3733E48	ini	none	false		
+bShowMissingAudioWarnings:MESSAGES	3842EC0	ini	none			
+bShowMissingLipWarnings:MESSAGES	3792740	ini	none	true		
+bUseWindowsMessageBox:MESSAGES	378F258	ini	none	false		
+iFileLogging:MESSAGES	378EE68	ini	read		D360A0	
+bFixPortalEdgeindices:NavMeshGeneration	3743EC0	ini	read	false	73F830	
+bGlobalNavMeshCheck:NavMeshGeneration	3743FB0	ini	read	false	749F80,74E090	
+bGlobalNavMeshCheckDeleteWarningTriangles:NavMeshGeneration	3743FC8	ini	read	false	749F80	
+uNavmeshTriangleCountInteriorWarnThreshold:NavMeshGeneration	3743F00	ini	none			
+uNavmeshTriangleCountWarnThreshold:NavMeshGeneration	3743EE8	ini	none			
+bNVFlexDrawDebris:NVFlex	36DE288	prefs	read	true	266340	
+bNVFlexEnable:NVFlex	36DE360	prefs	read	false	267D70,267F30,2680A0,2680C0,2681B0,268280,268430,268680,268950	
+bNVFlexInstanceDebris:NVFlex	36DE2A0	prefs	read	true	263D10,264050,266210,266340	
+fKillRadius0:NVFlex	36DE3F8	prefs	read		26B220,530B70	
+fKillRadius1:NVFlex	36DE410	prefs	read		26B220,530B70	
+fKillRadius2:NVFlex	36DE428	prefs	read		26B220,530B70	
+iMaxNeighbors0:NVFlex	36DE488	prefs	read		26B220,530B70	
+iMaxNeighbors1:NVFlex	36DE4A0	prefs	read		26B220,530B70	
+iMaxNeighbors2:NVFlex	36DE4B8	prefs	read		26B220,530B70	
+iMaxParticles0:NVFlex	36DE440	prefs	read		26B220,530B70	
+iMaxParticles1:NVFlex	36DE458	prefs	read		26B220,530B70	
+iMaxParticles2:NVFlex	36DE470	prefs	read		26B220,530B70	
+iQuality:NVFlex	36DE3E0	prefs	read		26B220,530B70	
+bAssertOnOverflow:Papyrus	3815120	ini	none	false		
+bEnableLogging:Papyrus	380E138	ini	read	false	131BC40	
+bEnableProfiling:Papyrus	3815108	ini	read	false	1370D60,1373610,1374820	
+bEnableTrace:Papyrus	3818DB8	ini	read	false	13BA130,13BA220,13BA320,13BA460	
+bLoadDebugInformation:Papyrus	38150F0	ini	read	false	1370D60	
+fExtraTaskletBudgetMS:Papyrus	3815060	ini	read	1.2	1370D60,13723B0	
+fPostLoadUpdateTimeMS:Papyrus	3815078	ini	read	500.0	1370D60,1373610	
+fUpdateBudgetMS:Papyrus	3815048	ini	read	1.2	1370D60,1371C50,1372150,13723E0,13724F0	
+iMaxAllocatedMemoryBytes:Papyrus	38150C0	ini	read	153600	1370D60	
+iMaxMemoryPageSize:Papyrus	38150A8	ini	read	512	1370D60	
+iMaxStackDepth:Papyrus	38150D8	ini	read	100	1370D60	
+iMinMemoryPageSize:Papyrus	3815090	ini	read	128	1370D60	
+sTraceStatusOfQuest:Papyrus	3811140	ini	read		135BD00	
+iMaxDesired:Particles	378EDA8	prefs	read	750	3AC3C0	
+bAttemptTurnToRunAnimations:Pathfinding	38AC640	ini	read		2551650	
+bAvoidBoxTriggersFailure:Pathfinding	38AB700	ini	read	false	254B9A0	
+bBackgroundNavmeshUpdate:Pathfinding	3744290	ini	read	true	759C60	
+bBackgroundPathing:Pathfinding	38A3930	ini	read	true	24A4AB0	
+bContinueTweeingAfterTweenerEnd:Pathfinding	38AC070	ini	read		254F960	
+bCreateDebugInfo:Pathfinding	38A6C30	ini	read		2522140	
+bCutDoors:Pathfinding	37442D8	ini	read	true	143C30,D51730	
+bDisableUnloadedPaths:Pathfinding	38A3948	ini	read	false	24A4AB0	
+bFacePathVector:Pathfinding	38A9360	ini	none	true		
+bFixNavmeshInfosOnLoad:Pathfinding	3744030	ini	read		74E090	
+bFlightFavorXYCorrectionOnPathFailure:Pathfinding	3748470	ini	read		7A0160	
+bPathFollowerTweenBackToPathCenter:Pathfinding	38AD678	ini	read		25682E0	
+bRangingDebugDraw:Pathfinding	36CC2E0	ini	none			
+bShouldTryPathEndIdles:Pathfinding	38A6118	ini	read		2508BC0	
+bShouldTurnBackToPathDuringFollow:Pathfinding	38A6100	ini	read		2504A60	
+bStaticAvoidanceTriggerMovementBlocked:Pathfinding	38A6EA0	ini	read		252E6E0	
+bTweenToFullRotationSpeed:Pathfinding	38AC628	ini	none			
+bUseActorAvoidBox:Pathfinding	38AB6D0	ini	read	true	254B540,254B630,254B6D0	
+bUseCompanionWarping:Pathfinding	374D0A0	ini	read	true	8375B0,837680	
+bUseNavmeshRaycastRange:Pathfinding	36CC4A8	ini	read	true	15830	
+bUsePathDerivedCompanionWarping:Pathfinding	374D0B8	ini	read	true	837680	
+bUseRayCasts:Pathfinding	38A6C48	ini	read		2524C70,2524F60	
+bUseStraightLineCheckFirst:Pathfinding	38A6C18	ini	read		2523780	
+bUseTangentSmoothing:Pathfinding	38A6C60	ini	read		2522500	
+bUseTaskletsToRecomputeBounds:Pathfinding	3744048	ini	none			
+bUseTweenedAnimations:Pathfinding	38A4D88	ini	read		24F6900	
+bUseVelocityObstacles:Pathfinding	3792938	ini	read	true	DC3890	
+bWarnIfHighLevelSearchFails:Pathfinding	38A5718	ini	none	false		
+fAICombatTurnSpeedScale:Pathfinding	3797F38	ini	none	2.5		
+fAITurnSpeedScale:Pathfinding	3797F20	ini	none	1.5		
+fAngleGainRotationSpeedMinScale:Pathfinding	38AA6F8	ini	read	0.5	2547090	
+fAngleGainSpeedMinScale:Pathfinding	38AA6E0	ini	read	0.75	2547090	
+fAvoidNodeCost:Pathfinding	38AA418	ini	read	24.0	11F9070,2544200	
+fAvoidNodeRadiusAdd:Pathfinding	38AA400	ini	read		11F9070,2544200	
+fAvoidPreferredTriangleCrossingMultiplier:Pathfinding	38A6A68	ini	read	10.0	2519DD0	
+fAvoidPreferredTriangleMultiplier:Pathfinding	38A6A50	ini	read	3.0	F219A0,2519DD0	
+fBackPedalAngle:Pathfinding	38A5DA8	ini	read	160.0	F3C3A0,10B9320,2502CA0	
+fBadTriangleMultiplier:Pathfinding	38A6A80	ini	read	100.0	2519DD0	
+fCriticalPathDistanceForCompanionWarping:Pathfinding	374D100	ini	read	6000.0	837680	
+fDefaultAvoidBoxAvoidNodeRadius:Pathfinding	38AB6E8	ini	read	32.0	254B630	
+fDefaultTangentSmoothingFactor:Pathfinding	38AD458	ini	read	1.0	2562420	
+fDefaultTimeAheadToCalculateGoal:Pathfinding	373DCD0	ini	read	2.0	6DBFD0	
+fDistanceModForInteriorCompanionWarping:Pathfinding	374D118	ini	read	0.7	8375B0,837680,838330	
+fDistanceToCheck:Pathfinding	373DCA0	ini	read	100.0	6DBFD0	
+fDistanceToStopMultiplierToBuildNewPath:Pathfinding	373DCB8	ini	read	1.2	6DBFD0	
+fFindMaxSpeedMinParamIncrementPercent:Pathfinding	38A3698	ini	read	0.1	24A2490	
+fFlightBankScale:Pathfinding	38A9DC0	ini	read	1.0	2541490	
+fFlightDistToStopGoalForEaseIn:Pathfinding	38A9D78	ini	read	400.0	2540550	
+fFlightLandingSearchRadiusBaseDefault:Pathfinding	3748458	ini	read	550.0	795290,E55020,11DCDF0,14075F0	
+fFlightPathFaceTargetDistScale:Pathfinding	38A9D30	ini	read	1.5	2541070	
+fFlightSpeedGain:Pathfinding	38A9D48	ini	read	0.03	2540550	
+fFlightStopGoalEaseInGain:Pathfinding	38A9DA8	ini	read	0.1	2540550	
+fFlightStopGoalEaseInScale:Pathfinding	38A9D90	ini	read	0.1	2540550	
+fFlightTweenGain:Pathfinding	38A9D60	ini	read	0.1	2540550	
+fLookAtPointZOffset:Pathfinding	3792698	ini	read	30.0	DB05A0	
+fMaxAcceptablePercentDesiredSpeed:Pathfinding	38A4940	ini	read		24F47C0	
+fMaxAngleDeltaToTurnInPlace:Pathfinding	38AC5E0	ini	none			
+fMaxCollisionTime:Pathfinding	38A9348	ini	read	1.0	2509C80,253C3A0	
+fMaxDistanceToOpenDoor:Pathfinding	38AB718	ini	read	150.0	254B9A0,254C130	
+fMaxDistFromPathRadiusMult:Pathfinding	38A6088	ini	read	5.0	25056D0	
+fMaxEdgeLength:Pathfinding	38A6A98	ini	read	512.0	2519DD0	
+fMaxFitnessMultiplier:Pathfinding	38A6B20	ini	read	2.0	251A600	
+fMaxHeightFromNavmeshToObstacleBoxBottom:Pathfinding	38AD3C0	ini	none	128.0		
+fMaxHeightFromObstacleBoxToToNavmesh:Pathfinding	38AD3D8	ini	none	16.0		
+fMaxPathDistanceForCompanionWarping:Pathfinding	374D0E8	ini	read	4000.0	837680	
+fMaxSpeedPercentageDifferenceToAttemptFootSync:Pathfinding	37926B0	ini	read	0.05	DC25B0,F28370	
+fMaxSpeedPercentageReachedToMakeNewPath:Pathfinding	373DC88	ini	read	0.1	6DBFD0	
+fMaxTimeBlockedByActors:Pathfinding	38AA3E8	ini	read		2544060	
+fMaxTimeToStartMoving:Pathfinding	373DD00	ini	read	1.0	6DBFD0	
+fMinCollisionTime:Pathfinding	38A9330	ini	read	0.25	253C3A0	
+fMinimalUsePathingCost:Pathfinding	38A5730	ini	read	409600.0	779F40,77CB60,24FBB00	
+fMinPathDistanceForCompanionWarping:Pathfinding	374D0D0	ini	read	2000.0	837680	
+fMinStairSpeed:Pathfinding	37995E0	ini	read	80.0	F3AA40	
+fMinTimeToStartMoving:Pathfinding	373DCE8	ini	read	0.25	6DBFD0	
+fMovementBlockedTimer:Pathfinding	3795108	ini	read	0.02	E817D0	
+fNavmeshBoundsMinTimeOfImpact:Pathfinding	38AB408	ini	read	0.0333	2549480	
+fObstacleUpdateDeltaWhenMoving:Pathfinding	37442A8	ini	read	1.0	759BB0	
+fObstacleUpdateDeltaWhenUnknown:Pathfinding	37442C0	ini	none	5.0		
+fPathingFaceTargetLenToSourcePadScale:Pathfinding	38A7DA0	ini	read	1.25	2534790	
+fPathingLargeActorRadius:Pathfinding	38A6A20	ini	read	80.0	C85DD0,24C2AD0	
+fPathManagerDebugInfoWindow:Pathfinding	38A3978	ini	none	1.0		
+fPercentageOfRadiusToStartPathingIntoRequest:Pathfinding	373DD30	ini	read	0.8	6DBFD0	
+fPercentOfPathToJumpForCompanionWarping:Pathfinding	374D130	ini	read	0.7	838330	
+fPOVSmootherAvoidNodeCost:Pathfinding	38A3E80	ini	none	7.0		
+fPrecentageMinRadiusToGetFollowersTo:Pathfinding	373DD18	ini	read	0.9	6DBFD0	
+fPreferredTriangleMultiplier:Pathfinding	38A6A38	ini	read	0.01	780C10,781020,2519DD0,251A590	
+fRotateTowardsPathThreshold:Pathfinding	38A6070	ini	read	5.0	2508810,2508960	
+fRotSpeedCondScaleMin:Pathfinding	3792AE8	ini	read	0.5	DC3CD0	
+fShortPathRadiusMult:Pathfinding	38A6058	ini	read	2.0	2504A60	
+fSlowDownMultiplier:Pathfinding	38A9378	ini	read	0.5	253C3A0	
+fSprintAccelerationMult:Pathfinding	37992B8	ini	read	10.0	F398F0	
+fSprintAngleToPathThreshold:Pathfinding	37992E8	ini	read	5.0	F398F0	
+fSprintDistToPathThresholdRadiusMult:Pathfinding	37992D0	ini	read	0.5	F398F0	
+fTangentMagnitudeForPathEndpoints:Pathfinding	38A3370	ini	none	1.0		
+fTeleportNodeAngleTolerance:Pathfinding	38A60A0	ini	read	5.0	250AB50	
+fTotalTimePadding:Pathfinding	38A6ED0	ini	read		252EC40	
+fTotalTimeThreshold:Pathfinding	38A6EB8	ini	read		252E520	
+fTweenerAnimDurationOffset:Pathfinding	38A52F0	ini	read	0.1	285AF0,286020	
+fTweeningMaxPercentSpeedDelta:Pathfinding	38A8860	ini	read	0.2	24F3D30,24F5380,2537360	
+fWaterTriangleCostMultiplier:Pathfinding	38A6AB0	ini	read	4.0	782FB0,2519DD0	
+fWaterTriangleCrossingCostMultiplier:Pathfinding	38A6AC8	ini	read	5.0	782FB0,2519DD0	
+iDefaultRetryCount:Pathfinding	38AD428	ini	read		2562420	
+iFindMaxSpeedMinIterationCount:Pathfinding	38A3680	ini	read	10	24A2490	
+iFlightLandingSearchMaxAttempts:Pathfinding	3794DC0	ini	read	5	E55020	
+iMaxActorsToAvoid:Pathfinding	38AA3D0	ini	read		2544CD0	
+iMaxAvoidBoxCheckPerFrame:Pathfinding	38A7B08	ini	read		2530D80	
+iMaxObstacleBuildPerFrame:Pathfinding	38A7B20	ini	read		2531FC0	
+iMaxPathRequestsPerFrameTracked:Pathfinding	3734D48	ini	none	32		
+iMaxQueuedPathingRequests:Pathfinding	38A3960	ini	read	50	24A6EF0	
+iPathRequestsAllowedPerFrame:Pathfinding	3734D30	ini	read	2	6A2D10,6A2D60	
+iWarpMaxPathFailureCount:Pathfinding	3799EB0	ini	read		F3D7E0	
+uiMaxFailedUpdatesWaitingForPath:Pathfinding	38A60B8	ini	read	60	2504A60	
+uiSmallNavmeshInfoPathSC:Pathfinding	38A6C78	ini	read		2523780,2527DB0	
+bValidateTravelCommand:Pathing	37961C0	ini	read	true	EB6810	
+fActivateDoorFailedTimer:Pathing	3794D90	ini	read	5.0	E3CCC0,E424B0	
+fActorAvoidanceDialogRadiusMult:Pathing	3798730	ini	read	2.0	F26960	
+fINIDetectDoorsForPathingTime:Pathing	3794D60	ini	none	0.5		
+fMinDistToJog:Pathing	36CC478	ini	read		1B790	
+fMinDistToRun:Pathing	36CC460	ini	read		1B790	
+fMinDistToWalkFast:Pathing	36CC490	ini	read		1B790	
+bPipboyDisableFX:Pipboy	3784878	ini	read	false	5186B0,AE8C10	
+bPipboyEffectColorOnLight:Pipboy	3796208	ini	read	true	EB9410,EC72E0,ECEFB0	
+bTEMPGridRowsByLevel:Pipboy	377E050	ini	read	false	B39C00	
+fGamepadCursorSpeed:Pipboy	3781578	ini	read	500.0	B93020	
+fPAEffectColorB:Pipboy	38CA4B0	ini	read	0.41	1278520,12785B0,1278820,2896320	
+fPAEffectColorG:Pipboy	38CA498	ini	read	0.82	1278520,12785B0,1278820,2896320	
+fPAEffectColorR:Pipboy	38CA480	ini	read		1278520,12785B0,1278820,2896320	
+fPipboyEffectColorB:Pipboy	38CA468	prefs	read	0.09	BBC5D0,BC2040,BC3910,C44370,C452B0,EB9410,EC72E0,ECEFB0,2896320	
+fPipboyEffectColorG:Pipboy	38CA450	prefs	read	1.0	BBC5D0,BC2040,BC3910,C44370,C452B0,EB9410,EC72E0,ECEFB0,2896320	
+fPipboyEffectColorR:Pipboy	38CA438	prefs	read	0.08	BBC5D0,BC2040,BC3910,C44370,C452B0,EB9410,EC72E0,ECEFB0,2896320	
+fPipboyEffectColorSaturationMesh:Pipboy	3796238	ini	read	0.65	EC72E0,ECEFB0	
+fPipboyEffectColorSaturationOnLight:Pipboy	3796220	ini	read	0.39	EB9410	
+fPipboyFlickerBrightness:Pipboy	3784998	ini	read	-0.1	AE8C10	
+fPipboyFlickerDelayMax:Pipboy	37849C8	ini	read	25.0	AE8C10	
+fPipboyFlickerDelayMin:Pipboy	37849B0	ini	read	15.0	AE8C10	
+fPipboyFlickerDurationMax:Pipboy	37849F8	ini	read	0.6	AE8C10	
+fPipboyFlickerDurationMin:Pipboy	37849E0	ini	read	0.1	AE8C10	
+fPipboyFlickerFrequency:Pipboy	3784980	ini	read	22.0	AE8C10	
+fPipboyGridMoveSpeed:Pipboy	377E008	ini	none	600.0		
+fPipboyGridZoomSpeed:Pipboy	377E020	ini	read	2.0	B397A0	
+fPipboyGridZoomWheelSpeed:Pipboy	377E038	ini	read	2.0	B397A0	
+fPipboyLargeBurstFadeRate:Pipboy	3784908	ini	read	4.0	C20840	
+fPipboyLargeBurstIntensity:Pipboy	37848F0	ini	read	1.0	C20840	
+fPipboyLoopFadeTimeSeconds:Pipboy	3784818	ini	read	0.5	C20B00,C20E80	
+fPipboyMouseAdjust:Pipboy	3784C20	ini	read	0.1	C20210	
+fPipboyMouseRotateSpeed:Pipboy	3784C08	ini	read	0.000125	C20210	
+fPipboyPulseIntensity:Pipboy	3784950	ini	read	0.5	AE8C10	
+fPipboyPulseRate:Pipboy	3784968	ini	read	0.5	AE8C10	
+fPipboyRotateFollowSpeed:Pipboy	3784848	ini	read	1.1	C21580	
+fPipboyRotateSpeed:Pipboy	3784860	ini	read	0.5	C21580	
+fPipboyShudderDuration:Pipboy	3784A70	ini	read	16.0	C20900	
+fPipboyShudderIntensity:Pipboy	3784A58	ini	read	0.2	C20900	
+fPipboySmallBurstFadeRate:Pipboy	3784938	ini	read	2.0	C208A0	
+fPipboySmallBurstIntensity:Pipboy	3784920	ini	read	0.25	C208A0	
+fPipboyVerticalHoldCount:Pipboy	3784AA0	ini	read	3.0	C20960	
+fPipboyVerticalHoldRate:Pipboy	3784A88	ini	read	8.0	C20960	
+fPipboyVerticalScanDelayMax:Pipboy	3784A40	ini	read	10.0	AE8C10	
+fPipboyVerticalScanDelayMin:Pipboy	3784A28	ini	read	3.0	AE8C10	
+fPipboyVerticalScanRate:Pipboy	3784A10	ini	read	0.5	AE8C10	
+fRadioStaticBurstFreq:Pipboy	3785F88	ini	read	0.05	C3F2C0	
+fRadioStationChaseSpeed:Pipboy	3785FA0	ini	read	1.0	C3F4B0	
+fScanlineFrequency:Pipboy	3784830	ini	read	200.0	AE8C10	
+uPipboyConstraintHeight:Pipboy	3784B90	ini	read	510	C1F950,C20B00,C21630	
+uPipboyConstraintHeight_PowerArmor:Pipboy	3784BF0	ini	read	380	C1F950,C20B00,C21630	
+uPipboyConstraintTLX:Pipboy	3784B48	ini	read	75	C1F950,C20B00,C21630	
+uPipboyConstraintTLX_PowerArmor:Pipboy	3784BA8	ini	read	160	C1F950,C20B00,C21630	
+uPipboyConstraintTLY:Pipboy	3784B60	ini	read	95	C1F950,C20B00,C21630	
+uPipboyConstraintTLY_PowerArmor:Pipboy	3784BC0	ini	read	160	C1F950,C20B00,C21630	
+uPipboyConstraintWidth:Pipboy	3784B78	ini	read	725	C1F950,C20B00,C21630	
+uPipboyConstraintWidth_PowerArmor:Pipboy	3784BD8	ini	read	555	C1F950,C20B00,C21630	
+bAllowProfileTransfer:SaveGame	3789BE0	ini	none	false		
+bAllowScriptedAutosave:SaveGame	3789B80	ini	read	true	4F7430	
+bAllowScriptedForceSave:SaveGame	3789B98	ini	read	true	4F7460	
+bConvertNonUtilitySaves:SaveGame	3789C40	ini	none	false		
+bCopyLoadGameToHostOrMemStick:SaveGame	3789C28	ini	none	false		
+bCopySaveGameToHostOrMemStick:SaveGame	3789C10	ini	read	false	CF0BA0	
+bDisableAutoSave:SaveGame	3789C70	ini	read	false	CEE250	
+bDisplayMissingContentDialogue:SaveGame	3789C58	ini	read	true	CED6F0	
+bDownloadOldSaves:SaveGame	3789CB8	ini	none	true		
+bOutputSaveGameScreenshot:SaveGame	3789BF8	ini	none			
+bUseAsyncDownload:SaveGame	3789CD0	ini	none	false		
+bUseSaveGameHistory:SaveGame	3789AA8	ini	read	false	CE9B70,CE9C70	
+fAutosaveEveryXMins:SaveGame	3789D00	prefs	read	10.0	BC1170,BC3910,C1FB30,CEE610	
+fSaveGameFadeInDuration:SaveGame	3789CE8	ini	read	-1.0	CF2330	
+iAutoSaveCount:SaveGame	3789C88	ini	read	3	CEE250,CEEB90	
+iSaveGameBackupCount:SaveGame	3789BC8	ini	read	1	CECD40	
+iWarningMinimumDiskSpaceSize:SaveGame	38CBF90	ini	none	26214400		
+sSaveGameGameVersionOutdated:SaveGame	3789CA0	ini	read	This save game was created on a later version of Fallout 4. Please download any updates.	CF2C00	
+sSaveGameSafeMarkerID:SaveGame	3789BB0	ini	read	A3701	CE5EE0	
+bBloodSplatterEnabled:ScreenSplatter	36DA748	ini	read	true	1E4F10	
+fLocalTreeMipMapLODBias:SpeedTree	378EC10	ini	none	-0.25		
+fLODTreeMipMapLODBias:SpeedTree	378EC28	ini	none	-0.75		
+bSSLRMipmapGeneration:SSLR	38C9E40	ini	none	true		
+fSSLRAngleThreshold:SSLR	38C9DB0	ini	read	0.2	51B2D0,2808840,2808CD0,28766F0,288C020	
+fSSLRBlendingPower:SSLR	38C9D98	ini	read	1.0	51B230,2808840,2808CD0,28766F0	
+fSSLREdgeFadeFactor:SSLR	38C9DC8	ini	read	0.2	51B370,2808840,2808CD0,28766F0	
+fSSLRIntensity:SSLR	38C9D80	ini	read	1.0	51B190,2808840,2808CD0,28766F0	
+fSSLRRayStepScale:SSLR	38C9E28	ini	read	5.0	51B5F0,2808840,2808CD0,28766F0	
+fSSLRVerticalAlignmentPower:SSLR	38C9DF8	ini	read	2.0	51B4B0,2808840,2808CD0,28766F0	
+fSSLRVerticalBlurPower:SSLR	38C9DE0	ini	read	10.0	51B410,2808840,2808CD0,28766F0	
+fSSLRVerticalStretchingPower:SSLR	38C9E10	ini	read	1.0	51B550,2808840,2808CD0,28766F0	
+fWaterBlurRatio:Sslr	38CA228	ini	read	0.9	288C020	
+fSSSSS1stPersonDepthMultiplier:SSSSS	38C9E88	ini	read	9.0	28766F0	
+fSSSSSDepthCorrection:SSSSS	38C9E70	ini	read	2.5	28766F0	
+fSSSSSPower:SSSSS	38C9E58	ini	read	4.0	28766F0	
+bSkipStreamInstall:StreamInstall	378E4C0	ini	read	true	D360A0,D3D4F0	
+bDisplayCloudLOD:TerrainManager	3749868	ini	none			
+bEnableCrossfading:TerrainManager	3749940	ini	read	true	7C5AD0	
+bKeepLowDetailTerrain:TerrainManager	3749928	ini	none	true		
+bShowLODInEditor:TerrainManager	3749850	prefs	none	false		
+bUseNewTerrainSystem:TerrainManager	3749838	ini	read	true	7C1800	
+fBlockLevel0Distance:TerrainManager	37498B0	prefs	read	14336.0	51B9C0,7C7070	
+fBlockLevel1Distance:TerrainManager	37498C8	prefs	read	27876.0	51B9C0,7C7070	
+fBlockLevel2Distance:TerrainManager	37498E0	prefs	read	83232.0	7C7070	
+fBlockMaximumDistance:TerrainManager	37498F8	prefs	read	161232.0	51B9C0,7C7070	
+fCameraAboveMaxHeightThreshold:TerrainManager	3749880	ini	read	2048.0	7C1800	
+fLODLandSpecPower:TerrainManager	38C9598	ini	read	0.22	2862000,2863C20,28665F0	
+fLODLandSpecScale:TerrainManager	38C95B0	ini	read	0.06	2862000,2863C20,28665F0	
+fSplitDistanceMult:TerrainManager	3749898	prefs	read	0.75	7C7070	
+uDistantTreeBlockCacheSizePerCell:TerrainManager	37490F8	ini	none	1		
+bFileCheckModelCollision:TestAllCells	36D5260	ini	none	false		
+bFileControllerOnRoot:TestAllCells	36EABE8	ini	none	true		
+bFileGoneMessage:TestAllCells	36D5278	ini	none	true		
+bFileNeededMessage:TestAllCells	36D5290	ini	none	true		
+bFileShowIcons:TestAllCells	36D52F0	ini	none	true		
+bFileShowTextures:TestAllCells	36D5308	ini	none	true		
+bFileSkipIconChecks:TestAllCells	36D52D8	ini	none	false		
+bFileSkipModelChecks:TestAllCells	36D5248	ini	none	false		
+bFileTestLoad:TestAllCells	36D52A8	ini	none	false		
+bFileUnusedObject:TestAllCells	36D52C0	ini	none	false		
+bEnableTreeAnimations:Trees	3734330	ini	read		694E90	
+bEnableTrees:Trees	3734318	ini	read		694E90	
+bForceFullDetail:Trees	3734348	ini	read		694E90	
+bPickSkinnedTrees:Trees	3734360	ini	none			
+fFlutterTurbulentC0:Trees	3734390	ini	read	1.0	6962F0	
+fFlutterTurbulentC1:Trees	37343A8	ini	read	3.0	6962F0	
+fFlutterTurbulentC2:Trees	37343C0	ini	read	5.0	6962F0	
+fFlutterTurbulentC3:Trees	37343D8	ini	read	7.0	6962F0	
+fFlutterTurbulentSinC0:Trees	37343F0	ini	read	25.0	6962F0	
+fFlutterTurbulentSinC1:Trees	3734408	ini	read	-0.1	6962F0	
+fFlutterTurbulentSinC2:Trees	3734420	ini	read	0.0	6962F0	
+fFlutterTurbulentSinC3:Trees	3734438	ini	read	0.25	6962F0	
+fUpdateBudget:Trees	3734378	ini	read	1.5	695B50	
+bVATSAllowNoKill:VATS	37B3100	ini	read	false	FE10D0,FE15B0	
+bVATSCriticalDeathPlayback:VATS	37B3160	ini	read	false	FDFB40,FDFD00,FE0780,FE55D0,FE8680,FEE850	
+bVatsDebug:VATS	37B3268	ini	none	false		
+bVATSDisable:VATS	37B30B8	ini	read	true	FE10D0,FE15B0,FE64A0	
+bVATSForceRanged:VATS	37B30D0	ini	none	false		
+bVATSIgnoreProjectileTest:VATS	37B3118	ini	read	false	FE10D0,FE15B0	
+bVATSMovementEvents:VATS	3782DA0	ini	read		BD5F20	
+bVATSMultipleCombatants:VATS	37B30E8	ini	read	false	FE10D0,FE15B0	
+bVATSPlayerDeath:VATS	37B3148	ini	read	true	DB27B0	
+bVATSRangedSelective:VATS	37B3130	ini	read	true	FE10D0,FE15B0	
+bVATSSmartCameraCheckDebug:VATS	3792758	ini	none	false		
+fModMenuEffectColorB:VATS	38CA2F0	prefs	read	0.42	BC3910,28906B0	
+fModMenuEffectColorG:VATS	38CA2D8	prefs	read	0.99	BC3910,28906B0	
+fModMenuEffectColorR:VATS	38CA2C0	prefs	read	0.49	BC3910,28906B0	
+fModMenuEffectHighlightColorB:VATS	38CA338	prefs	read	0.0824	BC3910,28906B0	
+fModMenuEffectHighlightColorG:VATS	38CA320	prefs	read	1.0	BC3910,28906B0	
+fModMenuEffectHighlightColorR:VATS	38CA308	prefs	read	0.0706	BC3910,28906B0	
+fModMenuEffectHighlightPAColorB:VATS	38CA3C8	prefs	read	0.41	28906B0	
+fModMenuEffectHighlightPAColorG:VATS	38CA3B0	prefs	read	0.82	28906B0	
+fModMenuEffectHighlightPAColorR:VATS	38CA398	prefs	read	1.0	28906B0	
+fModMenuEffectPAColorB:VATS	38CA380	prefs	read	0.41	28906B0	
+fModMenuEffectPAColorG:VATS	38CA368	prefs	read	0.82	28906B0	
+fModMenuEffectPAColorR:VATS	38CA350	prefs	read	1.0	28906B0	
+fModMenuEffectScanlineFrequency:VATS	38CA2A8	ini	none	180.0		
+fVATSAttackTimeSecMin:VATS	37B3280	ini	read	0.3	FEBDD0	
+fVATSCastingAfterKillDelay:VATS	37B3250	ini	read	1.2	FE0780	
+fVatsEffectBurstFadeRate:VATS	36DB8E0	ini	read	5.0	1E83E0,BD5DE0,BD6E00,BD96E0,BDBAB0	
+fVatsEffectBurstIntensity:VATS	36DB8C8	ini	read	1.5	1E83E0,BD5DE0,BD6E00,BD96E0,BDBAB0	
+fVatsEffectFlickerBrightness:VATS	36DB940	ini	read	-0.1	1E82E0	
+fVatsEffectFlickerDelayMax:VATS	36DB970	ini	read	15.0	1E82E0	
+fVatsEffectFlickerDelayMin:VATS	36DB958	ini	read	5.0	1E82E0	
+fVatsEffectFlickerDurationMax:VATS	36DB9A0	ini	read	0.6	1E82E0	
+fVatsEffectFlickerDurationMin:VATS	36DB988	ini	read	0.1	1E82E0	
+fVatsEffectFlickerFrequency:VATS	36DB928	ini	read	22.0	1E82E0	
+fVatsEffectPulseIntensity:VATS	36DB8F8	ini	read	0.5	1E82E0	
+fVatsEffectPulseRate:VATS	36DB910	ini	read	0.5	1E82E0	
+fVatsEffectScanlineFrequency:VATS	38C8348	ini	read	180.0	2833F00	
+fVatsEffectVerticalScanDelayMax:VATS	36DB9E8	ini	read	5.0	1E82E0	
+fVatsEffectVerticalScanDelayMin:VATS	36DB9D0	ini	read	1.0	1E82E0	
+fVatsEffectVerticalScanRate:VATS	36DB9B8	ini	read	0.5	1E82E0	
+fVATSEnterSec:VATS	3782CC8	ini	none	0.0		
+fVATSExitSec:VATS	3782CE0	ini	none	0.0		
+fVATSFOVSpring:VATS	374D4A0	ini	read	50.0	83F650	
+fVATSFreeLookFOVPercent:VATS	3782DE8	ini	read	0.6	BD78C0	
+fVATSInitialTargetAngleWeight:VATS	3782E60	ini	read	10.0	BDE7B0	
+fVATSInputFreeLookDelay:VATS	3782E00	ini	read	0.5	BD9F90	
+fVATSKillMoveEnd:VATS	37B3238	ini	none	4.0		
+fVATSLightAngle:VATS	37B31A8	ini	read	0.0	FE4ED0	
+fVatsLightColorB:VATS	37B3220	ini	read	0.7	FE4ED0	
+fVatsLightColorG:VATS	37B3208	ini	read	0.7	FE4ED0	
+fVatsLightColorR:VATS	37B31F0	ini	read	0.7	FE4ED0	
+fVATSLightDistance:VATS	37B31C0	ini	read	100.0	FE4ED0	
+fVATSLightElevation:VATS	37B31D8	ini	read	100.0	FE4ED0	
+fVATSLightLevelMax:VATS	37B3190	ini	read	400.0	FE4ED0	
+fVATSLightLevelMin:VATS	37B3178	ini	read	-100.0	FE4ED0	
+fVATSLongBurstFakeShotFreq:VATS	3782D58	ini	read	0.5	BD5BF0,BD78C0	
+fVATSLookAtExtentSpring:VATS	374D4E8	ini	read	10.0	83F650	
+fVATSLookAtPositionSpring:VATS	374D4D0	ini	read	10.0	83F650	
+fVATSOcclusionQueryIssueSec:VATS	3782D88	ini	read	0.5	BD5F20,BDE3C0	
+fVATSOffscreenPartFocusDelay:VATS	3782DB8	ini	read	1.5	BDBE40	
+fVATSPartChanceUpdateSec:VATS	3782D70	ini	read	2.0	BD5F20,BD6ED0,BDA7E0	
+fVATSPartSelectDistanceWeight:VATS	3782E48	ini	read	0.3	BD5F20	
+fVATSPathGenTimeMax:VATS	37B30A0	ini	read	1.0	FE8190	
+fVATSPlayerCachedNavmeshLocationMaxDistance:VATS	3782E78	ini	read	100.0	BD6ED0	
+fVATSPotentialTargetRaycastDist:VATS	3782E90	ini	read	3500.0	BD5330	
+fVATSProjectileHide3DAngleDeg:VATS	37B32B0	ini	read	20.0	FE4140	
+fVATSProjectileMissLimitDeg:VATS	37B3298	ini	read	5.0	FE4140	
+fVATSRangedLongDistance:VATS	37B3370	ini	read	2500.0	FE6840	
+fVATSRangedLowHealthPercent:VATS	37B32F8	ini	read	5.0	FE6840	
+fVATSRangedPercentMin:VATS	37B3358	ini	read	50.0	FE6840	
+fVATSRangedPercentSneakKill:VATS	37B3310	ini	read	20.0	FE6840	
+fVATSRangedPercentTargetNoThreat:VATS	37B3328	ini	read	10.0	FE6840	
+fVATSRangedTargetLowLevelMult:VATS	37B3340	ini	read	0.3	FE6840	
+fVATSReloadMinTimeMult:VATS	37B32E0	ini	read	0.66	FE3AB0	
+fVATSRotationSpring:VATS	374D4B8	ini	read	120.0	83F650	
+fVATSSightedEnterSec:VATS	37B32C8	ini	read	0.5	FE04D0	
+fVATSTargetSelectBorder:VATS	374D470	ini	read	30.0	83FAC0	
+fVATSTargetSelectMinFOVDegrees:VATS	374D488	ini	read	5.0	83E560	
+fVATSTargetSelectSec:VATS	3782CF8	ini	read	0.5	BD78C0,BDACB0,BDBE40	
+fVATSTargetUpdateSec:VATS	3782DD0	ini	read	1.0	BDA210	
+fVATSThumbstickSelectionAngle:VATS	3782E18	ini	read	80.0	BDBE40	
+fVATSThumbstickSelectionAnglePower:VATS	3782E30	ini	read	1.8	BDBE40	
+fVATSWaitIntroDelay:VATS	3782CB0	ini	read	0.1		
+fVATSWaitWeaponSightedRelease:VATS	3782C98	ini	none	0.5		
+uVATSNumAutoMeleeHits:VATS	3782D40	ini	read	7	BD5720	
+uVATSNumAutoShots:VATS	3782D10	ini	read	3	BD5720	
+uVATSNumLongBurstShots:VATS	3782D28	ini	read	10	BD5720,BD5BF0,BD78C0	
+sFileTypeFUZ:Voice	3716218	ini	none			
+sFileTypeGame:Voice	37161B8	ini	read		6135D0,61A310	
+sFileTypeLip:Voice	37161E8	ini	none			
+sFileTypeLTF:Voice	3716200	ini	none			
+sFileTypeSource:Voice	37161D0	ini	none			
+bForceHighDetailReflections:Water	374A6D8	ini	read		7DE5A0	
+bForceLowDetailReflections:Water	374A6F0	ini	none			
+bForceLowDetailWater:Water	38C8278	ini	none			
+bReflectExplosions:Water	374A6A8	ini	read		FB0A60	
+bReflectLODTrees:Water	374A750	ini	read		7DBA50	
+bReflectSky:Water	374A768	ini	read		7DBA50	
+bUseBulletWaterDisplacements:Water	374A888	ini	read		7E0480	
+bUseCubeMapReflections:Water	374A678	ini	read		7B9FB0,7DE5A0	
+bUsePerWorldSpaceWaterNoise:Water	374A630	ini	read		7DC430	
+bUseWater:Water	374A5B8	ini	read		FF750,392FD0,7DE5A0,7DF1D0,7E01E0	
+bUseWaterDepth:Water	374A618	prefs	none			
+bUseWaterDisplacements:Water	374A870	prefs	read		7DE5A0	
+bUseWaterHiRes:Water	374A5E8	ini	none			
+bUseWaterLOD:Water	374A8A0	ini	none			
+bUseWaterReflectionBlur:Water	374A660	ini	none			
+bUseWaterRefractions:Water	374A780	prefs	none			
+bUseWaterShader:Water	374A5D0	ini	none			
+fRefractionWaterPlaneBias:Water	374A928	ini	none	3.0		
+iWaterBlurAmount:Water	374A690	ini	none			
+iWaterNoiseResolution:Water	36EAF70	ini	none			
+sSurfaceTexture:Water	374A910	ini	none	water		
+uMaxExteriorWaterReflections:Water	374A810	ini	read		7DCCA0	
+uMaxInteriorWaterReflections:Water	374A828	ini	read		7DCCA0	
+uSurfaceFPS:Water	374A8B8	ini	none			
+bFogEnabled:Weather	3718EF8	ini	none	true		
+bPrecipitation:Weather	3718EE0	ini	read	true	64D560,654800	
+fAlphaReduce:Weather	36D4928	ini	none			
+fSkyStaticFadeLength:Weather	3718F28	ini	read	1000.0	655F60	
+fSkyStaticFadeStart:Weather	3718F10	ini	read		655F60	
+fSunBaseSize:Weather	3719190	ini	read		659D00	
+fSunGlareSize:Weather	37191A8	ini	read		659D00	
+fWindHighestFrequency:Weather	3718F70	ini	read	4.0	64C9C0,650190	
+fWindInteriorCellSpeed:Weather	3718FB8	ini	read	0.1	64E3E0	
+fWindInteriorCellTurbulence:Weather	3718FD0	ini	read	0.1	64E3E0	
+fWindLowestFrequency:Weather	3718F58	ini	read	0.5	64C9C0,650190	
+fWindSpeedHighestHighMultiplier:Weather	3718F88	ini	read	1.5	64C9C0,64E3E0,650190	
+fWindSpeedLowestLowMultiplier:Weather	3718FA0	ini	read	0.0	64C9C0,64E3E0,650190	
+sBumpFadeColor:Weather	36D4910	ini	none	255,255,255,255		
+sEnvReduceColor:Weather	36D48E0	ini	none	255,255,255,255		
+sLerpCloseColor:Weather	36D48F8	ini	none	255,255,255,255		
+bInfiniteItems:Workshop	36DBF70	ini	read		20CDA0	
+bUseAutoDrop:Workshop	36DBF40	ini	none			
+bUseDropProxy:Workshop	36DBF10	ini	none			
+bWorkshopAutoSaveOnExit:Workshop	37836F8	ini	read	false	BEF1E0	
+bWorkshopEnableGridBasedSnapping:Workshop	36DC318	ini	read	false	1EF4E0	
+bWorkshopForceGreenDefaultShader:Workshop	36DBC88	ini	read		1EF2D0,1FC580,2071B0,209520,20B0A0,20B9E0,217DF0	
+bWorkshopItemCastSphere:Workshop	36DC300	ini	none	false		
+bWorkshopShaderOutlineByDefault:Workshop	36DBCA0	ini	read		1EF2D0,1FC580,2071B0,209520,20B0A0,20B9E0,217DF0	
+bWorkshopShowItemsUsedMessage:Workshop	36DC1E0	ini	read		20CDA0,2138C0,218FD0,23CD40	
+fDropModeCastDist:Workshop	36DBF28	ini	read		1EF4E0,240360	
+fEffectShaderDrawCountPerGeometry:Workshop	36DC138	ini	read		204F70	
+fItemHoldDistantSpeed:Workshop	36DBEB0	ini	read		20B290,20B310,20B370	
+fItemPlacementRadius:Workshop	36DBF58	ini	read		1F47C0	
+fItemRotationSpeed:Workshop	36DBE98	ini	read		218210	
+fMinIntersectToleranceMult:Workshop	36DBE20	ini	read		24B8A0	
+fPointInFrustumRadius:Workshop	36DBE38	ini	read		1EF4E0,20A0A0,2142B0,240360,2519D0	
+fRecalculateResourcesMaxTime:Workshop	36DC150	ini	read		1F45F0,20E320,210240	
+fSnapHorizontalUnits:Workshop	36DBEE0	ini	read		209C20	
+fSnapRotationDegrees:Workshop	36DBEF8	ini	read		209C20	
+fSnapVerticalUnits:Workshop	36DBEC8	ini	read		209C20	
+fWireConnectEffectColorB:Workshop	36DBC70	ini	read		1EF2D0,1FC580,2071B0,209520,20B0A0,20B9E0,217DF0	
+fWireConnectEffectColorG:Workshop	36DBC58	ini	read		1EF2D0,1FC580,2071B0,209520,20B0A0,20B9E0,217DF0	
+fWireConnectEffectColorR:Workshop	36DBC40	ini	read		1EF2D0,1FC580,2071B0,209520,20B0A0,20B9E0,217DF0	
+fWorkshopDropProxyMaxZDelta:Workshop	36DBCE8	ini	read		1FCE50	
+fWorkshopForwardCastMaxXYBound:Workshop	36DC240	ini	read		2152A0	
+fWorkshopItemConnectPointQueryRadius:Workshop	36DBDD8	ini	read		241160,24B8A0	
+fWorkshopItemWouldBeSnappedDistance:Workshop	36DBD00	ini	read		1FF510	
+fWorkshopShaderOutlineBurstAmount:Workshop	36DBCB8	ini	read		1EF2D0,1FC580,2071B0,209520,20B0A0,20B9E0,217DF0	
+fWorkshopShaderSolidBurstAmount:Workshop	36DBCD0	ini	read		1EF2D0,1FC580,2071B0,209520,20B0A0,20B9E0,217DF0	
+fWorkshopShapeCastMinNormal:Workshop	36DC228	ini	read		2519D0	
+fWorkshopShelterCheckHeight:Workshop	36DC168	ini	read		210D50	
+fWorkshopSnapIntersectAdjust:Workshop	36DC330	ini	read	8.0	1EF4E0	
+fWorkshopSnapIntersectOffset:Workshop	36DBE08	ini	none			
+fWorkshopSnapIntersectTolerance:Workshop	36DBDF0	ini	read		24B8A0	
+fWorkshopSplineMaxSlack:Workshop	36DBD48	ini	read	0.15	1FFF50,200B50	
+fWorkshopSplineMinSlack:Workshop	36DBD30	ini	read	0.05	1FFF50,200B50,2071B0	
+fWorkshopSupportedItemBoundsMult:Workshop	36DC288	ini	read		2058D0	
+fWorkshopSupportedItemRayCastLength:Workshop	36DC270	ini	read		2058D0	
+fWorkshopSupportedItemRayCastStart:Workshop	36DC258	ini	read		2058D0	
+fWorkshopThinItemCeilingCheckHeight:Workshop	36DC2A0	ini	read		2058D0	
+iWorkshopMenuBuildRequirementsFormat:Workshop	3783728	ini	none	0		
+uWorkshopBudgetDrawCount:Workshop	36DC120	ini	read		205040	
+uWorkshopBudgetTriangleCount:Workshop	36DC108	ini	read		205040	
+uWorkshopLogicGateLoopFailsafe:Workshop	36DBBB0	ini	read	100	242360	
+uWorkshopSnapTargetOnlyThreshold:Workshop	36DBBC8	ini	read	75	1EF4E0	

@@ -1,0 +1,131 @@
+#include "ini_file.h"
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <unordered_map>
+
+namespace fo4 {
+
+static char LowerChar(char c) { return c >= 'A' && c <= 'Z' ? char(c + 32) : c; }
+
+std::string Lower(std::string_view text)
+{
+    std::string out(text);
+    for (char& c : out)
+        c = LowerChar(c);
+    return out;
+}
+
+std::string_view Trim(std::string_view text)
+{
+    const auto space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+    while (!text.empty() && space(text.front()))
+        text.remove_prefix(1);
+    while (!text.empty() && space(text.back()))
+        text.remove_suffix(1);
+    return text;
+}
+
+bool EqualNoCase(std::string_view a, std::string_view b)
+{
+    if (a.size() != b.size())
+        return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (LowerChar(a[i]) != LowerChar(b[i]))
+            return false;
+    return true;
+}
+
+IniFile ParseIni(std::string name, std::string_view text)
+{
+    IniFile file;
+    file.name = std::move(name);
+    file.readable = true;
+
+    if (text.starts_with("\xEF\xBB\xBF")) {
+        text.remove_prefix(3);
+        if (Trim(text.substr(0, text.find('\n'))).starts_with('['))
+            file.problems.push_back({ 1, "This file is saved as \"UTF-8 with BOM\". Windows can fail to see the first "
+                                         "[section] in such a file. Save it as plain UTF-8 or ANSI, or leave the first "
+                                         "line empty." });
+    } else if (text.starts_with("\xFF\xFE") || text.starts_with("\xFE\xFF")) {
+        file.problems.push_back({ 1, "This file is saved as UTF-16. This tool can't read it; save it as ANSI or UTF-8." });
+        return file;
+    }
+
+    // Windows searches the first [section] with the right name, and there the first line with the right key.
+    std::unordered_map<std::string, int> firstSection;   // section -> number of the block that counts
+    std::unordered_map<std::string, int> firstKey;       // section \n key -> line
+    std::string section;
+    int block = 0, line = 0;
+    bool inSection = false, blockCounts = false;
+
+    while (!text.empty()) {
+        const size_t end = text.find('\n');
+        const std::string_view row = Trim(text.substr(0, end));
+        text.remove_prefix(end == std::string_view::npos ? text.size() : end + 1);
+        ++line;
+        if (row.empty() || row.front() == ';')
+            continue;
+
+        if (row.front() == '[') {
+            const size_t close = row.find(']');
+            if (close == std::string_view::npos)
+                file.problems.push_back({ line, "This [section] line has no closing bracket." });
+            section = std::string(Trim(row.substr(1, close == std::string_view::npos ? close : close - 1)));
+            inSection = true;
+            ++block;
+            blockCounts = firstSection.try_emplace(Lower(section), block).first->second == block;
+            continue;
+        }
+
+        const size_t equals = row.find('=');
+        if (equals == std::string_view::npos) {
+            if (!row.starts_with("//") && !row.starts_with("#"))
+                file.problems.push_back({ line, "This line has no \"=\", so it sets nothing: " + std::string(row.substr(0, 80)) });
+            continue;
+        }
+
+        IniEntry entry;
+        entry.line = line;
+        entry.section = section;
+        entry.key = std::string(Trim(row.substr(0, equals)));
+        std::string_view value = Trim(row.substr(equals + 1));
+        if (value.size() >= 2 && (value.front() == '"' || value.front() == '\'') && value.front() == value.back())
+            value = value.substr(1, value.size() - 2);
+        entry.value = std::string(value);
+
+        if (!inSection) {
+            file.problems.push_back({ line, "This line is above the first [section], so the game can't find it: " + entry.key });
+            continue;
+        }
+        const std::string id = Lower(section) + '\n' + Lower(entry.key);
+        const auto found = firstKey.find(id);
+        if (!blockCounts) {
+            entry.shadowed = entry.repeatedSection = true;
+            entry.shadowedBy = found == firstKey.end() ? 0 : found->second;
+        } else if (found != firstKey.end()) {
+            entry.shadowed = true;
+            entry.shadowedBy = found->second;
+        } else {
+            firstKey.emplace(id, line);
+        }
+        file.entries.push_back(std::move(entry));
+    }
+    return file;
+}
+
+IniFile LoadIni(std::string name, const std::string& path)
+{
+    std::ifstream in(std::filesystem::path(path), std::ios::binary);
+    if (!in) {
+        IniFile file;
+        file.name = std::move(name);
+        return file;
+    }
+    const std::string text((std::istreambuf_iterator<char>(in)), {});
+    return ParseIni(std::move(name), text);
+}
+
+}  // namespace fo4

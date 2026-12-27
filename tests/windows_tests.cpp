@@ -13,6 +13,8 @@
 #include <d3d11.h>
 #include <MinHook.h>
 
+#include <imgui.h>
+
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -56,8 +58,9 @@ static void TestAgainstWindows()
 
     // What a "UTF-8 with BOM" file does.
     const std::string bom = (fs::absolute(g_out) / "bom.ini").string();
-    std::ofstream(bom, std::ios::binary) << "\xEF\xBB\xBF[General]\r\niA=1\r\n";
-    std::printf("BOM file: Windows reads iA as %u\n", GetPrivateProfileIntA("General", "iA", 0, bom.c_str()));
+    std::ofstream(bom, std::ios::binary) << "\xEF\xBB\xBF[General]\r\niA=1\r\n[Other]\r\niA=2\r\n[General]\r\niA=3\r\n";
+    CHECK_EQUAL(GetPrivateProfileIntA("General", "iA", 0, bom.c_str()), 3u);
+    CHECK_EQUAL(GetPrivateProfileIntA("Other", "iA", 0, bom.c_str()), 2u);
 }
 
 // ---- The game's memory, faked ---------------------------------------------------------------------------------------
@@ -246,6 +249,34 @@ static void TestPatchScan()
 
 static int g_gameRaw, g_gameChars;
 
+static double PartMatching(const std::vector<uint8_t>& pixels, const std::function<bool(const uint8_t*)>& test)
+{
+    size_t n = 0;
+    for (size_t i = 0; i + 2 < pixels.size(); i += 3)
+        n += test(&pixels[i]);
+    return static_cast<double>(n) * 3 / static_cast<double>(pixels.size());
+}
+static bool Dark(const uint8_t* p) { return p[0] < 45 && p[1] < 50 && p[2] < 55; }
+static bool Bright(const uint8_t* p) { return p[0] > 200 && p[1] > 200 && p[2] > 200; }
+
+static UINT SendMouse(DWORD flags, LONG x, LONG y)
+{
+    INPUT i{};
+    i.type = INPUT_MOUSE;
+    i.mi = { x, y, 0, flags, 0, 0 };
+    return SendInput(1, &i, sizeof i);
+}
+
+static UINT SendKey(WORD key, bool down)
+{
+    INPUT i{};
+    i.type = INPUT_KEYBOARD;
+    i.ki.wVk = key;
+    i.ki.wScan = static_cast<WORD>(MapVirtualKeyA(key, MAPVK_VK_TO_VSC));
+    i.ki.dwFlags = down ? 0 : KEYEVENTF_KEYUP;
+    return SendInput(1, &i, sizeof i);
+}
+
 static LRESULT CALLBACK GameProc(HWND window, UINT message, WPARAM w, LPARAM l)
 {
     g_gameRaw += message == WM_INPUT;
@@ -355,6 +386,14 @@ static void TestOverlay()
 
     s.Frame();
     const auto closed = s.Capture("closed.ppm");
+    CHECK(PartMatching(closed, Dark) == 0);
+    SetForegroundWindow(s.window);
+    SendMouse(MOUSEEVENTF_MOVE, 3, 3);
+    SendKey('G', true), SendKey('G', false);
+    for (int i = 0; i < 10; ++i)
+        s.Frame(), Sleep(5);
+    const bool realInput = g_gameRaw >= 3 && g_gameChars == 1;
+    std::printf("  real mouse and keyboard input available: %s\n", realInput ? "yes" : "no");
     CHECK(inspector == nullptr);
     SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1);
     CHECK(overlay::IsOpen());
@@ -368,30 +407,50 @@ static void TestOverlay()
     inspector->SelectSetting("iPreloadSizeLimit");
     for (int i = 0; i < 5; ++i)
         s.Frame();
-    CHECK(s.Capture("overlay.ppm") != closed);
+    const auto shown = s.Capture("overlay.ppm");
+    std::printf("  window covers %.0f%%, text %.1f%%\n", PartMatching(shown, Dark) * 100, PartMatching(shown, Bright) * 100);
+    CHECK(PartMatching(shown, Dark) > 0.45);
+    CHECK(PartMatching(shown, Bright) > 0.003);
 
     g_gameChars = 0;
     SendMessageA(s.window, WM_CHAR, 'x', 1);
     CHECK_EQUAL(g_gameChars, 0);               // the game must not hear typing while the window is open
 
-    // Real mouse input, where the machine allows it.
-    SetForegroundWindow(s.window);
-    INPUT move{};
-    move.type = INPUT_MOUSE;
-    move.mi.dx = 40;
-    move.mi.dwFlags = MOUSEEVENTF_MOVE;
-    g_gameRaw = 0;
-    std::printf("mouse events sent: %u\n", SendInput(1, &move, sizeof move));
-    for (int i = 0; i < 5; ++i)
-        s.Frame();
-    CHECK_EQUAL(g_gameRaw, 0);
+    if (realInput) {
+        const auto settle = [&s] { for (int i = 0; i < 10; ++i) s.Frame(), Sleep(5); };
+        g_gameRaw = g_gameChars = 0;
+        const ImVec2 before = ImGui::GetIO().MousePos;
+        SendMouse(MOUSEEVENTF_MOVE, 40, 25);
+        settle();
+        const ImVec2 after = ImGui::GetIO().MousePos;
+        std::printf("  pointer moved by %.0f, %.0f\n", after.x - before.x, after.y - before.y);
+        CHECK(after.x > before.x && after.y > before.y);
+        CHECK_EQUAL(g_gameRaw, 0);
+        SendMouse(MOUSEEVENTF_LEFTDOWN, 0, 0);
+        settle();
+        CHECK(ImGui::GetIO().MouseDown[0]);
+        CHECK_EQUAL(g_gameRaw, 0);
+        SendMouse(MOUSEEVENTF_LEFTUP, 0, 0);
+        settle();
+        CHECK(!ImGui::GetIO().MouseDown[0]);
+        CHECK_EQUAL(g_gameRaw, 1);             // the game does hear about releases
+        SendKey('G', true);
+        settle();
+        CHECK_EQUAL(g_gameRaw, 1);
+        SendKey('G', false);
+        settle();
+        CHECK_EQUAL(g_gameRaw, 2);
+        CHECK_EQUAL(g_gameChars, 0);
+    }
 
     CHECK(SUCCEEDED(s.chain->ResizeBuffers(1, 1920, 1080, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH)));   // nothing may hold on to the old picture
-    s.Frame();
-    s.Capture("overlay_1080.ppm");
+    for (int i = 0; i < 3; ++i)
+        s.Frame();
+    CHECK(PartMatching(s.Capture("overlay_1080.ppm"), Dark) > 0.2);
 
     SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1);
     CHECK(!overlay::IsOpen());
+    g_gameChars = 0;
     SendMessageA(s.window, WM_CHAR, 'x', 1);
     CHECK_EQUAL(g_gameChars, 1);
     s.Frame();
@@ -420,7 +479,21 @@ static void TestPluginFile()
     f4se.runtimeVersion = 0x010A3D80;          // 1.10.984
     CHECK(!query(&f4se, &info));
     f4se.runtimeVersion = kRuntime_1_10_163;
-    CHECK(!load(&f4se));                       // this test isn't Fallout 4, and the plugin must notice
+    CHECK(!load(&f4se));                       // no messages from F4SE: nothing to do
+
+    static void (*handler)(F4SEMessage*) = nullptr;
+    static F4SEMessagingInterface messaging{};
+    messaging.RegisterListener = [](uint32_t, const char*, void (*h)(F4SEMessage*)) { handler = h; return true; };
+    f4se.QueryInterface = [](uint32_t id) -> void* { return id == kF4SEMessaging ? &messaging : nullptr; };
+    CHECK(load(&f4se));
+    CHECK(handler != nullptr);
+    F4SEMessage message{ "F4SE", kMessageInputLoaded, 0, nullptr };
+    handler(&message);                         // this test isn't Fallout 4, and the plugin must notice
+    message.type = kMessageGameLoaded;
+    handler(&message);
+    std::ifstream log(fs::absolute(g_plugin).parent_path() / "EngineInspector.log");
+    const std::string text((std::istreambuf_iterator<char>(log)), {});
+    CHECK(text.find("so it stays off") != std::string::npos);
 }
 
 int main(int argc, char** argv)

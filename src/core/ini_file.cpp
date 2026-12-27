@@ -43,12 +43,16 @@ IniFile ParseIni(std::string name, std::string_view text)
     file.name = std::move(name);
     file.readable = true;
 
+    bool firstHidden = false;
     if (text.starts_with("\xEF\xBB\xBF")) {
         text.remove_prefix(3);
-        if (Trim(text.substr(0, text.find('\n'))).starts_with('['))
-            file.problems.push_back({ 1, "This file is saved as \"UTF-8 with BOM\". Windows can fail to see the first "
+        // Windows takes the mark for part of the first line, so a [section] there isn't one.
+        if (Trim(text.substr(0, text.find('\n'))).starts_with('[')) {
+            firstHidden = true;
+            file.problems.push_back({ 1, "This file is saved as \"UTF-8 with BOM\", and Windows can't see the first "
                                          "[section] in such a file. Save it as plain UTF-8 or ANSI, or leave the first "
                                          "line empty." });
+        }
     } else if (text.starts_with("\xFF\xFE") || text.starts_with("\xFE\xFF")) {
         file.problems.push_back({ 1, "This file is saved as UTF-16. This tool can't read it; save it as ANSI or UTF-8." });
         return file;
@@ -76,6 +80,10 @@ IniFile ParseIni(std::string name, std::string_view text)
             section = std::string(Trim(row.substr(1, close == std::string_view::npos ? close : close - 1)));
             inSection = true;
             ++block;
+            if (firstHidden && block == 1) {
+                blockCounts = false;
+                continue;
+            }
             blockCounts = firstSection.try_emplace(Lower(section), block).first->second == block;
             continue;
         }
@@ -102,7 +110,9 @@ IniFile ParseIni(std::string name, std::string_view text)
         }
         const std::string id = Lower(section) + '\n' + Lower(entry.key);
         const auto found = firstKey.find(id);
-        if (!blockCounts) {
+        if (firstHidden && block == 1) {
+            entry.shadowed = entry.hiddenByFormat = true;
+        } else if (!blockCounts) {
             entry.shadowed = entry.repeatedSection = true;
             entry.shadowedBy = found == firstKey.end() ? 0 : found->second;
         } else if (found != firstKey.end()) {

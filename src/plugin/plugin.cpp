@@ -39,9 +39,15 @@ static void OnMessage(F4SEMessage* message)
 {
     if (!message || (message->type != kMessageInputLoaded && message->type != kMessageGameLoaded))
         return;
-    static bool attached = false;
-    if (attached)
+    static bool done = false;
+    if (done)
         return;
+    // Not while loading: depending on F4SE's version, the game may not have created its settings by then.
+    if (!g_game->Recognised()) {
+        Log("This Fallout4.exe isn't the 1.10.163 this plugin knows, so it stays off.");
+        done = true;
+        return;
+    }
     IDXGISwapChain* chain = g_game->SwapChain();
     if (!chain || !g_game->Window())
         return;                    // try again at the next message
@@ -55,8 +61,8 @@ static void OnMessage(F4SEMessage* message)
             g_inspector = new Inspector(*g_game);
         g_inspector->Draw(open, frame, seconds);
     };
-    attached = overlay::Attach(chain, g_game->Window(), std::move(options));
-    Log(attached ? "Ready." : "Could not attach to the game's window.");
+    done = true;
+    Log(overlay::Attach(chain, g_game->Window(), std::move(options)) ? "Ready." : "Could not attach to the game's window.");
 }
 
 extern "C" __declspec(dllexport) bool F4SEPlugin_Query(const F4SEInterface* f4se, PluginInfo* info)
@@ -73,10 +79,6 @@ extern "C" __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface* f4se)
     OpenLog(PluginFolder() + "EngineInspector.log");
     g_handle = f4se->GetPluginHandle();
     g_game = new Fallout4;         // kept until the process ends, like the hooks that use it
-    if (!g_game->Recognised()) {
-        Log("This Fallout4.exe isn't the 1.10.163 this plugin knows, so it stays off.");
-        return false;
-    }
     auto* messaging = static_cast<F4SEMessagingInterface*>(f4se->QueryInterface(kF4SEMessaging));
     if (!messaging || !messaging->RegisterListener(g_handle, "F4SE", &OnMessage)) {
         Log("F4SE's messages aren't available.");

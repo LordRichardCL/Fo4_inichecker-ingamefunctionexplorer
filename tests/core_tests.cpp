@@ -41,6 +41,9 @@ static void TestParser()
     CHECK_EQUAL(f.problems.size(), 2u);
 
     CHECK_EQUAL(ParseIni("b", "\xEF\xBB\xBF[General]\niA=1\n").problems.size(), 1u);
+    const IniFile bom = ParseIni("b", "\xEF\xBB\xBF[General]\niA=1\n[Other]\niA=2\n[General]\niA=3\n");
+    CHECK(bom.entries[0].hiddenByFormat && bom.entries[0].shadowed);
+    CHECK(!bom.entries[1].shadowed && !bom.entries[2].shadowed);
     CHECK_EQUAL(ParseIni("b", "\xEF\xBB\xBF\n[General]\niA=1\n").problems.size(), 0u);
     CHECK(ParseIni("c", "").entries.empty());
     CHECK(ParseIni("c", "[unclosed").entries.empty());

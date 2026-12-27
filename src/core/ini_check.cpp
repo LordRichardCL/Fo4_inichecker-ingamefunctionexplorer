@@ -168,7 +168,9 @@ Report CheckInis(const std::vector<IniSource>& sources, const SettingDatabase& s
                 else
                     say(Verdict::Unknown, "Not in my list", "I can't say whether the game uses this. The in-game checker can, because it asks the game itself.");
             } else if (e.shadowed) {
-                if (e.repeatedSection)
+                if (e.hiddenByFormat)
+                    say(Verdict::NoEffect, "Hidden from Windows", "This file is saved as \"UTF-8 with BOM\", which hides its first section. Save it as plain UTF-8 or ANSI.");
+                else if (e.repeatedSection)
                     say(Verdict::NoEffect, "Repeated section", "[" + e.section + "] appears earlier in this file, and Windows only reads the first one. Move this line up there.");
                 else
                     say(Verdict::NoEffect, "Duplicate line", "Line " + std::to_string(e.shadowedBy) + " already sets this, and only the first one counts.");

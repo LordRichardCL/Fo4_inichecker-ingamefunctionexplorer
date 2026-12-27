@@ -13,6 +13,7 @@ struct IniEntry {
     std::string value;           // trimmed, one pair of quotes removed, as GetPrivateProfileString returns it
     bool shadowed = false;       // Windows never returns this line
     bool repeatedSection = false; // shadowed because its [section] appeared earlier in the file
+    bool hiddenByFormat = false; // shadowed because Windows can't see the section, see ParseIni
     int shadowedBy = 0;          // line that wins instead, 0 if there is none
 };
 

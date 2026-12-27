@@ -1,0 +1,51 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -Wno-dev
+          cmake --build build --config Release --parallel
+      - name: Test
+        run: |
+          build\Release\core_tests.exe data
+          if ($LASTEXITCODE) { exit 1 }
+          build\Release\windows_tests.exe data build\Release\EngineInspector.dll build\shots
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Package
+        run: |
+          $mod = "package\F4SE\Plugins"
+          New-Item -ItemType Directory "$mod\EngineInspector", "tool" | Out-Null
+          Copy-Item build\Release\EngineInspector.dll, data\EngineInspector.ini $mod
+          Copy-Item data\fo4_functions.bin, data\fo4_settings.tsv "$mod\EngineInspector"
+          Copy-Item THIRD_PARTY.md "$mod\EngineInspector\licenses.txt"
+          Copy-Item build\Release\inicheck.exe, data\fo4_settings.tsv tool
+      - uses: actions/upload-artifact@v4
+        with: { name: EngineInspector-mod, path: package }
+      - uses: actions/upload-artifact@v4
+        with: { name: inicheck, path: tool }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-pictures, path: build/shots, if-no-files-found: ignore }
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the parts that don't need Windows
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined" -Wno-dev
+          cmake --build build --parallel
+          build/core_tests data

@@ -1,0 +1,221 @@
+#include "../src/core/code_scan.h"
+#include "../src/core/ini_check.h"
+#include "check.h"
+#include "fake_db.h"
+
+using namespace fo4;
+
+static const char* kSettings =
+    "# comment\n"
+    "bDead:General\t10\tini\tnone\tfalse\t\t\n"
+    "iAlive:General\t28\tini\tread\t5\t100,200\t\n"
+    "iAlive:Other\t40\tini\tread\t\t\t\n"
+    "fRate:General\t58\tini\tread\t1.5\t\t\n"
+    "bFlag:Display\t70\tini\tread\t\t\t\n"
+    "iPref:Display\t88\tprefs\tread\t\t\t\n"
+    "iOdd:General\tA0\tini\tlimited\t4\t100\tOnly for show.\n"
+    "\tB8\tini\tread\t\t\t\n";
+
+static const Finding& At(const Report& r, size_t source, int line)
+{
+    for (const Finding& f : r.findings)
+        if (f.source == source && f.line == line)
+            return f;
+    static const Finding none;
+    CHECK(!"no finding for this line");
+    return none;
+}
+
+static void TestParser()
+{
+    const IniFile f = ParseIni("a.ini",
+        "orphan=1\n[General]\r\n  iA = 1 \r\nIA=2\n;iB=3\nnonsense\n//note\nsC=\"quoted text\"\n[Other]\niA=4\n[general]\niA=5\niNew=6\n");
+    CHECK_EQUAL(f.entries.size(), 6u);
+    CHECK_EQUAL(f.entries[0].value, "1");
+    CHECK(!f.entries[0].shadowed);
+    CHECK(f.entries[1].shadowed && f.entries[1].shadowedBy == 3);
+    CHECK_EQUAL(f.entries[2].value, "quoted text");
+    CHECK(!f.entries[3].shadowed);
+    CHECK(f.entries[4].repeatedSection && f.entries[4].shadowedBy == 3);
+    CHECK(f.entries[5].repeatedSection && f.entries[5].shadowedBy == 0);
+    CHECK_EQUAL(f.problems.size(), 2u);
+
+    CHECK_EQUAL(ParseIni("b", "\xEF\xBB\xBF[General]\niA=1\n").problems.size(), 1u);
+    CHECK_EQUAL(ParseIni("b", "\xEF\xBB\xBF\n[General]\niA=1\n").problems.size(), 0u);
+    CHECK(ParseIni("c", "").entries.empty());
+    CHECK(ParseIni("c", "[unclosed").entries.empty());
+    CHECK_EQUAL(ParseIni("c", "[S]\n=\n==\n").entries.size(), 2u);
+    CHECK(!LoadIni("d", "/no/such/file.ini").readable);
+}
+
+static void TestValues()
+{
+    std::string warning;
+    CHECK_EQUAL(StoredValue("bX", "true", warning), "0");
+    CHECK(!warning.empty());
+    CHECK_EQUAL(StoredValue("bX", "false", warning), "0");
+    CHECK(warning.empty());
+    CHECK_EQUAL(StoredValue("bX", "2", warning), "1");
+    CHECK_EQUAL(StoredValue("bX", "1 ; on", warning), "1");
+    CHECK(warning.empty());
+    CHECK_EQUAL(StoredValue("iX", "-12", warning), "-12");
+    CHECK(warning.empty());
+    CHECK_EQUAL(StoredValue("iX", "1.9", warning), "1");
+    CHECK(!warning.empty());
+    CHECK_EQUAL(StoredValue("uX", "4294967295", warning), "4294967295");
+    CHECK_EQUAL(StoredValue("fX", "0.50", warning), "0.5");
+    CHECK(warning.empty());
+    StoredValue("fX", "1,5", warning);
+    CHECK(!warning.empty());
+    CHECK_EQUAL(StoredValue("fX", "fast", warning), "");
+    CHECK(!warning.empty());
+    CHECK(SameValue("fX", "1.50000", "1.5"));
+    CHECK(!SameValue("fX", "0.1", "0.2"));
+    CHECK(SameValue("bX", "1", "5"));
+    CHECK(!SameValue("sX", "a", "b"));
+}
+
+static void TestVerdicts()
+{
+    SettingDatabase db;
+    CHECK(db.Parse(kSettings));
+    CHECK_EQUAL(db.All().size(), 8u);
+    CHECK_EQUAL(db.ByOffset(0x28)->readers.size(), 2u);
+
+    std::vector<IniSource> files = {
+        { ParseIni("Fallout4.ini", "[General]\nbDead=1\niAlive=7\nfRate=1.5\niOdd=9\niNobody=1\niPref=3\n[Display]\niPref=1\nbFlag=true\n"), IniRole::Main },
+        { ParseIni("Fallout4Custom.ini", "[General]\nIALIVE=8\n[Display]\niPref=0\n"), IniRole::Custom },
+        { ParseIni("Fallout4Prefs.ini", "[Display]\niPref=2\nbFlag=1\n"), IniRole::Prefs },
+        { ParseIni("Mod.ini", "[General]\niAlive=9\n"), IniRole::Plugin },
+    };
+    Report r = CheckInis(files, db);
+    CHECK_EQUAL(At(r, 0, 2).headline, "Never used");
+    CHECK_EQUAL(At(r, 0, 3).headline, "Overridden");
+    CHECK_EQUAL(At(r, 0, 4).headline, "Same as default");
+    CHECK_EQUAL(At(r, 0, 5).headline, "Not what it seems");
+    CHECK(At(r, 0, 6).verdict == Verdict::Unknown);
+    CHECK_EQUAL(At(r, 0, 7).headline, "Wrong section");
+    CHECK_EQUAL(At(r, 0, 9).headline, "Overridden");
+    CHECK_EQUAL(At(r, 0, 10).headline, "Bad value");
+    CHECK_EQUAL(At(r, 1, 2).headline, "A mod changes this");
+    CHECK_EQUAL(At(r, 1, 4).headline, "Wrong file");
+    CHECK_EQUAL(At(r, 2, 2).headline, "Works");
+    CHECK_EQUAL(At(r, 2, 3).headline, "Wrong file");
+    CHECK_EQUAL(At(r, 3, 2).headline, "Works");
+    CHECK(FormatReport(r, files).find("Never used") != std::string::npos);
+
+    // In the running game: real names, and live values.
+    db.Learn(0xB8, "iNobody:General", false);
+    db.Learn(0x500, "iBrandNew:General", true);
+    db.SetComplete();
+    r = CheckInis(files, db, [](const SettingInfo& s) -> std::optional<std::string> {
+        return s.offset == 0x88 ? "4" : s.offset == 0x28 ? "9" : std::optional<std::string>();
+    });
+    CHECK_EQUAL(At(r, 0, 6).headline, "Works");
+    CHECK_EQUAL(At(r, 2, 2).headline, "Changed in game");
+    CHECK_EQUAL(At(r, 3, 2).headline, "Works");
+    CHECK_EQUAL(At(r, 3, 2).live, "9");
+    CHECK(db.Find("ibrandnew", "GENERAL") != nullptr);
+
+    files = { { ParseIni("Fallout4.ini", "[General]\niUnheard=1\n"), IniRole::Main } };
+    r = CheckInis(files, db);
+    CHECK_EQUAL(At(r, 0, 2).headline, "Not a Fallout 4 setting");
+}
+
+static void TestFunctions()
+{
+    FunctionDatabase db;
+    std::string error;
+    CHECK(db.Parse(PackFunctions({ { 0x1000, 0x20, "Actor::Kill(Actor *)", { 1, 2 } }, { 0x1020, 0x10, "", { 2 } }, { 0x1040, 0x30, "ActorKiller::Run()", {} } }), error));
+    CHECK_EQUAL(db.Count(), 3u);
+    CHECK_EQUAL(db.Name(1), "sub_1020");
+    CHECK_EQUAL(db.Find(0x101F), 0u);
+    CHECK_EQUAL(db.Find(0x1035), FunctionDatabase::npos);
+    CHECK_EQUAL(db.Find(0), FunctionDatabase::npos);
+    CHECK_EQUAL(db.UsedBy(2).size(), 2u);
+    CHECK_EQUAL(db.Uses(2).size(), 0u);
+    size_t total = 0;
+    CHECK_EQUAL(db.Search("KILL actor", 10, &total).at(0), 0u);
+    CHECK_EQUAL(total, 2u);
+    CHECK_EQUAL(db.Search("kill", 10).at(0), 0u);
+    CHECK_EQUAL(db.Search("0x140001045", 10).at(0), 2u);
+    CHECK_EQUAL(db.Search("sub_1020", 10).at(0), 1u);
+    CHECK(db.Search("   ", 10).empty());
+    CHECK(db.Search("zebra", 10).empty());
+    CHECK_EQUAL(db.SourceUrl(0), "https://github.com/momusdigital/f4_decomp/blob/abc/src/a.cpp#L7");
+
+    std::vector<char> bad = PackFunctions({ { 0x1000, 0x20, "A", { 0 } } });
+    for (size_t cut = 0; cut < bad.size(); ++cut)
+        CHECK(!FunctionDatabase().Parse(std::vector<char>(bad.begin(), bad.begin() + static_cast<std::ptrdiff_t>(cut)), error));
+}
+
+static void TestPatches()
+{
+    constexpr uint64_t base = 0x140000000, foreign = 0x150000000;
+    std::vector<uint8_t> image(0x3000, 0xCC);
+    const auto put = [&image](uint32_t at, std::initializer_list<int> bytes) {
+        for (const int b : bytes)
+            image[at++] = static_cast<uint8_t>(b);
+    };
+    const auto rel = [&image](uint32_t at, uint8_t opcode, uint64_t target) {
+        const int32_t offset = static_cast<int32_t>(static_cast<int64_t>(target) - static_cast<int64_t>(base + at + 5));
+        image[at] = opcode;
+        std::memcpy(&image[at + 1], &offset, 4);
+    };
+    put(0x1000, { 0x48, 0x83, 0xEC, 0x28 });          // untouched: sub rsp; call inside; add rsp; ret
+    rel(0x1004, 0xE8, base + 0x1100);
+    put(0x1009, { 0x48, 0x83, 0xC4, 0x28, 0xC3 });
+    rel(0x1100, 0xE9, foreign);                        // whole function replaced
+    put(0x1200, { 0x48, 0x83, 0xEC, 0x28 });          // one call replaced
+    rel(0x1204, 0xE8, foreign + 0x40);
+    put(0x1209, { 0x48, 0x83, 0xC4, 0x28, 0xC3 });
+    rel(0x1300, 0xE9, base + 0x1000);                  // the game's own jump
+    put(0x1400, { 0xFF, 0x25, 0, 0, 0, 0 });           // jmp [rip] with the target beside it
+    std::memcpy(&image[0x1406], &foreign, 8);
+    put(0x1500, { 0xFF, 0x25, 0xFA, 0x0A, 0, 0 });     // import thunk: reads 0x2000, far from the code
+    std::memcpy(&image[0x2000], &foreign, 8);
+    rel(0x1600, 0xE8, foreign + 0x900000);             // random data that looks like a call: nobody owns the target
+    FunctionDatabase db;
+    std::string error;
+    CHECK(db.Parse(PackFunctions({ { 0x1000, 14, "a", {} }, { 0x1100, 40, "b", {} }, { 0x1200, 14, "c", {} }, { 0x1300, 5, "d", {} },
+                                   { 0x1400, 20, "e", {} }, { 0x1500, 6, "f", {} }, { 0x1600, 20, "g", {} }, { 0x2FF8, 0x40, "h", {} } }), error));
+    const auto found = FindPatches(image.data(), image.size(), base, db, [&](uint64_t a) {
+        return a >= foreign && a < foreign + 0x1000 ? std::string("mod.dll") : std::string();
+    });
+    CHECK_EQUAL(found.size(), 3u);
+    if (found.size() == 3) {
+        CHECK(found[0].function == 1 && found[0].whole && found[0].owner == "mod.dll");
+        CHECK(found[1].function == 2 && !found[1].whole && found[1].offset == 0x1204);
+        CHECK(found[2].function == 4 && found[2].whole);
+    }
+
+    std::string reason;
+    CHECK(CanDetour(&image[0x1000], 14, reason));
+    CHECK(!CanDetour(&image[0x1000], 4, reason));
+    const uint8_t loop[] = { 0xFF, 0xC1, 0xFF, 0xC9, 0x90, 0x90, 0x75, 0xFA, 0xC3, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC };
+    CHECK(!CanDetour(loop, 9, reason));                // jnz back to offset 2
+}
+
+int main(int argc, char** argv)
+{
+    TestParser();
+    TestValues();
+    TestVerdicts();
+    TestFunctions();
+    TestPatches();
+    if (argc > 1) {                                    // the real data files
+        FunctionDatabase functions;
+        SettingDatabase settings;
+        std::string error;
+        CHECK(functions.Load(std::string(argv[1]) + "/fo4_functions.bin", error));
+        CHECK(settings.Load(std::string(argv[1]) + "/fo4_settings.tsv"));
+        CHECK_EQUAL(functions.Count(), 269826u);
+        CHECK(settings.Find("iNumHWThreads", "General")->use == SettingUse::Limited);
+        CHECK(settings.Find("bUseThreadedParticleSystem", "General")->use == SettingUse::None);
+        for (const SettingInfo& s : settings.All())
+            for (const uint32_t reader : s.readers)
+                CHECK(functions.Find(reader) != FunctionDatabase::npos);
+        CHECK_EQUAL(functions.Name(functions.Search("Main::OnIdle", 5).at(0)), "Main::OnIdle()");
+    }
+    return Finish();
+}

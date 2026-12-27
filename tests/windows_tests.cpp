@@ -1,0 +1,444 @@
+// Runs the parts that need Windows: the INI rules, code hooks, the window on a real Direct3D device, and the plugin
+// file itself. Usage: windows_tests <data folder> <EngineInspector.dll> <output folder>
+#include "../src/plugin/call_counter.h"
+#include "../src/plugin/f4se.h"
+#include "../src/plugin/fallout4.h"
+#include "../src/plugin/memory.h"
+#include "../src/plugin/overlay.h"
+#include "../src/ui/inspector.h"
+#include "check.h"
+#include "fake_db.h"
+#include "preview_link.h"
+
+#include <d3d11.h>
+#include <MinHook.h>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <thread>
+
+namespace fs = std::filesystem;
+using namespace fo4;
+
+static std::string g_data, g_plugin, g_out;
+
+// ---- INI files: our reading must match Windows' own -----------------------------------------------------------------
+
+static void TestAgainstWindows()
+{
+    const char* text =
+        "iOrphan=1\r\n[General]\r\n iA = 1 \r\niA=2\r\nIB=\"quoted\"\r\nsC='single'\r\nsD=\"half\r\nsE=a;b\r\nsF=\r\n;iG=9\r\n"
+        "sH = spaced out \r\n[Other]\r\niA=3\r\n[general]\r\niA=4\r\niNew=5\r\n[ Padded ]\r\niP=6\r\n[Last\r\niL=7\r\n[Z]\r\niZ=0x10\r\niT=true\r\niN=-5\r\niM=12abc\r\n";
+    const std::string path = (fs::absolute(g_out) / "rules.ini").string();
+    std::ofstream(path, std::ios::binary) << text;
+    const IniFile file = LoadIni("rules.ini", path);
+    const auto ours = [&](const char* section, const char* key) -> std::string {
+        for (const IniEntry& e : file.entries)
+            if (!e.shadowed && EqualNoCase(e.section, section) && EqualNoCase(e.key, key))
+                return e.value;
+        return "<none>";
+    };
+    const char* sections[] = { "General", "Other", "Padded", "Last", "Z" };
+    const char* keys[] = { "iOrphan", "iA", "iB", "sC", "sD", "sE", "sF", "iG", "sH", "iNew", "iP", "iL", "iZ", "iT", "iN", "iM" };
+    for (const char* section : sections)
+        for (const char* key : keys) {
+            char windows[256];
+            GetPrivateProfileStringA(section, key, "<none>", windows, sizeof windows, path.c_str());
+            if (ours(section, key) != windows)
+                std::printf("  [%s] %s\n", section, key);
+            CHECK_EQUAL(ours(section, key), std::string(windows));
+            std::string warning;
+            const std::string value = ours(section, key);
+            if (value != "<none>")
+                CHECK_EQUAL(StoredValue("i", value, warning), std::to_string(static_cast<int>(GetPrivateProfileIntA(section, key, 0, path.c_str()))));
+        }
+
+    // What a "UTF-8 with BOM" file does.
+    const std::string bom = (fs::absolute(g_out) / "bom.ini").string();
+    std::ofstream(bom, std::ios::binary) << "\xEF\xBB\xBF[General]\r\niA=1\r\n";
+    std::printf("BOM file: Windows reads iA as %u\n", GetPrivateProfileIntA("General", "iA", 0, bom.c_str()));
+}
+
+// ---- The game's memory, faked ---------------------------------------------------------------------------------------
+
+static void TestGameMemory()
+{
+    constexpr size_t kSize = 0x6100000;
+    auto* image = static_cast<uint8_t*>(VirtualAlloc(nullptr, kSize, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+    CHECK(image != nullptr);
+    if (!image)
+        return;
+    const uint64_t base = reinterpret_cast<uint64_t>(image);
+    Fallout4 game(base, kSize);
+    CHECK(!game.Recognised());
+    CHECK(game.SwapChain() == nullptr);
+
+    struct Setting { uint64_t table, value; const char* key; };
+    struct Node { Setting* item; Node* next; };
+    struct Collection { uint8_t head[0x118]; Node first; };
+    static Collection ini{}, prefs{};
+    static Node nodes[4000];
+    static std::string names[4000];
+    const auto setting = [&](uint32_t offset, const char* key, uint64_t value) {
+        auto* s = reinterpret_cast<Setting*>(image + offset);
+        *s = { 0, value, key };
+        return s;
+    };
+    const float rate = 2.5f;
+    uint32_t rateBits;
+    std::memcpy(&rateBits, &rate, 4);
+    ini.first = { setting(0x36D4898, "iNumHWThreads:General", 8), &nodes[0] };
+    nodes[0] = { setting(0x384FCB0, "iPresentInterval:Display", 0), &nodes[1] };   // the list on file has no section for this one
+    nodes[1] = { setting(0x3000000, "fMadeUp:General", rateBits), &nodes[2] };
+    nodes[2] = { setting(0x3000020, "sMadeUp:General", reinterpret_cast<uint64_t>("some text")), nullptr };
+    Node* last = &nodes[2];
+    for (int i = 3; i < 1500; ++i) {
+        names[i] = "iFiller" + std::to_string(i) + ":General";
+        nodes[i] = { setting(0x3100000 + i * 0x18, names[i].c_str(), static_cast<uint64_t>(i)), nullptr };
+        last->next = &nodes[i];
+        last = &nodes[i];
+    }
+    static Setting outside{ 0, 1, "bFromAMod:General" };
+    static Node modNode{ &outside, nullptr };
+    last->next = &modNode;
+    prefs.first = { setting(0x36D9B48, "uGridsToLoad:General", 7), nullptr };
+    *reinterpret_cast<Collection**>(image + 0x5EDB528) = &ini;
+    *reinterpret_cast<Collection**>(image + 0x5B5BE58) = &prefs;
+
+    const std::string folder = (fs::absolute(g_out) / "user").string() + "\\";
+    fs::create_directories(folder);
+    std::memcpy(image + 0x5EDB640, folder.c_str(), folder.size() + 1);
+    const char* files[] = { "Fallout4.ini", "Fallout4Custom.ini", "Fallout4Prefs.ini" };
+    for (int i = 0; i < 3; ++i)
+        *reinterpret_cast<const char**>(image + 0x378E410 + i * 8) = files[i];
+    std::ofstream(folder + files[0]) << "[General]\niNumHWThreads=8\nfMadeUp=2.5\niNotReal=1\nuGridsToLoad=5\n[Display]\niPresentInterval=1\n";
+    std::ofstream(folder + files[1]) << "[General]\nuGridsToLoad=9\n";
+    std::ofstream(folder + files[2]) << "[General]\nuGridsToLoad=7\n";
+
+    CHECK(game.Recognised());
+    CHECK_EQUAL(game.UserFolder(), folder);
+    SettingDatabase db;
+    CHECK(db.Load(g_data + "/fo4_settings.tsv"));
+    game.LearnSettings(db);
+    CHECK(db.Complete());
+    CHECK(db.Find("bFromAMod", "General") == nullptr);
+    CHECK(db.Find("iPresentInterval", "Display") != nullptr);
+    CHECK_EQUAL(game.LiveValue(*db.Find("fMadeUp", "General")).value_or("?"), "2.5");
+    CHECK_EQUAL(game.LiveValue(*db.Find("sMadeUp", "General")).value_or("?"), "some text");
+    CHECK_EQUAL(game.LiveValue(*db.Find("uGridsToLoad", "General")).value_or("?"), "7");
+    CHECK(!game.LiveValue(*db.Find("uExterior Cell Buffer", "General")));   // not in the fake memory
+
+    const auto sources = game.ReadInis();
+    CHECK_EQUAL(sources.size(), 3u);
+    const Report report = CheckInis(sources, db, [&](const SettingInfo& s) { return game.LiveValue(s); });
+    const auto headline = [&](size_t source, const char* key) {
+        for (const Finding& f : report.findings)
+            if (f.source == source && f.key == key)
+                return f.headline;
+        return std::string("?");
+    };
+    CHECK_EQUAL(headline(0, "iNumHWThreads"), "Not what it seems");
+    CHECK_EQUAL(headline(0, "iNotReal"), "Not a Fallout 4 setting");
+    CHECK_EQUAL(headline(0, "uGridsToLoad"), "Overridden");
+    CHECK_EQUAL(headline(1, "uGridsToLoad"), "Wrong file");
+    CHECK_EQUAL(headline(2, "uGridsToLoad"), "Works");
+    CHECK_EQUAL(headline(0, "iPresentInterval"), "Changed in game");
+    CHECK(!game.SaveText("report.txt", "hello").empty());
+    VirtualFree(image, 0, MEM_RELEASE);
+    CHECK(!game.Recognised());                 // unreadable memory must not crash
+    CHECK(!game.LiveValue(*db.Find("uGridsToLoad", "General")));
+}
+
+// ---- Code hooks -----------------------------------------------------------------------------------------------------
+
+extern "C" __declspec(noinline) double Mixed(int a, double b, float c, long long d, int e, double f)
+{
+    volatile double x = a + b * c;
+    for (int i = 0; i < 3; ++i)
+        x = x + static_cast<double>(d) - e * f;
+    return x;
+}
+
+extern "C" __declspec(noinline) int Hooked(int a)
+{
+    volatile int x = a;
+    for (int i = 0; i < a; ++i)
+        x = x * 3 + i;
+    return x;
+}
+
+static uint32_t SizeOf(uint64_t function)
+{
+    DWORD64 image = 0;
+    const RUNTIME_FUNCTION* entry = RtlLookupFunctionEntry(function, &image, nullptr);
+    return entry ? entry->EndAddress - entry->BeginAddress : 64;
+}
+
+static void TestCounters()
+{
+    CallCounters counters;
+    std::string error;
+    auto* const volatile call = &Mixed;
+    const uint64_t address = reinterpret_cast<uint64_t>(&Mixed);
+    const double expected = call(1, 2.5, 3.5f, 1ll << 40, 7, 0.25);
+    CHECK(counters.Start(address, SizeOf(address), error));
+    std::printf("%s", error.c_str());
+    for (int i = 0; i < 1000; ++i)
+        CHECK(call(1, 2.5, 3.5f, 1ll << 40, 7, 0.25) == expected);
+    uint64_t calls = 0, from = 0;
+    CHECK(counters.Sample(address, calls, from));
+    CHECK_EQUAL(calls, 1000u);
+    CHECK_EQUAL(ModuleAt(from), "windows_tests.exe");
+
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 4; ++t)
+        threads.emplace_back([call] { for (int i = 0; i < 50000; ++i) call(i, 1, 1, 1, 1, 1); });
+    for (std::thread& t : threads)
+        t.join();
+    counters.Sample(address, calls, from);
+    CHECK_EQUAL(calls, 201000u);
+
+    counters.Stop(address);
+    CHECK(!counters.Sample(address, calls, from));
+    CHECK(call(1, 2.5, 3.5f, 1ll << 40, 7, 0.25) == expected);
+    CHECK(counters.Start(address, SizeOf(address), error));
+    call(1, 1, 1, 1, 1, 1);
+    counters.Sample(address, calls, from);
+    CHECK_EQUAL(calls, 1u);
+    counters.Stop(address);
+    CHECK(!counters.Start(16, 100, error));    // unreadable
+}
+
+static void TestPatchScan()
+{
+    const uint64_t base = reinterpret_cast<uint64_t>(GetModuleHandleA(nullptr));
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+    const uint64_t size = reinterpret_cast<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew)->OptionalHeader.SizeOfImage;
+    const uint64_t hooked = reinterpret_cast<uint64_t>(&Hooked), mixed = reinterpret_cast<uint64_t>(&Mixed);
+    std::vector<FakeFunction> list = { { static_cast<uint32_t>(hooked - base), SizeOf(hooked), "Hooked", {} },
+                                       { static_cast<uint32_t>(mixed - base), SizeOf(mixed), "Mixed", {} } };
+    if (list[0].offset > list[1].offset)
+        std::swap(list[0], list[1]);
+    FunctionDatabase db;
+    std::string error;
+    CHECK(db.Parse(PackFunctions(list), error));
+    const auto owner = [&](uint64_t a) { return OwnerOfCode(a, base, size); };
+    CHECK_EQUAL(FindPatches(reinterpret_cast<const uint8_t*>(base), size, base, db, owner).size(), 0u);
+
+    void* original = nullptr;
+    void* target = reinterpret_cast<void*>(GetProcAddress(GetModuleHandleA("ntdll.dll"), "RtlGetLastWin32Error"));
+    MH_Initialize();
+    CHECK(MH_CreateHook(reinterpret_cast<void*>(hooked), target, &original) == MH_OK);
+    CHECK(MH_EnableHook(reinterpret_cast<void*>(hooked)) == MH_OK);
+    const auto found = FindPatches(reinterpret_cast<const uint8_t*>(base), size, base, db, owner);
+    CHECK_EQUAL(found.size(), 1u);
+    if (!found.empty()) {
+        CHECK_EQUAL(Lower(found[0].owner), "ntdll.dll");
+        CHECK(found[0].whole);
+        CHECK_EQUAL(db.Name(found[0].function), "Hooked");
+    }
+    MH_DisableHook(reinterpret_cast<void*>(hooked));
+    CHECK_EQUAL(FindPatches(reinterpret_cast<const uint8_t*>(base), size, base, db, owner).size(), 0u);
+}
+
+// ---- The window on a real device ------------------------------------------------------------------------------------
+
+static int g_gameRaw, g_gameChars;
+
+static LRESULT CALLBACK GameProc(HWND window, UINT message, WPARAM w, LPARAM l)
+{
+    g_gameRaw += message == WM_INPUT;
+    g_gameChars += message == WM_CHAR;
+    return DefWindowProcA(window, message, w, l);
+}
+
+struct Screen {
+    HWND window = nullptr;
+    ID3D11Device* device = nullptr;
+    ID3D11DeviceContext* context = nullptr;
+    IDXGISwapChain* chain = nullptr;
+
+    void Frame()
+    {
+        MSG m;
+        while (PeekMessageA(&m, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&m);
+            DispatchMessageA(&m);
+        }
+        ID3D11Texture2D* back = nullptr;
+        ID3D11RenderTargetView* view = nullptr;
+        chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&back));
+        device->CreateRenderTargetView(back, nullptr, &view);
+        const float color[] = { 0.24f, 0.20f, 0.16f, 1 };
+        context->ClearRenderTargetView(view, color);
+        context->OMSetRenderTargets(1, &view, nullptr);
+        CHECK(SUCCEEDED(chain->Present(0, 0)));
+        ID3D11RenderTargetView* after = nullptr;
+        context->OMGetRenderTargets(1, &after, nullptr);
+        CHECK(after == view);                  // the game's own state must survive
+        if (after)
+            after->Release();
+        context->OMSetRenderTargets(0, nullptr, nullptr);
+        view->Release();
+        back->Release();
+    }
+
+    std::vector<uint8_t> Capture(const char* file)
+    {
+        ID3D11Texture2D *back = nullptr, *copy = nullptr;
+        chain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&back));
+        D3D11_TEXTURE2D_DESC d;
+        back->GetDesc(&d);
+        d.Usage = D3D11_USAGE_STAGING;
+        d.BindFlags = 0;
+        d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        device->CreateTexture2D(&d, nullptr, &copy);
+        context->CopyResource(copy, back);
+        D3D11_MAPPED_SUBRESOURCE map{};
+        context->Map(copy, 0, D3D11_MAP_READ, 0, &map);
+        std::vector<uint8_t> pixels(size_t(d.Width) * d.Height * 3);
+        for (UINT y = 0; y < d.Height; ++y)
+            for (UINT x = 0; x < d.Width; ++x)
+                for (int k = 0; k < 3; ++k)
+                    pixels[(size_t(y) * d.Width + x) * 3 + k] = static_cast<const uint8_t*>(map.pData)[y * map.RowPitch + x * 4 + k];
+        context->Unmap(copy, 0);
+        copy->Release();
+        back->Release();
+        std::ofstream out(fs::path(g_out) / file, std::ios::binary);
+        out << "P6\n" << d.Width << " " << d.Height << "\n255\n";
+        out.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
+        return pixels;
+    }
+};
+
+static void TestOverlay()
+{
+    WNDCLASSA type{};
+    type.lpfnWndProc = &GameProc;
+    type.hInstance = GetModuleHandleA(nullptr);
+    type.lpszClassName = "FakeGame";
+    RegisterClassA(&type);
+    Screen s;
+    s.window = CreateWindowExA(0, "FakeGame", "Fake game", WS_POPUP | WS_VISIBLE, 0, 0, 1280, 720, nullptr, nullptr, type.hInstance, nullptr);
+    DXGI_SWAP_CHAIN_DESC d{};
+    d.BufferCount = 1;
+    d.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    d.BufferDesc.Width = 1280;
+    d.BufferDesc.Height = 720;
+    d.BufferUsage = 0x430;                     // as the game asks for it
+    d.OutputWindow = s.window;
+    d.SampleDesc.Count = 1;
+    d.Windowed = TRUE;
+    d.SwapEffect = DXGI_SWAP_EFFECT_SEQUENTIAL;   // keeps the picture, so the test can look at it
+    d.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+    const HRESULT made = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &d,
+                                                       &s.chain, &s.device, nullptr, &s.context);
+    CHECK(SUCCEEDED(made));
+    if (FAILED(made))
+        return;
+    RAWINPUTDEVICE raw[] = { { 1, 6, 0, s.window }, { 1, 2, 0, s.window } };
+    RegisterRawInputDevices(raw, 2, sizeof raw[0]);
+
+    static PreviewLink link(g_data);
+    static Inspector* inspector;
+    overlay::Options options;
+    options.style = &Inspector::ApplyStyle;
+    options.draw = [](bool& open, uint64_t frame, double seconds) {
+        if (!inspector)
+            inspector = new Inspector(link);
+        ++link.tick;
+        inspector->Draw(open, frame, seconds);
+    };
+    CHECK(overlay::Attach(s.chain, s.window, options));
+    CHECK(!overlay::Attach(s.chain, s.window, options));
+
+    s.Frame();
+    const auto closed = s.Capture("closed.ppm");
+    CHECK(inspector == nullptr);
+    SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1);
+    CHECK(overlay::IsOpen());
+    SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1 | 1 << 30);   // held down: must not flicker
+    CHECK(overlay::IsOpen());
+    for (int i = 0; i < 600 && (!inspector || !inspector->Ready()); ++i) {
+        s.Frame();
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(inspector && inspector->Ready());
+    inspector->SelectSetting("iPreloadSizeLimit");
+    for (int i = 0; i < 5; ++i)
+        s.Frame();
+    CHECK(s.Capture("overlay.ppm") != closed);
+
+    g_gameChars = 0;
+    SendMessageA(s.window, WM_CHAR, 'x', 1);
+    CHECK_EQUAL(g_gameChars, 0);               // the game must not hear typing while the window is open
+
+    // Real mouse input, where the machine allows it.
+    SetForegroundWindow(s.window);
+    INPUT move{};
+    move.type = INPUT_MOUSE;
+    move.mi.dx = 40;
+    move.mi.dwFlags = MOUSEEVENTF_MOVE;
+    g_gameRaw = 0;
+    std::printf("mouse events sent: %u\n", SendInput(1, &move, sizeof move));
+    for (int i = 0; i < 5; ++i)
+        s.Frame();
+    CHECK_EQUAL(g_gameRaw, 0);
+
+    CHECK(SUCCEEDED(s.chain->ResizeBuffers(1, 1920, 1080, DXGI_FORMAT_UNKNOWN, DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH)));   // nothing may hold on to the old picture
+    s.Frame();
+    s.Capture("overlay_1080.ppm");
+
+    SendMessageA(s.window, WM_KEYDOWN, VK_F7, 1);
+    CHECK(!overlay::IsOpen());
+    SendMessageA(s.window, WM_CHAR, 'x', 1);
+    CHECK_EQUAL(g_gameChars, 1);
+    s.Frame();
+}
+
+// ---- The plugin file ------------------------------------------------------------------------------------------------
+
+static void TestPluginFile()
+{
+    const HMODULE plugin = LoadLibraryA(fs::absolute(g_plugin).string().c_str());
+    CHECK(plugin != nullptr);
+    if (!plugin)
+        return;
+    const auto query = reinterpret_cast<bool (*)(const F4SEInterface*, PluginInfo*)>(GetProcAddress(plugin, "F4SEPlugin_Query"));
+    const auto load = reinterpret_cast<bool (*)(const F4SEInterface*)>(GetProcAddress(plugin, "F4SEPlugin_Load"));
+    CHECK(query && load);
+    if (!query || !load)
+        return;
+    F4SEInterface f4se{};
+    f4se.QueryInterface = [](uint32_t) -> void* { return nullptr; };
+    f4se.GetPluginHandle = []() -> uint32_t { return 1; };
+    PluginInfo info{};
+    f4se.runtimeVersion = kRuntime_1_10_163;
+    CHECK(query(&f4se, &info));
+    CHECK_EQUAL(std::string(info.name), "EngineInspector");
+    f4se.runtimeVersion = 0x010A3D80;          // 1.10.984
+    CHECK(!query(&f4se, &info));
+    f4se.runtimeVersion = kRuntime_1_10_163;
+    CHECK(!load(&f4se));                       // this test isn't Fallout 4, and the plugin must notice
+}
+
+int main(int argc, char** argv)
+{
+    if (argc != 4)
+        return 2;
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    g_data = argv[1];
+    g_plugin = argv[2];
+    g_out = argv[3];
+    fs::create_directories(g_out);
+    const struct { const char* name; void (*run)(); } tests[] = {
+        { "INI rules", TestAgainstWindows }, { "game memory", TestGameMemory }, { "call counters", TestCounters },
+        { "patch scan", TestPatchScan }, { "plugin file", TestPluginFile }, { "window", TestOverlay },
+    };
+    for (const auto& t : tests) {
+        std::printf("%s\n", t.name);
+        t.run();
+    }
+    return Finish();
+}

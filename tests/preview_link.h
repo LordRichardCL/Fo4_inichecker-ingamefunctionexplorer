@@ -1,0 +1,70 @@
+#pragma once
+#include "../src/ui/game_link.h"
+
+#include <map>
+
+// Stands in for the running game: sample INI files and made-up numbers.
+class PreviewLink : public fo4::GameLink {
+public:
+    explicit PreviewLink(std::string dataFolder) : folder_(std::move(dataFolder)) {}
+    int tick = 0;
+
+    std::string DataFolder() override { return folder_; }
+    void LearnSettings(fo4::SettingDatabase&) override {}
+    std::vector<fo4::IniSource> ReadInis() override
+    {
+        using fo4::IniRole;
+        return {
+            { fo4::ParseIni("Fallout4.ini",
+                "[General]\nsLanguage=en\nuGridsToLoad=5\nuExterior Cell Buffer=36\niNumHWThreads=8\nbUseThreadedParticleSystem=1\n"
+                "bUseThreadedMorpher=1\nbUseThreadedTempEffects=1\niPreloadSizeLimit=262144000\nbUseThreadedAI=1\n"
+                "[BackgroundLoad]\nbUseMultiThreadedTrees=1\nbUseMultiThreadedFaceGen=1\nbUseBackgroundFileLoader=1\n"
+                "bSelectivePurgeUnusedOnFastTravel=1\n[Papyrus]\nfUpdateBudgetMS=1.2\nfPostLoadUpdateTimeMS=500.0\n"
+                "[Grass]\niMinGrassSize=20\n[Display]\nfSunShadowUpdateTime=0.25\n"), IniRole::Main },
+            { fo4::ParseIni("Fallout4Custom.ini",
+                "[Archive]\nbInvalidateOlderFiles=true\n[Display]\nbMultiThreadedRendering=1\n[General]\nuGridsToLoad=7\n"
+                "fUpdateBudgetMS=2.4\n[Papyrus]\nfUpdateBudgetMS=2.4\n[Grass]\niMinGrassSize=40\nthis line is broken\n"), IniRole::Custom },
+        };
+    }
+    std::optional<std::string> LiveValue(const fo4::SettingInfo& s) override
+    {
+        static const std::map<std::string, std::string> values = {
+            { "uGridsToLoad:General", "5" }, { "iNumHWThreads:General", "8" }, { "fUpdateBudgetMS:Papyrus", "2.4" },
+            { "iMinGrassSize:Grass", "75" }, { "bInvalidateOlderFiles:Archive", "0" }, { "fPostLoadUpdateTimeMS:Papyrus", "500" },
+            { "uExterior Cell Buffer:General", "36" }, { "fSunShadowUpdateTime:Display", "0.25" },
+            { "bSelectivePurgeUnusedOnFastTravel:BackgroundLoad", "1" } };
+        const auto it = values.find(s.key);
+        return it == values.end() ? std::nullopt : std::optional(it->second);
+    }
+    bool StartWatch(const fo4::FunctionDatabase&, uint32_t f, std::string&) override { watched_.push_back(f); return true; }
+    void StopWatch(uint32_t f) override { std::erase(watched_, f); }
+    std::vector<fo4::WatchSample> Watches(const fo4::FunctionDatabase& db) override
+    {
+        std::vector<fo4::WatchSample> out;
+        for (const uint32_t f : watched_) {
+            const auto users = db.UsedBy(f);
+            const uint64_t rate = 1 + f % 40;
+            out.push_back({ f, rate * static_cast<uint64_t>(tick) + static_cast<uint64_t>(tick / 13 % 7) * rate * 3, users.empty() ? fo4::FunctionDatabase::npos : users[0], {} });
+        }
+        return out;
+    }
+    std::vector<fo4::CodePatch> FindPatches(const fo4::FunctionDatabase& db, std::atomic<uint32_t>&) override
+    {
+        std::vector<fo4::CodePatch> out;
+        const auto add = [&](const char* query, bool whole, const char* owner) {
+            for (const uint32_t f : db.Search(query, 2))
+                out.push_back({ f, db.Offset(f) + (whole ? 0 : 0x2C), whole, owner });
+        };
+        add("MemoryManager::Allocate", true, "ExampleFixes.dll");
+        add("BSReadWriteLock::LockForRead", true, "ExampleFixes.dll");
+        add("TESFile::DecompressCurrentForm", false, "ExampleFixes.dll");
+        add("Main::OnIdle", false, "ExampleFramerate.dll");
+        add("PlayerCharacter::UpdateCamera", false, "ExampleCamera.dll");
+        return out;
+    }
+    std::string SaveText(const std::string& name, const std::string&) override { return "C:\\Users\\You\\Documents\\My Games\\Fallout4\\F4SE\\" + name; }
+
+private:
+    std::string folder_;
+    std::vector<uint32_t> watched_;
+};

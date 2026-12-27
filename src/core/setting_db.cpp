@@ -110,8 +110,10 @@ void SettingDatabase::Learn(uint32_t offset, std::string key, bool prefs)
     if (it != byOffset_.end()) {
         SettingInfo& s = settings_[it->second];
         if (s.key != key) {
+            const std::string oldName = Lower(s.Name());
             s.key = std::move(key);
-            byName_.emplace(Lower(s.Name()), it->second);
+            if (Lower(s.Name()) != oldName)
+                byName_.emplace(Lower(s.Name()), it->second);
         }
         s.prefs = prefs;
         return;

@@ -1,6 +1,6 @@
 # Fallout 4 Engine Inspector
 
-An in-game window for Fallout 4 that answers four questions:
+An in-game window for Fallout 4 that answers five questions:
 
 - **Do my INI tweaks do anything?** Every line of your INI files is checked against the game's own code and against the
   value the running game is using.
@@ -8,6 +8,8 @@ An in-game window for Fallout 4 that answers four questions:
   restarting.
 - **What is the game doing?** Search the game's 269,826 functions, see what each one uses and what uses it, and count how
   often it runs while you play.
+- **Why does it stutter?** Press F8 and play. The recorder times 41 engine functions and shows what grew when a frame
+  took too long: new cells, scripts, NPCs, the Pip-Boy, saving, the graphics card and more.
 - **Which mod changed what?** Lists the game functions that other mods' DLLs have replaced or patched.
 
 ![The INI checker, with sample files](docs/ini_checker.png)
@@ -15,6 +17,8 @@ An in-game window for Fallout 4 that answers four questions:
 ![The function explorer](docs/functions.png)
 
 ![The settings browser](docs/settings.png)
+
+![The performance page, with made-up numbers](docs/performance.png)
 
 > **Status: untested in the game.** On Windows the finished plugin runs start to finish in a stand-in that copies how
 > F4SE 0.6.23 and Fallout 4 1.10.163 start up. Nobody has run it in the real game yet, so back up your saves.
@@ -31,13 +35,23 @@ An in-game window for Fallout 4 that answers four questions:
 2. Install the zip with your mod manager, or copy its `F4SE` folder into the game's `Data` folder.
 3. Start the game through F4SE and press **F7**.
 
-The key and the text size are in `Data\F4SE\Plugins\EngineInspector.ini`.
+The keys and the text size are in `Data\F4SE\Plugins\EngineInspector.ini`.
 
-### Reporting a test
+### Testing it
 
-On the **Help** tab, press **Save a test report**. It puts the log, the loaded mods, the INI check and all settings in one
-file, `Documents\My Games\Fallout4\F4SE\EngineInspector_test_report.txt`, without your Windows user name. Look it over
-before you post it in public.
+Everything is on the **Test** tab:
+
+1. **Run the checks** takes about 10 seconds and tests the plugin inside your game.
+2. Save your game, close the window, press **F8** and play. Press F8 again to stop. The list on the Test tab ticks off what
+   you did.
+3. Answer the questions and write down anything odd. Answers are kept when you quit.
+4. **Save the test report** puts it all in one file, `Documents\My Games\Fallout4\F4SE\EngineInspector_test_report.txt`: the
+   checks, your answers, PC details, loaded mods, all settings, and the recordings and crash logs of the last three days.
+
+**If the game crashes,** start it again and save the report. It then includes the log of the session that crashed, and the
+crash log if you use a crash logger such as Buffout 4.
+
+Your Windows user name is left out where it's part of a folder name. Look the file over before you post it in public.
 
 ### If something goes wrong
 
@@ -79,6 +93,10 @@ mods, in the order of `Plugins.txt`.
   as well. Class tables are found through the type information in the exe.
 - A setting you change while playing may do nothing until the game reads it again, and many are read only at the start.
 - Counting calls changes the game's code while it runs. Save first, and count a few functions at a time.
+
+- Recording costs a little speed itself. It times the start and end of functions, so it can say which part of the engine
+  took long, not always why. A frame counts as a stutter when it takes at least twice as long as the ones before it, and
+  10 ms longer.
 
 ## Build
 

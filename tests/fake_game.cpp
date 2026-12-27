@@ -473,8 +473,17 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     // Closing and opening again, on a "loading screen" that is drawn from another thread.
     Press(VK_F7);
     CHECK(!Shown());
+    SetCursorPos(5, 5);
+    Frames(3);
+    POINT cursor{};
+    GetCursorPos(&cursor);
+    CHECK(cursor.x == 5 && cursor.y == 5);     // free again once the window is closed
     Press(VK_F7);
     CHECK(Shown());
+    for (int i = 0; i < 20; ++i)
+        Mouse(MOUSEEVENTF_MOVE, 200, 150);
+    GetCursorPos(&cursor);
+    CHECK(cursor.x >= 320 && cursor.x <= 960 && cursor.y >= 180 && cursor.y <= 540);   // held in the middle of the game
     std::atomic<bool> stop = false;
     std::thread screen([&] {
         while (!stop)

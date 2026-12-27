@@ -38,6 +38,25 @@ int64_t Now()
     return t.QuadPart;
 }
 
+// Clicks still go to whatever is under the real, hidden cursor: another window, a second screen, or the game's own
+// close button. So it has to stay in the middle of the game while this window is open.
+bool g_holding;
+
+void HoldCursor(bool hold)
+{
+    RECT area;
+    if (hold && GetForegroundWindow() == g_window && GetClientRect(g_window, &area)) {
+        POINT corner{ area.right / 4, area.bottom / 4 }, size{ area.right / 2, area.bottom / 2 };
+        ClientToScreen(g_window, &corner);
+        const RECT middle{ corner.x, corner.y, corner.x + std::max(size.x, 1l), corner.y + std::max(size.y, 1l) };
+        ClipCursor(&middle);
+        g_holding = true;
+    } else if (g_holding) {
+        ClipCursor(nullptr);       // the game sets its own limits again by itself
+        g_holding = false;
+    }
+}
+
 void LoadFont(float height)
 {
     ImGuiIO& io = ImGui::GetIO();
@@ -102,6 +121,7 @@ void Render(IDXGISwapChain* swapChain)
         return;
     }
 
+    HoldCursor(true);
     ImGuiIO& io = ImGui::GetIO();
     const ImVec2 screen(static_cast<float>(desc.Width), static_cast<float>(desc.Height));
     if (g_screen.x != screen.x || g_screen.y != screen.y) {
@@ -134,8 +154,10 @@ void Render(IDXGISwapChain* swapChain)
         oldDepth->Release();
     view->Release();
     target->Release();
-    if (!open)
+    if (!open) {
         g_open = false;
+        HoldCursor(false);
+    }
 }
 
 int Describe(EXCEPTION_POINTERS* error)
@@ -158,6 +180,7 @@ void RenderSafely(IDXGISwapChain* swapChain)
     } __except (Describe(GetExceptionInformation())) {
         g_broken = true;
         g_open = false;
+        HoldCursor(false);
     }
 }
 
@@ -271,6 +294,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM w, LPARAM l)
         if (!(l & (1 << 30))) {    // not a repeat
             std::scoped_lock hold(g_lock);
             g_open = !g_open && !g_broken;
+            if (!g_open)
+                HoldCursor(false);
             Log(g_open ? "Window opened." : g_broken ? "The window can't open because of an earlier error." : "Window closed.");
             if (ImGui::GetCurrentContext())
                 ImGui::GetIO().ClearInputKeys(), ImGui::GetIO().ClearInputMouse();
@@ -311,7 +336,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM w, LPARAM l)
     }
     case WM_ACTIVATE:
         if (LOWORD(w) == WA_INACTIVE)
-            io.ClearInputKeys(), io.ClearInputMouse();
+            io.ClearInputKeys(), io.ClearInputMouse(), HoldCursor(false);
         break;
     default:
         break;

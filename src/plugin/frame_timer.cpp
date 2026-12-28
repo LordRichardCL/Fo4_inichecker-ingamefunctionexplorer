@@ -270,8 +270,12 @@ bool Start(CallCounters& hooks, Setup setup, const std::string& title, std::stri
                 hooks.Unwrap(base + stage.offset);
         std::string ignored;
         hooks.Apply(ignored);
-        Log("Recording could not start: " + error);
-        return false;
+        // Frame times alone are still worth having.
+        std::scoped_lock hold(g_lock);
+        g_recording.timers = 0;
+        g_frameTimed = false;
+        g_recording.notes.push_back("The timers could not be added (" + error + "), so only the frames are timed.");
+        error.clear();
     }
     g_running = true;
     {

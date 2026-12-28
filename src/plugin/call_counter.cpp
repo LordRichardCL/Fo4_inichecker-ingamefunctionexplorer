@@ -145,7 +145,7 @@ void CallCounters::Unwrap(uint64_t function)
 bool CallCounters::Apply(std::string& error)
 {
     const MH_STATUS done = MH_ApplyQueued();   // stops the game's threads once instead of once per function
-    if (done == MH_OK)
+    if (done == MH_OK || done == MH_ERROR_NOT_INITIALIZED)   // the second: nothing was ever hooked
         return true;
     error = MH_StatusToString(done);
     return false;

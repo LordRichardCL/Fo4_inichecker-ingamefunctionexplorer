@@ -130,8 +130,7 @@ private:
     bool checkedCounter_ = false, checkOwnsCounter_ = false, answersLoaded_ = false;
     int answers_[kQuestions] = {};                         // 0: not answered, 1: yes, 2: no
     bool tasks_[kTasks] = {};
-    std::unordered_map<std::string, double> played_;       // recording -> seconds
-    double earlierPlay_ = 0;                               // from sessions before this one
+    double played_ = 0, earlierPlay_ = 0;                  // seconds recorded in all, and before this session
     char notes_[4096] = {};
     std::string testStatus_;
 };

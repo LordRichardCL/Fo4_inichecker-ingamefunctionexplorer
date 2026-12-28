@@ -55,6 +55,16 @@ public:
     void StopRecording() override { recording_ = false; }
     bool Recording() override { return recording_; }
     fo4::PerfRecording LastRecording() override { return sample; }
+    std::vector<fo4::PastRecording> Recordings() override
+    {
+        fo4::PastRecording p{ sample.title, sample.Seconds(), {} };
+        for (int i = 0; i < fo4::StCount; ++i)
+            p.calls[static_cast<size_t>(i)] = sample.Calls(i);
+        return { p };
+    }
+    fo4::Timers TimersInUse() override { return timers; }
+    void UseAllTimers() override { timers = fo4::Timers::All; }
+    fo4::Timers timers = fo4::Timers::All;
     std::vector<fo4::Check> Checks() override
     {
         return { { "Game code is 1.10.163", fo4::Check::Passed, "16 of 16 samples match" }, { "Display", fo4::Check::Info, "2560 x 1440, borderless window" } };

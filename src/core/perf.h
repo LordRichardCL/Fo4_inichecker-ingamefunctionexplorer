@@ -64,7 +64,7 @@ public:
 
     std::string title;             // date and time
     std::vector<std::string> notes;
-    int timers = 0;                // how many functions are really timed
+    int timers = 0, wanted = 0;    // how many functions are really timed, and how many should have been
 
     // Returns the stutter when this frame was one, so that the caller can add the place.
     Stutter* Add(const PerfFrame& frame);
@@ -101,5 +101,15 @@ private:
 };
 
 const char* StageLabel(int stage);
+
+// Which functions get a timer. If the game goes down while recording, the next session uses fewer.
+enum class Timers : int { All = 0, MainLoop = 1, None = 2 };
+bool HasTimer(int stage, Timers timers);
+
+struct PastRecording {
+    std::string title;
+    double seconds = 0;
+    std::array<uint64_t, StCount> calls{};
+};
 
 }  // namespace fo4

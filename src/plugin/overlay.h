@@ -12,6 +12,7 @@ struct Options {
     float fontSize = 0;            // 0: chosen from the screen size
     std::function<void(float scale)> style;
     std::function<void()> record;                 // recordKey was pressed
+    std::function<void()> closing;                // the game's window is going away
     std::function<std::string()> banner;          // a line to show while the window is closed; empty for none
     std::function<void(const std::string&)> drawBanner;
     std::function<void(bool& open, uint64_t frame, double seconds)> draw;

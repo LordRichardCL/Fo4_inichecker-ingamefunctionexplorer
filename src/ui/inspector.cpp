@@ -856,19 +856,21 @@ void Inspector::RefreshRecording()
     LoadAnswers();
     if (Checking())
         return;
-    PerfRecording latest = game_.LastRecording();
-    if (latest.title.empty() || latest.title == trialTitle_)
-        return;
-    recording_ = std::move(latest);
-    played_[recording_.title] = recording_.Seconds();
-    double all = earlierPlay_;
-    for (const auto& [name, seconds] : played_)
-        all += seconds;
+    if (PerfRecording latest = game_.LastRecording(); !latest.title.empty() && latest.title != trialTitle_)
+        recording_ = std::move(latest);
+    PastRecording sum;                         // of everything recorded in this session
+    for (const PastRecording& r : game_.Recordings()) {
+        sum.seconds += r.seconds;
+        for (size_t i = 0; i < StCount; ++i)
+            sum.calls[i] += r.calls[i];
+    }
+    const double all = earlierPlay_ + sum.seconds;
     const bool now[kTasks] = {
-        all >= 600, recording_.Calls(StAttach) > 0, recording_.Calls(StInterior) > 0, recording_.Calls(StShot) > 0,
-        recording_.Calls(StPipBoy) > 0, recording_.Calls(StWorkshop) > 0, recording_.Calls(StSave) > 0,
+        all >= 600, sum.calls[StAttach] > 0, sum.calls[StInterior] > 0, sum.calls[StShot] > 0,
+        sum.calls[StPipBoy] > 0, sum.calls[StWorkshop] > 0, sum.calls[StSave] > 0,
     };
-    bool changed = false;
+    bool changed = all - played_ >= 10;        // the time counts after a restart, too
+    played_ = all;
     for (int i = 0; i < kTasks; ++i)
         if (now[i] && !tasks_[i])
             tasks_[i] = changed = true;
@@ -893,6 +895,14 @@ void Inspector::DrawPerformance()
     Muted(on ? "Close this window and play. Time with it open doesn't count." : "Or press F8 while you play. Finds out what the game was doing when it stuttered.");
     if (!recordingStatus_.empty())
         Wrapped(recordingStatus_);
+    if (const Timers timers = game_.TimersInUse(); timers != Timers::All) {
+        Wrapped(timers == Timers::MainLoop ? "The game ended during a recording before, so this one times fewer parts of the engine."
+                                           : "The game ended during recordings before, so only the frames are timed. Stutters show up, but not their cause.");
+        if (ImGui::Button("Time everything again"))
+            game_.UseAllTimers();
+        ImGui::SameLine();
+        Muted("If you only quit without stopping the recording, that's safe.");
+    }
     if (recording_.title.empty() || !recording_.Frames()) {
         ImGui::Spacing();
         Wrapped("Nothing recorded yet. A recording times " + std::to_string(static_cast<int>(StCount)) + " parts of the engine: scripts, NPCs, loading, physics, menus and "
@@ -979,23 +989,20 @@ void Inspector::LoadAnswers()
         answers_[i] = answers[i] == '1' ? 1 : answers[i] == '2' ? 2 : 0;
     for (size_t i = 0; i < kTasks && i < tasks.size(); ++i)
         tasks_[i] = tasks[i] == '1';
-    earlierPlay_ = std::atof(digits("seconds=").c_str());
+    earlierPlay_ = played_ = std::atof(digits("seconds=").c_str());
     if (const size_t at = text.find("notes=\n"); at != std::string::npos)
         std::snprintf(notes_, sizeof notes_, "%s", text.c_str() + at + 7);
 }
 
 void Inspector::SaveAnswers()
 {
-    double all = earlierPlay_;
-    for (const auto& [name, seconds] : played_)
-        all += seconds;
     std::string text = "answers=";
     for (const int a : answers_)
         text += std::to_string(a);
     text += "\ntasks=";
     for (const bool t : tasks_)
         text += t ? '1' : '0';
-    text += "\nseconds=" + std::to_string(static_cast<int>(all)) + "\nnotes=\n" + notes_;
+    text += "\nseconds=" + std::to_string(static_cast<int>(played_)) + "\nnotes=\n" + notes_;
     game_.SaveText(kAnswersFile, text);
 }
 
@@ -1103,8 +1110,8 @@ void Inspector::ContinueChecks(uint64_t frame, double seconds)
         for (int i = 0; i < StHooked; ++i)
             used += r.Calls(i) > 0;
         const double frames = static_cast<double>(frame - checkFrame_);
-        const bool good = r.timers * 10 >= StHooked * 8 && static_cast<double>(r.Seen()) > frames * 0.8 && static_cast<double>(r.Seen()) < frames * 1.2;
-        add("Timing the engine", good, std::to_string(r.timers) + " of " + std::to_string(static_cast<int>(StHooked)) + " timers in place, " + std::to_string(used) +
+        const bool good = r.timers * 10 >= r.wanted * 8 && static_cast<double>(r.Seen()) > frames * 0.8 && static_cast<double>(r.Seen()) < frames * 1.2;
+        add("Timing the engine", good, std::to_string(r.timers) + " of " + std::to_string(r.wanted) + " timers in place, " + std::to_string(used) +
             " used just now, " + std::to_string(r.Seen()) + " of " + std::to_string(frame - checkFrame_) + " frames seen");
         for (const std::string& note : r.notes)
             checks_.push_back({ "", Check::Info, note });

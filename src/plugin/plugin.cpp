@@ -68,7 +68,7 @@ static void ToggleRecording()
     }
     std::string error;
     if (!g_game->StartRecording(true, error))
-        Notice(error);
+        Notice(error.empty() ? "Recording could not start." : error);
 }
 
 static std::string Banner()
@@ -123,6 +123,7 @@ static void OnMessage(F4SEMessage* message)
     options.toggleKey = ReadKey(ini, "ToggleKey", "F7", &g_toggleKey);
     options.recordKey = ReadKey(ini, "RecordKey", "F8", &g_recordKey);
     options.record = &ToggleRecording;
+    options.closing = [] { g_game->StopRecording(); };
     options.banner = &Banner;
     options.drawBanner = &Inspector::DrawBanner;
     options.fontSize = static_cast<float>(GetPrivateProfileIntA("Main", "FontSize", 0, ini.c_str()));
@@ -133,6 +134,7 @@ static void OnMessage(F4SEMessage* message)
         g_inspector->Draw(open, frame, seconds);
     };
     done = true;
+    g_game->TimersInUse();
     Log(overlay::Attach(chain, g_game->Window(), std::move(options)) ? "Ready. Press the key set in EngineInspector.ini (F7 unless changed)." : "Could not attach to the game's window.");
 }
 

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -350,14 +351,49 @@ static std::string DateAndTime(const char* format)
     return text;
 }
 
+static std::vector<std::string> ModulesInGameFolder()
+{
+    std::vector<std::string> names;
+    char exe[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, exe, MAX_PATH);
+    const std::string game = Lower(fs::path(exe).parent_path().string());
+    HMODULE modules[1024];
+    DWORD bytes = 0;
+    if (EnumProcessModules(GetCurrentProcess(), modules, sizeof modules, &bytes))
+        for (DWORD i = 0; i < std::min<DWORD>(bytes / sizeof(HMODULE), 1024); ++i) {
+            char path[MAX_PATH] = {};
+            GetModuleFileNameA(modules[i], path, MAX_PATH);
+            const std::string lower = Lower(path);
+            if (lower.find("f4se") != std::string::npos || lower.starts_with(game))
+                names.push_back(fs::path(path).filename().string());
+        }
+    return names;
+}
+
 bool Fallout4::StartRecording(bool keep, std::string& error)
 {
     if (!codeMatches_) {
         error = "Recording is off, because the game's code isn't what this mod expects. See EngineInspector.log.";
         return false;
     }
+    const Timers timers = TimersInUse();
     std::scoped_lock hold(watchLock_);
+    if (frame_timer::Running())
+        return true;
     frame_timer::Setup setup;
+    setup.timers = timers;
+    if (timers != Timers::All)
+        setup.notes.push_back(timers == Timers::MainLoop ? "fewer functions are timed, because the game ended during a recording before"
+                                                         : "no functions are timed, because the game ended during recordings before. This shows stutters but not their cause.");
+    if (keep) {
+        std::string local, list, dlls;
+        size_t active = 0;
+        if (ReadText(base_ + kLocalFolder, local, 260) && ReadFile(local + "Plugins.txt", list))
+            active = static_cast<size_t>(std::count(list.begin(), list.end(), '*'));
+        for (const std::string& name : ModulesInGameFolder())
+            dlls += (dlls.empty() ? "" : ", ") + name;
+        setup.notes.push_back(std::to_string(active) + " active plugins; loaded " + dlls);
+    }
     setup.base = base_;
     setup.mainThread = GetWindowThreadProcessId(Window(), nullptr);
     const HWND window = Window();
@@ -390,42 +426,61 @@ bool Fallout4::StartRecording(bool keep, std::string& error)
                 Log("The recording could not be saved.");
         };
     }
-    return frame_timer::Start(counters_, std::move(setup), DateAndTime("%04d-%02d-%02d %02d:%02d:%02d"), error);
+    SaveTimers(true);
+    if (frame_timer::Start(counters_, std::move(setup), DateAndTime("%04d-%02d-%02d %02d:%02d:%02d"), error))
+        return true;
+    SaveTimers(false);
+    return false;
+}
+
+// A small file says whether a recording is running. If it still says so when the game starts, the game went down in the
+// middle of one, and the timers may be why. A second try with the same timers would only end the same way.
+static constexpr const char* kTimersFile = "EngineInspector_recorder.txt";
+
+void Fallout4::SaveTimers(bool recording)
+{
+    SaveText(kTimersFile, "timers=" + std::to_string(timers_) + "\nrecording=" + (recording ? "1" : "0") + "\n");
+}
+
+Timers Fallout4::TimersInUse()
+{
+    if (timers_ < 0) {
+        const std::string text = LoadText(kTimersFile);
+        const size_t at = text.find("timers=");
+        timers_ = at == std::string::npos ? 0 : std::clamp(std::atoi(text.c_str() + at + 7), 0, 2);
+        if (text.find("recording=1") != std::string::npos && timers_ < 2) {
+            ++timers_;
+            Log("The game ended during the last recording, so the next one uses fewer timers.");
+            SaveTimers(false);
+        }
+    }
+    return static_cast<Timers>(timers_);
+}
+
+void Fallout4::UseAllTimers()
+{
+    timers_ = 0;
+    SaveTimers(Recording());
 }
 
 void Fallout4::StopRecording()
 {
     std::scoped_lock hold(watchLock_);
+    if (!frame_timer::Running())
+        return;
     frame_timer::Stop(counters_);
+    SaveTimers(false);
 }
 
 bool Fallout4::Recording() { return frame_timer::Running(); }
 PerfRecording Fallout4::LastRecording() { return frame_timer::Result(); }
+std::vector<PastRecording> Fallout4::Recordings() { return frame_timer::Past(); }
 
 static std::string RegistryText(const char* key, const char* name)
 {
     char text[256] = {};
     DWORD size = sizeof text - 1;
     return RegGetValueA(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_SZ, nullptr, text, &size) == ERROR_SUCCESS ? std::string(Trim(text)) : std::string("unknown");
-}
-
-static std::vector<std::string> ModulesInGameFolder()
-{
-    std::vector<std::string> names;
-    char exe[MAX_PATH] = {};
-    GetModuleFileNameA(nullptr, exe, MAX_PATH);
-    const std::string game = Lower(fs::path(exe).parent_path().string());
-    HMODULE modules[1024];
-    DWORD bytes = 0;
-    if (EnumProcessModules(GetCurrentProcess(), modules, sizeof modules, &bytes))
-        for (DWORD i = 0; i < std::min<DWORD>(bytes / sizeof(HMODULE), 1024); ++i) {
-            char path[MAX_PATH] = {};
-            GetModuleFileNameA(modules[i], path, MAX_PATH);
-            const std::string lower = Lower(path);
-            if (lower.find("f4se") != std::string::npos || lower.starts_with(game))
-                names.push_back(fs::path(path).filename().string());
-        }
-    return names;
 }
 
 std::vector<Check> Fallout4::Checks()
@@ -529,7 +584,7 @@ std::string Fallout4::EarlierFiles()
         add(path, 250'000, false);
     for (const fs::path& path : Recent(folder, "engineinspector_performance_", 6))
         add(path, 400'000, false);
-    for (const fs::path& path : Recent(folder, "engineinspector_previous", 1))
+    for (const fs::path& path : Recent(folder, "engineinspector_previous", 3))
         add(path, 60'000, true);
     for (const char* name : { "f4se.log", "Buffout4.log" })
         add(folder + name, 60'000, true);
@@ -565,6 +620,11 @@ std::string Fallout4::SaveText(const std::string& fileName, const std::string& t
     const std::string folder = UserFolder() + "F4SE\\";
     std::error_code error;
     fs::create_directories(fs::path(folder + fileName).parent_path(), error);
+    if (fileName == "EngineInspector_test_report.txt" && !reportSaved_) {   // keep the ones of other sessions
+        reportSaved_ = true;
+        const std::string older = folder + "EngineInspector_test_report_before_" + DateAndTime("%04d-%02d-%02d_%02d-%02d-%02d") + ".txt";
+        fs::rename(folder + fileName, older, error);
+    }
     std::ofstream out(folder + fileName, std::ios::binary);
     out << text;
     out.close();

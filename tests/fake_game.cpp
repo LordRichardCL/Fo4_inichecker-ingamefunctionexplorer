@@ -254,11 +254,56 @@ static bool Has(const std::string& text, const char* part)
 
 static void (*g_handler)(F4SEMessage*);
 
+static int g_launch;               // 0: the full test. 1 to 3: short sessions after each other, the first two "crash"
+
+static std::vector<std::string> Recordings(const fs::path& user)
+{
+    std::vector<std::string> names;
+    for (const auto& file : fs::directory_iterator(user / "F4SE"))
+        if (const std::string name = file.path().filename().string(); name.starts_with("EngineInspector_performance_"))
+            names.push_back(name);
+    std::sort(names.begin(), names.end());
+    return names;
+}
+
+static void ShortSession(const fs::path& user)
+{
+    const fs::path log = user / "F4SE" / "EngineInspector.log";
+    CHECK(Has(Text(log), "Ready."));
+    CHECK_EQUAL(Has(Text(log), "so the next one uses fewer timers"), g_launch > 1);
+    Press(VK_F8);
+    CHECK(Has(Text(log), g_launch == 1 ? "Recording started with 41 of 41 timers." : g_launch == 2 ? "Recording started with 29 of 29 timers." : "Recording started with 0 of 0 timers."));
+    CHECK_EQUAL(At(kStages[StActor].offset)[0] == 0x48, g_launch > 1);
+    CHECK_EQUAL(At(kStages[StFrame].offset)[0] == 0xE9, g_launch < 3);
+    if (g_launch == 1) {
+        Frames(800);                           // long enough for a first save, which has to survive the "crash"
+        CHECK(WaitFor([&] { return Recordings(user).size() == 1; }));
+        return;
+    }
+    Frames(80);
+    g_hitch = true;
+    Frames(20);
+    if (g_launch == 2)
+        return;
+    CHECK(Has(Text(user / "F4SE" / "EngineInspector_previous_2.log"), "41 of 41"));
+    DestroyWindow(g_window);                   // quits without stopping the recording
+    const auto files = Recordings(user);
+    CHECK_EQUAL(files.size(), 2u);
+    const std::string text = Text(user / "F4SE" / files.back());
+    CHECK(Has(text, "no functions are timed"));
+    CHECK(Has(text, "Frames are measured from picture to picture"));
+    CHECK(Has(text, "1 active plugins; loaded "));
+    CHECK(Has(text, "ms instead of"));
+    CHECK(Has(Text(user / "F4SE" / "EngineInspector_recorder.txt"), "recording=0"));
+}
+
 static bool RunMain(const fs::path& plugin, const fs::path& data)
 {
     g_base = reinterpret_cast<uint64_t>(GetModuleHandleA(nullptr));
     const fs::path game = fs::path(g_out) / "game", user = fs::path(g_out) / "user", local = fs::path(g_out) / "local";
-    fs::remove_all(game), fs::remove_all(user), fs::remove_all(local);
+    fs::remove_all(game), fs::remove_all(local);
+    if (g_launch < 2)
+        fs::remove_all(user);
     const fs::path plugins = game / "Data" / "F4SE" / "Plugins";
     fs::create_directories(plugins / "EngineInspector");
     fs::create_directories(user);
@@ -353,7 +398,10 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     *reinterpret_cast<void**>(At(0x5AA4388)) = &player;
     fs::create_directories(user / "F4SE");
     std::ofstream(user / "F4SE" / "crash-2026-12-27-10-00-00.log") << "Fallout 4 v1.10.163\nUnhandled exception somewhere\n";
-    std::ofstream(user / "F4SE" / "EngineInspector.log") << "the session before\n";
+    if (!g_launch) {
+        std::ofstream(user / "F4SE" / "EngineInspector.log") << "the session before\n";
+        std::ofstream(user / "F4SE" / "EngineInspector_test_report.txt") << "the first round\n";
+    }
 
     // The first message can come before there is a window.
     F4SEMessage message{ "F4SE", 0, 0, nullptr };
@@ -402,6 +450,11 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(Has(text, "2 of 3 samples match"));
     CHECK(Has(text, "Trying again later"));
     CHECK(Has(text, "Ready."));
+
+    if (g_launch) {
+        ShortSession(user);
+        return true;
+    }
 
     // 4. Use it.
     CHECK(!Shown());
@@ -526,9 +579,13 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     for (const LONG x : { 602, 592, 612, 622 })     // Test, then Run the checks
         if (timers() < 2) {
             Click(x, 96), Click(180, 172);
-            WaitFor([&] { return timers() == 2 || fs::exists(test); });
+            WaitFor([&] { return timers() == 2; });
         }
-    CHECK(WaitFor([&] { return fs::exists(test); }));
+    CHECK(WaitFor([&] { return Has(Text(test), "PASS"); }));
+    bool kept = false;
+    for (const auto& file : fs::directory_iterator(user / "F4SE"))
+        kept |= file.path().filename().string().starts_with("EngineInspector_test_report_before_") && Has(Text(file.path()), "the first round");
+    CHECK(kept);
     Frames(10);
     Picture("game_10_test.ppm");
     text = Text(test);
@@ -600,11 +657,36 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
 
 int main(int argc, char** argv)
 {
-    if (argc != 4)
+    if (argc != 4 && argc != 5)
         return 2;
+    g_launch = argc == 5 ? std::atoi(argv[4]) : 0;
     setvbuf(stdout, nullptr, _IONBF, 0);
     g_out = fs::absolute(argv[3]).string();
     fs::create_directories(g_out);
-    RunMain(fs::absolute(argv[1]), fs::absolute(argv[2]));
+    const std::string plugin = fs::absolute(argv[1]).string(), data = fs::absolute(argv[2]).string(), again = (fs::path(g_out) / "again").string();
+    char exe[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, exe, MAX_PATH);
+    RunMain(plugin, data);
+    if (g_launch == 1 || g_launch == 2) {
+        const int failed = Finish();
+        TerminateProcess(GetCurrentProcess(), failed ? 1 : 77);   // as sudden as a crash
+    }
+    if (!g_launch) {                           // three more sessions; none of them ends its recording
+        DestroyWindow(g_window);
+        for (const int launch : { 1, 2, 3 }) {
+            std::printf("session %d\n", launch);
+            const std::string line = "\"" + std::string(exe) + "\" \"" + plugin + "\" \"" + data + "\" \"" + again + "\" " + std::to_string(launch);
+            std::string copy = line;
+            STARTUPINFOA start{};
+            start.cb = sizeof start;
+            PROCESS_INFORMATION process{};
+            CHECK(CreateProcessA(nullptr, copy.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &start, &process));
+            WaitForSingleObject(process.hProcess, 120000);
+            DWORD code = 0;
+            GetExitCodeProcess(process.hProcess, &code);
+            CHECK_EQUAL(code, static_cast<DWORD>(launch == 3 ? 0 : 77));
+            CloseHandle(process.hProcess), CloseHandle(process.hThread);
+        }
+    }
     return Finish();                           // leaves with the plugin loaded and its hooks in place, like the game
 }

@@ -323,6 +323,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM w, LPARAM l)
             g_options.record();
         return 0;
     }
+    if (message == WM_DESTROY && g_options.closing)
+        g_options.closing();
     if (!g_open)
         return Forward(window, message, w, l);
 

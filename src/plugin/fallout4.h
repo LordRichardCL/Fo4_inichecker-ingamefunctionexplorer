@@ -37,6 +37,9 @@ public:
     void StopRecording() override;
     bool Recording() override;
     PerfRecording LastRecording() override;
+    std::vector<PastRecording> Recordings() override;
+    Timers TimersInUse() override;
+    void UseAllTimers() override;
     std::vector<Check> Checks() override;
     std::string Facts() override;
     std::string EarlierFiles() override;
@@ -50,6 +53,9 @@ private:
     bool codeMatches_ = false;              // call counters and timers stay off without this
     int samples_ = 0, sameSamples_ = 0;
     int settingsFound_ = 0;
+    int timers_ = -1;                       // Timers; -1: not looked up yet
+    bool reportSaved_ = false;
+    void SaveTimers(bool recording);
     CallCounters counters_;
     mutable std::mutex watchLock_;          // also for the hooks of the timers
     std::unordered_map<uint32_t, uint64_t> watched_;   // function index -> address

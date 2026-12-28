@@ -49,6 +49,9 @@ public:
     virtual void StopRecording() = 0;
     virtual bool Recording() = 0;
     virtual PerfRecording LastRecording() = 0;
+    virtual std::vector<PastRecording> Recordings() = 0;        // of this session, without the ones that weren't kept
+    virtual Timers TimersInUse() = 0;                           // fewer after the game went down while recording
+    virtual void UseAllTimers() = 0;
 
     virtual std::vector<Check> Checks() = 0;                    // what the plugin can tell about itself and the PC
     virtual std::string Facts() = 0;                            // version, log and loaded mods, for a test report

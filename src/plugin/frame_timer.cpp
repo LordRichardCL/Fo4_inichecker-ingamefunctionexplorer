@@ -38,6 +38,7 @@ double g_unit = 1;                             // ticks per ms
 
 std::mutex g_lock;
 PerfRecording g_recording;
+std::vector<PastRecording> g_past;             // finished ones
 Setup g_setup;
 
 int64_t Ticks()
@@ -51,11 +52,26 @@ void Save(bool wait)
 {
     if (!g_setup.save)
         return;
-    std::thread writer([copy = g_recording, save = g_setup.save] { save(copy); });
+    // Two can be on their way at once, and the older one must not end up on top.
+    static std::mutex one;
+    static uint64_t written, last;
+    std::thread writer([copy = g_recording, save = g_setup.save, number = ++last] {
+        std::scoped_lock hold(one);
+        if (number > written)
+            written = number, save(copy);
+    });
     if (wait)
         writer.join();
     else
         writer.detach();
+}
+
+PastRecording Summary(const PerfRecording& r)
+{
+    PastRecording p{ r.title, r.Seconds(), {} };
+    for (int i = 0; i < StCount; ++i)
+        p.calls[static_cast<size_t>(i)] = r.Calls(i);
+    return p;
 }
 
 void EndFrame(int64_t now)
@@ -79,7 +95,7 @@ void EndFrame(int64_t now)
         g_setup.describe(frame);
     if (Stutter* stutter = g_recording.Add(frame); stutter && g_setup.place)
         stutter->place = g_setup.place();
-    if (static_cast<double>(now - g_saved) / g_unit > 60000) {   // a crash loses a minute at most
+    if (static_cast<double>(now - g_saved) / g_unit > (g_saved == g_started ? 10000 : 30000)) {   // what a crash can lose at most
         g_saved = now;
         Save(false);
     }
@@ -216,12 +232,16 @@ bool Start(CallCounters& hooks, Setup setup, const std::string& title, std::stri
 
     PerfRecording fresh;
     fresh.title = title;
+    fresh.notes = setup.notes;
     const uint64_t base = setup.base;
     bool frames = false;
     Log("Recording: adding timers");           // first, so the log shows it if the game doesn't survive
     for (int i = 0; i < StHooked; ++i) {
         const Stage& stage = kStages[static_cast<size_t>(i)];
         std::string why;
+        if (!HasTimer(i, setup.timers))
+            continue;
+        ++fresh.wanted;
         if (hooks.Wrap(base + stage.offset, stage.size, g_code + static_cast<size_t>(i) * kWrapper, &g_links->original[i], why)) {
             ++fresh.timers;
             frames |= i == StFrame;
@@ -256,7 +276,7 @@ bool Start(CallCounters& hooks, Setup setup, const std::string& title, std::stri
     g_running = true;
     {
         std::scoped_lock hold(g_lock);
-        Log("Recording started with " + std::to_string(g_recording.timers) + " of " + std::to_string(static_cast<int>(StHooked)) + " timers.");
+        Log("Recording started with " + std::to_string(g_recording.timers) + " of " + std::to_string(g_recording.wanted) + " timers.");
         for (const std::string& note : g_recording.notes)
             Log("  " + note);
     }
@@ -280,7 +300,18 @@ void Stop(CallCounters& hooks)
         Log("Some timers could not be removed: " + error);
     std::scoped_lock hold(g_lock);
     Log("Recording stopped. " + std::to_string(g_recording.Seen()) + " frames, " + std::to_string(g_recording.StutterCount()) + " stutters.");
+    if (g_setup.save)
+        g_past.push_back(Summary(g_recording));
     Save(true);
+}
+
+std::vector<PastRecording> Past()
+{
+    std::scoped_lock hold(g_lock);
+    std::vector<PastRecording> all = g_past;
+    if (g_running && g_setup.save)
+        all.push_back(Summary(g_recording));
+    return all;
 }
 
 bool Running() { return g_running; }

@@ -55,6 +55,21 @@ const std::array<Stage, StCount> kStages = { {
 
 const char* StageLabel(int stage) { return stage >= 0 && stage < StCount ? kStages[static_cast<size_t>(stage)].label : "Unknown"; }
 
+bool HasTimer(int stage, Timers timers)
+{
+    if (stage < 0 || stage >= StHooked || timers == Timers::None)
+        return false;
+    if (timers == Timers::All)
+        return true;
+    switch (stage) {               // these run often, or on several threads at once
+    case StActor: case StPipItem: case StPipRemove: case StPipCompare: case StFileWait: case StRead: case StTextureWait:
+    case StUnpack: case StShaders: case StWorkers: case StWorkersEnd: case StShot:
+        return false;
+    default:
+        return true;
+    }
+}
+
 static size_t U(int i) { return static_cast<size_t>(i); }
 
 Stutter* PerfRecording::Add(const PerfFrame& measured)

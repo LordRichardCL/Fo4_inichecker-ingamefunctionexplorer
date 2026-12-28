@@ -14,12 +14,15 @@ struct Setup {
     std::function<void(PerfFrame&)> describe;               // fills in the menu, shader and ignore marks
     std::function<Place()> place;
     std::function<void(const PerfRecording&)> save;         // now and then, and at the end; may take its time
+    Timers timers = Timers::All;
+    std::vector<std::string> notes;
 };
 
 bool Start(CallCounters& hooks, Setup setup, const std::string& title, std::string& error);
 void Stop(CallCounters& hooks);
 bool Running();
 PerfRecording Result();            // a copy of the current recording, or the last one
+std::vector<PastRecording> Past();                          // all of this session that were meant to be kept
 struct Progress { double seconds = 0; int stutters = 0; };
 Progress Now();
 

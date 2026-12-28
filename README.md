@@ -51,6 +51,10 @@ Everything is on the **Test** tab:
 **If the game crashes,** start it again and save the report. It then includes the log of the session that crashed, and the
 crash log if you use a crash logger such as Buffout 4.
 
+If it went down during a recording, the next recording times fewer functions, and after a second time only the frames. So
+you get a result either way. **Time everything again** on the Performance tab undoes that. Recordings are saved every 30
+seconds and when you quit. The report from an earlier session is kept under a name with `before` and the date.
+
 Your Windows user name is left out where it's part of a folder name. Look the file over before you post it in public.
 
 ### If something goes wrong

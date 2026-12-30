@@ -165,7 +165,19 @@ int main(int argc, char** argv)
             f.ms += 31, f.cost[StPipItem] = { 31, 0, 190 };
         r.Add(f);
     }
-    r.Report();
+    r.kept = true;
+    fo4::SpeedTest t;                          // made up: 2.1 ms faster with god rays off
+    t.setting = "bVolumetricLightingEnable:Display", t.first = "1", t.second = "0";
+    t.readers = t.readersWatched = 4, t.readerCalls = 9000;
+    for (int i = 0; !t.Done(); ++i) {
+        PerfFrame f;
+        const float noise = static_cast<float>(i * 7919 % 13) / 20;
+        f.cost[StPresent] = { (t.Second() ? 7.f : 9.f) + noise, 0, 1 }, f.cost[StDrawWorld] = { t.Second() ? 3.1f : 3.2f, 0, 1 }, f.cost[StFrame] = { 1, 0, 1 };
+        f.ms = f.cost[StPresent].ms + f.cost[StDrawWorld].ms + 1;
+        t.Add(f);
+    }
+    game.tests.push_back(t);
+    game.files["EngineInspector_history.tsv"] = "2026-12-28 14:05:00\t612\t58.1\t34.0\t16.7\t41\t2100\t212\t\n2026-12-28 14:31:10\t598\t59.4\t42.5\t16.7\t22\t900\t212\tfDirShadowDistance:Display 14000 > 3000\n";
     inspector.Show(Inspector::TabPerformance);
     frames(40);
     Save(out + "7_performance.ppm");

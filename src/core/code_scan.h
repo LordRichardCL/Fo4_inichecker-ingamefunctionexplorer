@@ -59,6 +59,19 @@ void ReadTables(const uint8_t* image, uint64_t imageSize, uint64_t address, cons
 // or 0; the caller must check that it can be read.
 bool DecodeJump(const uint8_t* code, uint64_t address, uint64_t& target, uint64_t& slot);
 
+// Where functions start and end according to the exe itself. Windows needs that list to handle errors, so it's always
+// right. Small functions that call nothing aren't in it.
+class FunctionBounds {
+public:
+    enum Place { Start, Inside, Unlisted };
+    void Read(const uint8_t* image, uint64_t imageSize);
+    size_t Count() const { return bounds_.size(); }
+    Place At(uint32_t offset) const;
+
+private:
+    std::vector<std::pair<uint32_t, uint32_t>> bounds_;   // sorted
+};
+
 // Whether a 5-byte jump can be placed at the start of a function without breaking it. Gives a reason when it can't.
 bool CanDetour(const uint8_t* code, uint32_t size, std::string& reason);
 

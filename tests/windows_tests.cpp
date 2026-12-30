@@ -568,7 +568,14 @@ static void EngineFrame(void*)
         }
         CHECK(caught);
     }
+    // Twelve arguments, eight of them on the stack.
+    CHECK_EQUAL((Engine<uint64_t>(StTasks, uint64_t(1), 2.0, uint64_t(3), uint64_t(4), uint64_t(5), 6.0, uint64_t(7), uint64_t(8), uint64_t(9), uint64_t(10), uint64_t(11), uint64_t(12))), 123456789101112ull);
     Engine<void>(StDraw);
+}
+
+static uint64_t ManyArguments(uint64_t a, double b, uint64_t c, uint64_t d, uint64_t e, double f, uint64_t g, uint64_t h, uint64_t i, uint64_t j, uint64_t k, uint64_t l)
+{
+    return a == 1 && b == 2 && c == 3 && d == 4 && e == 5 && f == 6 && g == 7 && h == 8 && i == 9 && j == 10 && k == 11 && l == 12 ? 123456789101112ull : 0;
 }
 
 static void TestFrameTimer()
@@ -581,6 +588,7 @@ static void TestFrameTimer()
     for (int i = 0; i < StHooked; ++i)
         PutJump(i, reinterpret_cast<void*>(+[] { ++g_enginePieces; }));
     PutJump(StFrame, reinterpret_cast<void*>(&EngineFrame));
+    PutJump(StTasks, reinterpret_cast<void*>(&ManyArguments));
     PutJump(StScripts, reinterpret_cast<void*>(+[](uint64_t a, uint64_t b, uint64_t c, uint64_t d) {
         CHECK(a == 1 && b == 2 && c == 3 && d == 4);
         Busy(3);
@@ -628,6 +636,7 @@ static void TestFrameTimer()
         s.base = reinterpret_cast<uint64_t>(g_engine);
         s.mainThread = GetCurrentThreadId();
         s.place = [] { return Place{ true, true, 0x77, 1, 2, 3 }; };
+        s.allowed = [](uint32_t offset) { return offset != kStages[StGarbage].offset; };    // as if the list were wrong about one
         s.save = [&saved](const PerfRecording& r) { saved = r.Report(); };
         return s;
     };
@@ -645,7 +654,10 @@ static void TestFrameTimer()
         const PerfRecording r = frame_timer::Result();
         for (const std::string& note : r.notes)
             std::printf("  %s\n", note.c_str());
-        CHECK_EQUAL(r.timers, static_cast<int>(StHooked));
+        CHECK_EQUAL(r.timers, static_cast<int>(StHooked) - 1);
+        CHECK_EQUAL(r.wanted, static_cast<int>(StHooked));
+        CHECK(saved.find("NiObjectGarbage::Update]. The game has no function that starts there.") != std::string::npos);
+        CHECK_EQUAL(r.Calls(StTasks), 79u);
         CHECK_EQUAL(r.Seen(), 79u);
         CHECK_EQUAL(r.Calls(StScripts), 79u);
         CHECK_EQUAL(r.Calls(StActor), 79u);

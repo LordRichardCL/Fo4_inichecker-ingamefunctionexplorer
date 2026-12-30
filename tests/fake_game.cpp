@@ -6,6 +6,7 @@
 // Usage: fake_game <EngineInspector.dll> <data folder> <work folder>
 #include "../src/core/function_db.h"
 #include "../src/core/ini_file.h"
+#include "../src/core/function_db.h"
 #include "../src/core/perf.h"
 #include "../src/plugin/f4se.h"
 #include "check.h"
@@ -67,6 +68,18 @@ static constexpr uint32_t kOnIdle = 0xD38E60, kAllocate = 0x1B0EFD0;
 static bool g_hitch;               // the next frame has to attach new cells
 static void AttachCells() { Sleep(g_hitch ? 150 : 0); }
 static void OtherWork() {}
+static constexpr uint32_t kGodRays = 0x38C9EE8, kGodRaysReader = 0x2878580;
+static bool g_busy;                // the drawing takes real time, and more of it with god rays
+static void Wait(double ms)
+{
+    LARGE_INTEGER unit, start, now;
+    QueryPerformanceFrequency(&unit);
+    QueryPerformanceCounter(&start);
+    do
+        QueryPerformanceCounter(&now);
+    while (static_cast<double>(now.QuadPart - start.QuadPart) * 1000 < ms * static_cast<double>(unit.QuadPart));
+}
+static void DrawWorld() { Wait(!g_busy ? 0 : *At(kGodRays + 8) ? 5 : 4); }
 static void Run(int stage) { reinterpret_cast<void (*)()>(At(kStages[static_cast<size_t>(stage)].offset))(); }
 
 static void PlaceCode(uint32_t classTable)
@@ -87,11 +100,16 @@ static void PlaceCode(uint32_t classTable)
         uint8_t* at = At(stage.offset);
         VirtualProtect(at, stage.size, PAGE_EXECUTE_READWRITE, &old);
         std::memset(at, 0x90, stage.size);
-        void (*body)() = i == StAttach ? &AttachCells : &OtherWork;
+        void (*body)() = i == StAttach ? &AttachCells : i == StDrawWorld ? &DrawWorld : &OtherWork;
         const uint8_t code[] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 };       // mov rax, body; jmp rax
         std::memcpy(at, code, sizeof code);
         std::memcpy(at + 2, &body, 8);
     }
+
+    // What reads the god rays setting.
+    VirtualProtect(At(kGodRaysReader), 24, PAGE_EXECUTE_READWRITE, &old);
+    std::memset(At(kGodRaysReader), 0x90, 24);
+    At(kGodRaysReader)[23] = 0xC3;
 
     // Another "mod" has replaced MemoryManager::Allocate: a jump to a stub, and from there into its DLL.
     uint8_t* stub = nullptr;
@@ -138,6 +156,8 @@ static void Frame()
     CHECK(reinterpret_cast<int (*)()>(At(kOnIdle))() == 1234);   // the "game" runs its loop, counted or not
     CHECK(g_ran == before + 1);
     Run(StScripts);
+    Run(StDrawWorld);
+    reinterpret_cast<void (*)()>(At(kGodRaysReader))();
     if (g_hitch)
         std::thread([] { Run(StAttach); }).join(), g_hitch = false;
     ID3D11Texture2D* back = nullptr;
@@ -254,6 +274,25 @@ static bool Has(const std::string& text, const char* part)
 
 static void (*g_handler)(F4SEMessage*);
 
+// The exe's own list of functions, as large as the real one and in the same place in its header.
+static void PlaceFunctionList(const fs::path& data)
+{
+    FunctionDatabase functions;
+    std::string error;
+    CHECK(functions.Load((data / "fo4_functions.bin").string(), error));
+    constexpr uint32_t kList = 0x6600000;
+    auto* list = reinterpret_cast<RUNTIME_FUNCTION*>(At(kList));
+    DWORD old, count = 0;
+    for (uint32_t f = 0; f < functions.Count(); ++f)
+        if (functions.Size(f) >= 16)
+            list[count++] = { functions.Offset(f), functions.Offset(f) + functions.Size(f), { 0x65FFF00 } };
+    auto* header = reinterpret_cast<IMAGE_NT_HEADERS64*>(g_base + static_cast<uint64_t>(reinterpret_cast<IMAGE_DOS_HEADER*>(g_base)->e_lfanew));
+    IMAGE_DATA_DIRECTORY& directory = header->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+    VirtualProtect(&directory, sizeof directory, PAGE_READWRITE, &old);
+    directory = { kList, count * static_cast<DWORD>(sizeof(RUNTIME_FUNCTION)) };
+    CHECK(kList + directory.Size < 0x6A00000);
+}
+
 static int g_launch;               // 0: the full test. 1 to 3: short sessions after each other, the first two "crash"
 
 static std::vector<std::string> Recordings(const fs::path& user)
@@ -289,10 +328,13 @@ static void ShortSession(const fs::path& user)
     DestroyWindow(g_window);                   // quits without stopping the recording
     const auto files = Recordings(user);
     CHECK_EQUAL(files.size(), 2u);
+    const std::string history = Text(user / "F4SE" / "EngineInspector_history.tsv");
+    CHECK_EQUAL(ParseHistory(history).size(), 1u);             // from the first session, which was long enough and "crashed"
     const std::string text = Text(user / "F4SE" / files.back());
     CHECK(Has(text, "no functions are timed"));
     CHECK(Has(text, "Frames are measured from picture to picture"));
     CHECK(Has(text, "1 active plugins; loaded "));
+    CHECK(Has(text, "Settings changed since the recording before: fUpdateBudgetMS:Papyrus 1.5 > 3.5"));
     CHECK(Has(text, "ms instead of"));
     CHECK(Has(Text(user / "F4SE" / "EngineInspector_recorder.txt"), "recording=0"));
 }
@@ -343,11 +385,12 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
         return false;
 
     // 2. The game starts up.
-    float budget = 3.5f;
+    float budget = g_launch == 2 ? 1.5f : 3.5f;
     uint32_t bits;
     std::memcpy(&bits, &budget, 4);
     AddSetting(g_ini, 0x36D4898, "iNumHWThreads:General", 8);
     AddSetting(g_prefs, 0x36D9B48, "uGridsToLoad:General", 7);
+    AddSetting(g_prefs, kGodRays, "bVolumetricLightingEnable:Display", 1);
     // The offsets of these two come from the real list.
     uint32_t settingOffset = 0;                // ends up as the last one's
     std::string settings = Text(data / "fo4_settings.tsv");
@@ -375,6 +418,7 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(table != std::string::npos);
     const size_t row = tables.rfind('\n', table) + 1;
     PlaceCode(static_cast<uint32_t>(std::strtoul(tables.c_str() + row, nullptr, 16)));
+    PlaceFunctionList(data);
     {   // fingerprints of the stand-in's own code, one of them wrong, as if a mod had changed that function
         std::ofstream out(plugins / "EngineInspector" / "fo4_fingerprints.tsv");
         for (const uint32_t offset : { kOnIdle, kOnIdle + 8, kAllocate }) {
@@ -574,12 +618,40 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     Frames(60);
     Picture("game_9_performance.ppm");
 
+    // A speed test. The stand-in needs 1 ms less for a frame without god rays.
+    for (const LONG x : { 293, 280, 310 })
+        if (!Has(Text(log), "Speed test: bVol"))
+            Click(x, 125);
+    CHECK(Has(Text(log), "Speed test: bVolumetricLightingEnable:Display, 1 against 0"));
+    Frames(30);
+    CHECK_EQUAL(*At(kGodRays + 8), 1);         // nothing happens while the window is open
+    Press(VK_F7);
+    g_busy = true;
+    const ULONGLONG limit = GetTickCount64() + 150000;
+    bool other = false;
+    for (int i = 0; Text(log).find("Speed test over") == std::string::npos && GetTickCount64() < limit; ++i)
+        for (int n = 0; n < 50; ++n)
+            Frame(), other |= !*At(kGodRays + 8);
+    g_busy = false;
+    CHECK(other);
+    CHECK_EQUAL(*At(kGodRays + 8), 1);         // back to what it was
+    CHECK_EQUAL(At(kGodRaysReader)[0], 0x90);
+    Picture("game_11_speed_test_done.ppm");
+    text = Text(user / "F4SE" / "EngineInspector_speed_tests.txt");
+    std::printf("--- the speed test\n%s---\n", text.c_str());
+    CHECK(Has(text, "0 is faster"));
+    CHECK(Has(text, "Drawing the world and menus"));
+    CHECK(!Has(text, "ran 0 times"));
+    Press(VK_F7);
+    Frames(40);
+    Picture("game_12_speed_test.ppm");
+
     const fs::path test = user / "F4SE" / "EngineInspector_test_report.txt";
     const auto timers = [&] { const std::string l = Text(log); size_t n = 0; for (size_t at = 0; (at = l.find("adding timers", at)) != std::string::npos; ++at) ++n; return n; };
     for (const LONG x : { 602, 592, 612, 622 })     // Test, then Run the checks
-        if (timers() < 2) {
+        if (timers() < 3) {
             Click(x, 96), Click(180, 172);
-            WaitFor([&] { return timers() == 2; });
+            WaitFor([&] { return timers() == 3; });
         }
     CHECK(WaitFor([&] { return Has(Text(test), "PASS"); }));
     bool kept = false;
@@ -591,6 +663,9 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     text = Text(test);
     CHECK(Has(text, "PASS  Game code is 1.10.163: 2 of 3"));
     CHECK(Has(text, "PASS  Your INI files can be read"));
+    CHECK(Has(text, "PASS  The function list fits your game"));
+    CHECK(Has(text, "done  Finish one speed test"));
+    CHECK(Has(text, "bVolumetricLightingEnable:Display: 1 against 0"));
     CHECK(Has(text, "PASS  INI lines with a known answer"));
     CHECK(Has(text, "PASS  A setting can be changed and put back"));
     CHECK(Has(text, "PASS  Counting calls"));

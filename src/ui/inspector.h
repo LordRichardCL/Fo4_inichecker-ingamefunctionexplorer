@@ -63,6 +63,10 @@ private:
     void DrawWatches();
     void DrawPatches();
     void DrawPerformance();
+    void DrawRecording();
+    void DrawSpeedTests();
+    void DrawHistory();
+    void StartSpeedTest(const SettingInfo& s, const std::string& other, std::string& status);
     void DrawTest();
     void DrawHelp();
     void RefreshRecording();
@@ -120,9 +124,10 @@ private:
 
     PerfRecording recording_;                              // refreshed twice a second while its tab is open
     double recordingRead_ = -1;
-    std::string recordingStatus_, trialTitle_;             // trialTitle_: the short one made by the checks
+    std::string recordingStatus_, misfits_;                // misfits_: functions that the exe says start elsewhere
+    std::vector<HistoryRow> history_;
 
-    static constexpr int kQuestions = 9, kTasks = 7;
+    static constexpr int kQuestions = 9, kTasks = 8;
     std::vector<Check> checks_;
     int checkStep_ = -1;                                   // -1: not running
     double checkTime_ = 0;

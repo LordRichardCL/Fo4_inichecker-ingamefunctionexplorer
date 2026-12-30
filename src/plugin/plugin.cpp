@@ -60,6 +60,11 @@ static void Notice(const std::string& text)
 
 static void ToggleRecording()
 {
+    if (g_game->SpeedTesting()) {
+        g_game->StopRecording();
+        Notice("Speed test stopped. The setting has its old value again.");
+        return;
+    }
     if (g_game->Recording()) {
         g_game->StopRecording();
         const PerfRecording done = g_game->LastRecording();
@@ -73,6 +78,12 @@ static void ToggleRecording()
 
 static std::string Banner()
 {
+    if (g_game->SpeedTesting()) {
+        if (const std::string line = g_game->SpeedTestLine(); !line.empty())
+            return line;
+        if (const auto tests = g_game->SpeedTests(); !tests.empty())
+            Notice("Speed test done. " + g_toggleKey + ", Performance shows the result.");
+    }
     if (g_game->Recording()) {
         const auto now = frame_timer::Now();
         char text[128];
@@ -142,7 +153,7 @@ extern "C" __declspec(dllexport) bool F4SEPlugin_Query(const F4SEInterface* f4se
 {
     info->infoVersion = 1;
     info->name = "EngineInspector";
-    info->version = 3;
+    info->version = 4;
     return !f4se->isEditor && f4se->runtimeVersion == kRuntime_1_10_163;
 }
 

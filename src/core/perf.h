@@ -2,11 +2,12 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace fo4 {
 
-// Parts of the engine that get timed. Each takes at most four arguments, which the timing code depends on.
+// Parts of the engine that get timed. None takes more than twelve arguments, which the timing code depends on.
 enum class StageKind : uint8_t { Work, Wait, Sign };   // Sign: only there to see what the player did
 struct Stage {
     uint32_t offset, size;         // in the exe
@@ -63,6 +64,7 @@ public:
     static constexpr size_t kMaxStutters = 400, kMaxFrames = 2'000'000;
 
     std::string title;             // date and time
+    bool kept = false;             // false for the short ones that tests make
     std::vector<std::string> notes;
     int timers = 0, wanted = 0;    // how many functions are really timed, and how many should have been
 
@@ -105,6 +107,21 @@ const char* StageLabel(int stage);
 // Which functions get a timer. If the game goes down while recording, the next session uses fewer.
 enum class Timers : int { All = 0, MainLoop = 1, None = 2 };
 bool HasTimer(int stage, Timers timers);
+
+// One line per recording that stays when the game closes, to compare sessions with each other. That's the only way to
+// judge a setting that the game reads when it starts.
+struct HistoryRow {
+    std::string title;
+    double seconds = 0;
+    float fps = 0, lowFps = 0, middle = 0;     // average, slowest 1%, frame time in ms
+    int stutters = 0, plugins = 0;
+    double lost = 0;                           // ms in stutters
+    std::string changes;                       // settings that differ from the recording before
+};
+std::vector<HistoryRow> ParseHistory(std::string_view text);
+std::string FormatHistory(const std::vector<HistoryRow>& rows);
+// What differs between two lists of "name<tab>value" lines.
+std::string DescribeChanges(std::string_view before, std::string_view after, size_t limit = 12);
 
 struct PastRecording {
     std::string title;

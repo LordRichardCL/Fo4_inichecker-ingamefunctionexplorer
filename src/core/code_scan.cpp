@@ -196,6 +196,43 @@ void ReadTables(const uint8_t* image, uint64_t imageSize, uint64_t address, cons
     });
 }
 
+void FunctionBounds::Read(const uint8_t* image, uint64_t imageSize)
+{
+    bounds_.clear();
+    const auto number = [&](uint64_t at) {
+        uint32_t n = 0;
+        if (at + 4 <= imageSize)
+            std::memcpy(&n, image + at, 4);
+        return n;
+    };
+    const uint64_t header = number(0x3C);
+    if (number(header) != 0x4550 || (number(header + 24) & 0xFFFF) != 0x20B)     // "PE", 64-bit
+        return;
+    const uint64_t list = number(header + 24 + 112 + 3 * 8), size = number(header + 24 + 112 + 3 * 8 + 4);
+    if (!list || list + size > imageSize)
+        return;
+    for (uint64_t at = list; at + 12 <= list + size; at += 12) {
+        const uint32_t begin = number(at), end = number(at + 4), unwind = number(at + 8);
+        if (!begin || end <= begin)
+            continue;
+        const bool more = unwind & 1 || (unwind < imageSize && image[unwind] >> 3 & 4);   // a further piece of the one before
+        if (more && !bounds_.empty() && bounds_.back().second == begin)
+            bounds_.back().second = end;
+        else if (!more)
+            bounds_.emplace_back(begin, end);
+    }
+    std::sort(bounds_.begin(), bounds_.end());
+}
+
+FunctionBounds::Place FunctionBounds::At(uint32_t offset) const
+{
+    auto after = std::upper_bound(bounds_.begin(), bounds_.end(), std::make_pair(offset, ~0u));
+    if (after == bounds_.begin())
+        return Unlisted;
+    --after;
+    return after->first == offset ? Start : offset < after->second ? Inside : Unlisted;
+}
+
 bool CanDetour(const uint8_t* code, uint32_t size, std::string& reason)
 {
     if (size < 5) {

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(EngineInspector VERSION 0.3.1 LANGUAGES C CXX)
+project(EngineInspector VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,7 +24,7 @@ if(NOT WIN32)
   target_include_directories(decoder PUBLIC tests/not_windows)
 endif()
 
-add_library(core STATIC src/core/ini_file.cpp src/core/setting_db.cpp src/core/ini_check.cpp src/core/function_db.cpp src/core/code_scan.cpp src/core/perf.cpp)
+add_library(core STATIC src/core/ini_file.cpp src/core/setting_db.cpp src/core/ini_check.cpp src/core/function_db.cpp src/core/code_scan.cpp src/core/perf.cpp src/core/speed_test.cpp)
 target_link_libraries(core PUBLIC decoder)
 
 add_library(ui STATIC src/ui/inspector.cpp ${imgui_SOURCE_DIR}/imgui.cpp ${imgui_SOURCE_DIR}/imgui_draw.cpp

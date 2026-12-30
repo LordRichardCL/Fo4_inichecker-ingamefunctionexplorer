@@ -87,6 +87,7 @@ static const char* const kTaskText[] = {
     "Pick up some items, then open the Pip-Boy",
     "Use a workshop at a settlement",
     "Save the game",
+    "Finish one speed test: god rays, on the Performance tab",
 };
 
 Inspector::Inspector(GameLink& game) : game_(game)
@@ -574,6 +575,15 @@ void Inspector::DrawSetting(const SettingInfo& s)
                 settingStatus_ = "Back to how it was.";
             }
         }
+        if (s.use != SettingUse::None) {
+            ImGui::SameLine();
+            ImGui::BeginDisabled(game_.Recording() || Checking());
+            if (ImGui::Button("Speed test"))
+                StartSpeedTest(s, tryValue_, settingStatus_);
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("Switches between the value now and the one you typed while you play, and measures which is faster.");
+        }
         Muted(settingStatus_.empty() ? "The game reads many settings only when it starts or loads an area, so a change may not show." : settingStatus_);
     }
     DrawReaders(s);
@@ -856,8 +866,9 @@ void Inspector::RefreshRecording()
     LoadAnswers();
     if (Checking())
         return;
-    if (PerfRecording latest = game_.LastRecording(); !latest.title.empty() && latest.title != trialTitle_)
+    if (PerfRecording latest = game_.LastRecording(); latest.kept)
         recording_ = std::move(latest);
+    history_ = ParseHistory(game_.LoadText("EngineInspector_history.tsv"));
     PastRecording sum;                         // of everything recorded in this session
     for (const PastRecording& r : game_.Recordings()) {
         sum.seconds += r.seconds;
@@ -868,6 +879,7 @@ void Inspector::RefreshRecording()
     const bool now[kTasks] = {
         all >= 600, sum.calls[StAttach] > 0, sum.calls[StInterior] > 0, sum.calls[StShot] > 0,
         sum.calls[StPipBoy] > 0, sum.calls[StWorkshop] > 0, sum.calls[StSave] > 0,
+        [this] { const auto tests = game_.SpeedTests(); return std::any_of(tests.begin(), tests.end(), [](const SpeedTest& t) { return t.Done(); }); }(),
     };
     bool changed = all - played_ >= 10;        // the time counts after a restart, too
     played_ = all;
@@ -878,21 +890,35 @@ void Inspector::RefreshRecording()
         SaveAnswers();
 }
 
+void Inspector::StartSpeedTest(const SettingInfo& s, const std::string& other, std::string& status)
+{
+    status.clear();
+    if (game_.StartSpeedTest(data_->functions, s, other, status))
+        status = "Speed test ready. Close this window, stand still and keep looking at one spot for about 80 seconds. The setting gets its old value back by itself.";
+}
+
 void Inspector::DrawPerformance()
 {
-    const bool on = game_.Recording();
+    const bool on = game_.Recording(), testing = game_.SpeedTesting();
     ImGui::BeginDisabled(Checking());
-    if (ImGui::Button(on ? "Stop recording" : "Start recording")) {
+    if (ImGui::Button(testing ? "Stop the speed test" : on ? "Stop recording" : "Start recording")) {
         recordingStatus_.clear();
-        if (on)
+        if (on || testing)
             game_.StopRecording();
         else
             game_.StartRecording(true, recordingStatus_);
         recordingRead_ = -1;
     }
+    // A first speed test that is sure to show something. Only from on to off: the game may not be ready for the opposite.
+    const SettingInfo* rays = data_->settings.Find("bVolumetricLightingEnable", "Display");
+    if (!on && rays && game_.LiveValue(*rays).value_or("") == "1") {
+        ImGui::SameLine();
+        if (ImGui::Button("Speed test: god rays on or off"))
+            StartSpeedTest(*rays, "0", recordingStatus_);
+    }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    Muted(on ? "Close this window and play. Time with it open doesn't count." : "Or press F8 while you play. Finds out what the game was doing when it stuttered.");
+    Muted(testing ? "Close this window and stand still." : on ? "Close this window and play. Time with it open doesn't count." : "F8 starts a recording while you play.");
     if (!recordingStatus_.empty())
         Wrapped(recordingStatus_);
     if (const Timers timers = game_.TimersInUse(); timers != Timers::All) {
@@ -903,28 +929,91 @@ void Inspector::DrawPerformance()
         ImGui::SameLine();
         Muted("If you only quit without stopping the recording, that's safe.");
     }
-    if (recording_.title.empty() || !recording_.Frames()) {
+    ImGui::BeginChild("results");
+    ImGui::SeparatorText("Last recording");
+    DrawRecording();
+    ImGui::SeparatorText("Speed tests");
+    DrawSpeedTests();
+    ImGui::SeparatorText("Compare your recordings");
+    DrawHistory();
+    ImGui::EndChild();
+}
+
+void Inspector::DrawSpeedTests()
+{
+    const auto tests = game_.SpeedTests();
+    if (tests.empty())
+        Wrapped("Does a setting make the game faster? Pick one on the Settings tab, type another value and press Speed test. "
+                "The game then switches between both values while you stand still, and you get the difference. Use a save you don't "
+                "mind losing: a few settings may not like being changed while playing.");
+    for (size_t i = tests.size(); i-- > 0;) {
+        const SpeedTest& t = tests[i];
+        Text(t.setting + ": " + t.first + " against " + t.second);
+        Wrapped(t.Verdict());
+        const auto parts = t.Parts();
+        for (size_t p = 0; p < parts.size() && p < 5; ++p) {
+            char text[200];
+            std::snprintf(text, sizeof text, "   %+.2f ms  %s%s", parts[p].time.change, StageLabel(parts[p].stage), parts[p].elsewhere ? " (other threads)" : "");
+            Muted(text);
+        }
         ImGui::Spacing();
+    }
+}
+
+void Inspector::DrawHistory()
+{
+    if (history_.empty()) {
+        Wrapped("For settings that the game only reads when it starts: record, change the INI file, restart, and record the same "
+                "walk again. Both recordings then show up here, with the settings that changed in between.");
+        return;
+    }
+    if (!ImGui::BeginTable("history", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH))
+        return;
+    ImGui::TableSetupColumn("Recording", ImGuiTableColumnFlags_WidthStretch, 1.7f);
+    ImGui::TableSetupColumn("Length", ImGuiTableColumnFlags_WidthStretch, 0.7f);
+    ImGui::TableSetupColumn("Fps", ImGuiTableColumnFlags_WidthStretch, 0.6f);
+    ImGui::TableSetupColumn("Slowest 1%", ImGuiTableColumnFlags_WidthStretch, 0.9f);
+    ImGui::TableSetupColumn("Stutters a minute", ImGuiTableColumnFlags_WidthStretch, 1.3f);
+    ImGui::TableSetupColumn("Changed since the one before", ImGuiTableColumnFlags_WidthStretch, 4);
+    ImGui::TableHeadersRow();
+    for (size_t i = history_.size(), shown = 0; i-- > 0 && shown < 30; ++shown) {
+        const HistoryRow& h = history_[i];
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        Text(h.title.substr(0, 16));
+        ImGui::TableNextColumn();
+        ImGui::Text("%d:%02d", static_cast<int>(h.seconds) / 60, static_cast<int>(h.seconds) % 60);
+        ImGui::TableNextColumn();
+        ImGui::Text("%.0f", h.fps);
+        ImGui::TableNextColumn();
+        ImGui::Text("%.0f", h.lowFps);
+        ImGui::TableNextColumn();
+        ImGui::Text("%.1f", h.seconds > 0 ? h.stutters * 60 / h.seconds : 0);
+        ImGui::TableNextColumn();
+        Wrapped(h.changes.empty() ? "-" : h.changes);
+    }
+    ImGui::EndTable();
+}
+
+void Inspector::DrawRecording()
+{
+    if (recording_.title.empty() || !recording_.Frames()) {
         Wrapped("Nothing recorded yet. A recording times " + std::to_string(static_cast<int>(StCount)) + " parts of the engine: scripts, NPCs, loading, physics, menus and "
-                "drawing. Play as you normally do for a few minutes, then come back here.");
-        Wrapped("Each recording is also saved as a text file in Documents\\My Games\\Fallout4\\F4SE.");
+                "drawing. Play as you normally do for a few minutes, then come back here to see what caused the stutters.");
         return;
     }
 
     char text[256];
     std::snprintf(text, sizeof text, "%.0f fps on average, %.0f in the slowest 1%%", recording_.AverageFps(), recording_.LowFps(0.01));
-    ImGui::Spacing();
     Text(text);
     std::snprintf(text, sizeof text, "%d stutters in %d:%02d of play. Longest frame %.0f ms. Loading isn't counted.", recording_.StutterCount(),
                   static_cast<int>(recording_.Seconds()) / 60, static_cast<int>(recording_.Seconds()) % 60, recording_.Percentile(1));
     Muted(text);
-    ImGui::BeginChild("results");
-    ImGui::SeparatorText("What caused the stutters");
     const auto causes = recording_.Causes();
     if (causes.empty())
         Muted("No stutters yet.");
     else if (ImGui::BeginTable("causes", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
-        ImGui::TableSetupColumn("Part of the game", ImGuiTableColumnFlags_WidthStretch, 4);
+        ImGui::TableSetupColumn("What caused the stutters", ImGuiTableColumnFlags_WidthStretch, 4);
         ImGui::TableSetupColumn("Stutters", ImGuiTableColumnFlags_WidthStretch, 1);
         ImGui::TableSetupColumn("Time lost", ImGuiTableColumnFlags_WidthStretch, 1);
         ImGui::TableSetupColumn("Longest frame", ImGuiTableColumnFlags_WidthStretch, 1);
@@ -942,9 +1031,9 @@ void Inspector::DrawPerformance()
         }
         ImGui::EndTable();
     }
-    ImGui::SeparatorText("Where the time goes in an average frame");
+    ImGui::Spacing();
     if (ImGui::BeginTable("parts", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH)) {
-        ImGui::TableSetupColumn("Part of the game", ImGuiTableColumnFlags_WidthStretch, 4);
+        ImGui::TableSetupColumn("Where the time goes in an average frame", ImGuiTableColumnFlags_WidthStretch, 4);
         ImGui::TableSetupColumn("Main thread", ImGuiTableColumnFlags_WidthStretch, 1.5f);
         ImGui::TableSetupColumn("Other threads", ImGuiTableColumnFlags_WidthStretch, 1.5f);
         ImGui::TableHeadersRow();
@@ -967,7 +1056,6 @@ void Inspector::DrawPerformance()
     }
     for (const std::string& note : recording_.notes)
         Muted(note);
-    ImGui::EndChild();
 }
 
 // ---- Test -----------------------------------------------------------------------------------------------------------
@@ -1028,6 +1116,8 @@ void Inspector::ContinueChecks(uint64_t frame, double seconds)
         int read = 0;
         for (const IniSource& s : inis_)
             read += s.file.readable;
+        misfits_.clear();
+        checks_.push_back(game_.CheckFunctions(data_->functions, misfits_));
         add("Your INI files can be read", read >= 2, std::to_string(read) + " files, " + std::to_string(report_.findings.size()) + " lines");
         const std::vector<IniSource> sample = { { ParseIni("Fallout4Custom.ini", "[General]\nbUseThreadedParticleSystem=1\niFakeSetting=1\n"), IniRole::Custom } };
         const Report r = fo4::CheckInis(sample, data_->settings);
@@ -1105,7 +1195,6 @@ void Inspector::ContinueChecks(uint64_t frame, double seconds)
             break;
         game_.StopRecording();
         const PerfRecording r = game_.LastRecording();
-        trialTitle_ = r.title;
         int used = 0;
         for (int i = 0; i < StHooked; ++i)
             used += r.Calls(i) > 0;
@@ -1147,7 +1236,7 @@ void Inspector::DrawTest()
     Muted(testStatus_.empty() ? "Everything on this page, your recordings and any crash log, in one file." : testStatus_);
     ImGui::BeginChild("test");
     ImGui::SeparatorText("1. Automatic checks. Keep this window open, about 10 seconds");
-    ImGui::BeginDisabled(Checking());
+    ImGui::BeginDisabled(Checking() || game_.SpeedTesting());
     if (ImGui::Button(Checking() ? "Checking..." : checks_.empty() ? "Run the checks" : "Run them again"))
         StartChecks();
     ImGui::EndDisabled();
@@ -1203,6 +1292,10 @@ void Inspector::DrawHelp()
     ImGui::SeparatorText("Performance");
     Wrapped("A recording times " + std::to_string(static_cast<int>(StCount)) + " parts of the engine while you play and notes what grew when a frame took too long. It "
             "costs a little speed itself, and it stops completely when you stop it.");
+    ImGui::SeparatorText("Speed tests");
+    Wrapped("A speed test switches a setting between two values 16 times and compares neighbouring stretches of 4 seconds. "
+            "It says \"no real difference\" unless the change is bigger than the usual ups and downs. It works for settings the "
+            "game reads while playing. For the others, compare two recordings.");
     ImGui::SeparatorText("Where this comes from");
     Wrapped("Names, addresses and links between functions come from the community's Fallout 4 decompilation, for game "
             "version 1.10.163. \"Never used\" means no code there refers to the setting. A setting that is only "
@@ -1231,6 +1324,8 @@ void Inspector::SaveTestReport()
         text += "Not scanned.\n";
     for (const CodePatch& p : patches_)
         text += Address(p.offset) + "\t" + KindName(p.kind) + "\t" + p.owner + "\t" + (p.kind == CodePatch::Table ? p.entry : data_->functions.Name(p.function)) + "\n";
+    if (!misfits_.empty())
+        text += title("Functions in the list that the game says start elsewhere") + misfits_;
     text += title("Call counters");
     for (const WatchSample& s : samples_)
         text += data_->functions.Name(s.function) + "\t" + std::to_string(s.calls) + " calls\t" + std::to_string(rates_[s.function].perFrame) + " per frame\n";

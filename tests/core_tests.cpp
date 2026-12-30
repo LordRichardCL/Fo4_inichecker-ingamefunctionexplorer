@@ -1,6 +1,9 @@
 #include "../src/core/code_scan.h"
 #include "../src/core/ini_check.h"
 #include "../src/core/perf.h"
+#include "../src/core/speed_test.h"
+
+#include <random>
 #include "check.h"
 #include "fake_db.h"
 
@@ -364,6 +367,113 @@ static void TestPerformance()
     CHECK(PerfRecording().Report().find("Nothing was recorded") != std::string::npos);
 }
 
+// A whole speed test at about 60 fps, with noise, a slow drift and a stutter now and then.
+static SpeedTest RunSpeedTest(std::mt19937& random, float effect, bool capped)
+{
+    std::normal_distribution<float> noise(0, 1.2f), blockNoise(0, 0.15f);
+    SpeedTest t;
+    t.setting = "bTest:Display", t.first = "1", t.second = "0", t.date = "today";
+    t.readers = t.readersWatched = 1, t.readerCalls = 5;
+    float mood = 0, drift = 0;
+    for (int i = 0; !t.Done() && i < 200000; ++i) {
+        if (i % 60 == 0)
+            mood = blockNoise(random);
+        drift += 0.0003f;                      // 1.5 ms over the test, seven times the effect looked for
+        PerfFrame f;
+        f.cost[StDrawWorld].ms = std::max(1.f, 8 + mood + drift + noise(random) + (t.Second() ? effect : 0));
+        f.cost[StPresent].ms = capped ? std::max(0.f, 16.67f - f.cost[StDrawWorld].ms) : 6.f;
+        f.ms = f.cost[StDrawWorld].ms + f.cost[StPresent].ms;
+        if (i % 500 == 250)
+            f.ms += 90, f.cost[StAttach].ms = 90;
+        if (i % 1000 == 100)
+            f.menu = true, f.ms = 500;         // paused: doesn't count
+        const bool second = t.Second();
+        CHECK_EQUAL(t.Add(f), t.Done() || t.Second() != second);
+    }
+    CHECK(t.Done());
+    return t;
+}
+
+static void TestSpeedTest()
+{
+    int seconds = 0;
+    for (int b = 0; b < SpeedTest::kBlocks; b += 2) {
+        CHECK(SpeedTest::UsesSecond(b) != SpeedTest::UsesSecond(b + 1));
+        seconds += SpeedTest::UsesSecond(b);
+    }
+    CHECK_EQUAL(seconds, SpeedTest::kPairs / 2);
+    CHECK(!SpeedTest::UsesSecond(0));          // starts with the value that is in use
+
+    std::mt19937 random(4);
+    int wrong = 0, wrongParts = 0, found = 0;
+    constexpr int kRuns = 200;
+    for (int i = 0; i < kRuns; ++i) {
+        const SpeedTest nothing = RunSpeedTest(random, 0, false);
+        wrong += nothing.Verdict().find("No real difference") == std::string::npos;
+        wrongParts += static_cast<int>(nothing.Parts().size());
+        const SpeedTest half = RunSpeedTest(random, -0.5f, false);
+        found += half.Verdict().find("0 is faster") != std::string::npos;
+        CHECK(half.FrameTime().change < -0.2 && half.FrameTime().change > -0.8);
+    }
+    std::printf("speed tests without any effect: %d of %d called one, %d parts; with 0.5 ms: %d of %d found\n", wrong, kRuns, wrongParts, found, kRuns);
+    CHECK(wrong <= kRuns * 8 / 100);
+    CHECK(wrongParts <= 3);
+    CHECK(found >= kRuns * 95 / 100);
+
+    SpeedTest capped = RunSpeedTest(random, -2, true);
+    CHECK(capped.Verdict().find("No real difference in frame rate") != std::string::npos);
+    CHECK(capped.Verdict().find("less per frame with 0") != std::string::npos);
+    CHECK(capped.Verdict().find("Turn off V-Sync") != std::string::npos);
+    CHECK(!capped.Parts().empty() && capped.Report().find("Drawing the world and menus") != std::string::npos);
+    CHECK_EQUAL(capped.Progress(), 1.0);
+    capped.readerCalls = 0;
+    CHECK(capped.Verdict().find("didn't look at this setting") != std::string::npos);
+    CHECK(SpeedTest().Verdict().find("stopped") != std::string::npos);
+}
+
+static void TestHistory()
+{
+    HistoryRow a{ "2026-12-30 20:00:00", 600, 58.1f, 40, 16.7f, 12, 210, 900.5, "" }, b = a;
+    b.title = "2026-12-30 21:00:00", b.changes = "fA:B 1 > 2; iC:D 3 > 4";
+    const auto rows = ParseHistory(FormatHistory({ a, b }));
+    CHECK_EQUAL(rows.size(), 2u);
+    CHECK_EQUAL(rows[0].title, a.title);
+    CHECK_EQUAL(rows[0].changes, "");
+    CHECK_EQUAL(rows[1].changes, b.changes);
+    CHECK_EQUAL(rows[1].stutters, 12);
+    CHECK_EQUAL(rows[1].plugins, 210);
+    CHECK(ParseHistory("# x\nbroken\n\n").empty());
+    CHECK_EQUAL(DescribeChanges("fA:B\t1\nsame:B\t5\ngone:B\t1\n", "fA:B\t2\nsame:B\t5\nnew:B\t1\n"), "fA:B 1 > 2");
+    CHECK_EQUAL(DescribeChanges("a\t1\nb\t1\nc\t1\n", "a\t2\nb\t2\nc\t2\n", 1), "a 1 > 2; and 2 more");
+    CHECK_EQUAL(DescribeChanges("", "a\t2\n"), "");
+}
+
+static void TestBounds()
+{
+    std::vector<uint8_t> image(0x4000);
+    const auto put = [&](size_t at, uint32_t n) { std::memcpy(&image[at], &n, 4); };
+    put(0x3C, 0x100), put(0x100, 0x4550), put(0x118, 0x20B);
+    put(0x100 + 24 + 112 + 24, 0x2000), put(0x100 + 24 + 112 + 28, 5 * 12);
+    image[0x3010] = 4 << 3 | 1;                // belongs to the piece before it
+    const uint32_t list[][3] = { { 0x1000, 0x1040, 0x3000 }, { 0x1040, 0x1080, 0x3010 }, { 0x1100, 0x1150, 0x3000 }, { 0x1300, 0x1310, 0x3010 }, { 0x1200, 0x1210, 0x3000 } };
+    for (size_t i = 0; i < 5; ++i)
+        for (size_t n = 0; n < 3; ++n)
+            put(0x2000 + i * 12 + n * 4, list[i][n]);
+    FunctionBounds b;
+    b.Read(image.data(), image.size());
+    CHECK_EQUAL(b.Count(), 3u);
+    CHECK_EQUAL(b.At(0x1000), FunctionBounds::Start);
+    CHECK_EQUAL(b.At(0x1040), FunctionBounds::Inside);
+    CHECK_EQUAL(b.At(0x107F), FunctionBounds::Inside);
+    CHECK_EQUAL(b.At(0x1080), FunctionBounds::Unlisted);
+    CHECK_EQUAL(b.At(0x1200), FunctionBounds::Start);
+    CHECK_EQUAL(b.At(0x1300), FunctionBounds::Unlisted);
+    CHECK_EQUAL(b.At(0x500), FunctionBounds::Unlisted);
+    put(0x100 + 24 + 112 + 28, 0x10000);       // a list that runs out of the image
+    b.Read(image.data(), image.size());
+    CHECK_EQUAL(b.Count(), 0u);
+}
+
 int main(int argc, char** argv)
 {
     TestParser();
@@ -374,6 +484,9 @@ int main(int argc, char** argv)
     TestFunctions();
     TestPatches();
     TestPerformance();
+    TestSpeedTest();
+    TestHistory();
+    TestBounds();
     if (argc > 1) {                                    // the real data files
         FunctionDatabase functions;
         SettingDatabase settings;

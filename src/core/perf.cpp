@@ -4,6 +4,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <functional>
+#include <map>
 
 namespace fo4 {
 
@@ -276,6 +277,60 @@ std::string PerfRecording::Report() const
             text += Format("\t\t%.1f main, %.1f other, %u calls: %s\n", c.ms, c.elsewhere, c.calls, StageLabel(parts[i]));
         }
     }
+    return text;
+}
+
+std::vector<HistoryRow> ParseHistory(std::string_view text)
+{
+    std::vector<HistoryRow> rows;
+    while (!text.empty()) {
+        const size_t end = std::min(text.find('\n'), text.size());
+        const std::string line(text.substr(0, end));
+        text.remove_prefix(std::min(end + 1, text.size()));
+        HistoryRow r;
+        char title[32] = {};
+        int length = 0;
+        if (std::sscanf(line.c_str(), "%31[^\t]\t%lf\t%f\t%f\t%f\t%d\t%lf\t%d\t%n", title, &r.seconds, &r.fps, &r.lowFps, &r.middle, &r.stutters, &r.lost,
+                        &r.plugins, &length) < 8)
+            continue;
+        r.title = title;
+        r.changes = length ? line.substr(static_cast<size_t>(length)) : std::string();
+        while (!r.changes.empty() && r.changes.back() == '\r')
+            r.changes.pop_back();
+        rows.push_back(std::move(r));
+    }
+    return rows;
+}
+
+std::string FormatHistory(const std::vector<HistoryRow>& rows)
+{
+    std::string text = "# recording\tseconds\tfps\tslowest 1% fps\tmiddle frame ms\tstutters\tms lost in stutters\tactive plugins\tsettings changed since the one before\n";
+    for (const HistoryRow& r : rows)
+        text += r.title + Format("\t%.0f\t%.1f\t%.1f\t%.2f\t%d\t%.0f\t%d\t", r.seconds, r.fps, r.lowFps, r.middle, r.stutters, r.lost, r.plugins) + r.changes + "\n";
+    return text;
+}
+
+std::string DescribeChanges(std::string_view before, std::string_view after, size_t limit)
+{
+    const auto read = [](std::string_view text) {
+        std::map<std::string, std::string, std::less<>> values;
+        while (!text.empty()) {
+            const size_t end = std::min(text.find('\n'), text.size());
+            const std::string_view line = text.substr(0, end);
+            if (const size_t tab = line.find('\t'); tab != std::string_view::npos)
+                values.emplace(line.substr(0, tab), line.substr(tab + 1));
+            text.remove_prefix(std::min(end + 1, text.size()));
+        }
+        return values;
+    };
+    const auto old = read(before), now = read(after);
+    std::string text;
+    size_t count = 0;
+    for (const auto& [name, value] : now)
+        if (const auto was = old.find(name); was != old.end() && was->second != value && ++count <= limit)
+            text += (count > 1 ? "; " : "") + name + " " + was->second + " > " + value;
+    if (count > limit)
+        text += "; and " + std::to_string(count - limit) + " more";
     return text;
 }
 

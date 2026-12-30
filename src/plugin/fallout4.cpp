@@ -97,6 +97,11 @@ bool Fallout4::CheckCode()
     // Other mods may have changed a few of these functions, so not every one has to match.
     Log("Game code check: " + std::to_string(same) + " of " + std::to_string(total) + " samples match 1.10.163.");
     samples_ = total, sameSamples_ = same;
+    // The real exe lists over 200,000 functions. With that list no timer or counter can end up in the wrong place.
+    bounds_.Read(reinterpret_cast<const uint8_t*>(base_), size_);
+    Log("Functions the game itself lists: " + std::to_string(bounds_.Count()));
+    if (bounds_.Count() < 100000)
+        bounds_ = {};
     codeMatches_ = total > 0 && same * 2 >= total;
     if (!codeMatches_)
         Log("That is too few, so call counters and recording are off. Everything else still works.");
@@ -123,7 +128,7 @@ std::string Fallout4::UserFolder() const
 
 std::string Fallout4::DataFolder() { return PluginFolder() + "EngineInspector"; }
 
-void Fallout4::LearnSettings(SettingDatabase& settings)
+int Fallout4::ForEachSetting(const std::function<void(uint32_t offset, const std::string& key, bool prefs)>& use) const
 {
     int count = 0;
     for (const bool prefs : { false, true }) {
@@ -138,10 +143,16 @@ void Fallout4::LearnSettings(SettingDatabase& settings)
             // Settings that a mod added live outside the exe. They have no place in the list of the game's own.
             if (node.item < base_ || node.item >= base_ + size_ || !Read(node.item + kSettingKey, key) || !ReadText(key, name, 256) || name.empty())
                 continue;
-            settings.Learn(static_cast<uint32_t>(node.item - base_), name, prefs);
+            use(static_cast<uint32_t>(node.item - base_), name, prefs);
             ++count;
         }
     }
+    return count;
+}
+
+void Fallout4::LearnSettings(SettingDatabase& settings)
+{
+    const int count = ForEachSetting([&](uint32_t offset, const std::string& key, bool prefs) { settings.Learn(offset, key, prefs); });
     settingsFound_ = count;
     if (count > 1000)
         settings.SetComplete();
@@ -207,17 +218,11 @@ std::optional<std::string> Fallout4::LiveValue(const SettingInfo& setting)
     }
 }
 
-bool Fallout4::SetValue(const SettingInfo& setting, const std::string& value, std::string& error)
+bool Fallout4::NumberFor(const SettingInfo& setting, const std::string& value, uint32_t& bits, size_t& size, std::string& stored, std::string& error) const
 {
-    const auto now = LiveValue(setting);       // also proves that the setting is where we think it is
-    if (!now) {
-        error = "This setting can't be reached in the running game.";
-        return false;
-    }
-    const uint64_t address = base_ + setting.offset + kSettingValue;
     const char type = setting.key.front();
     std::string warning;
-    const std::string stored = StoredValue(setting.key, value, warning);
+    stored = StoredValue(setting.key, value, warning);
     if (std::string_view("bichuf").find(type) == std::string_view::npos) {
         error = "Only numbers can be changed here.";
         return false;
@@ -226,19 +231,34 @@ bool Fallout4::SetValue(const SettingInfo& setting, const std::string& value, st
         error = type == 'b' ? "Type 1 for on or 0 for off." : type == 'f' ? "Type a number, such as 1.5." : "Type a whole number.";
         return false;
     }
-    bool done;
     if (type == 'f') {
         const float number = std::strtof(stored.c_str(), nullptr);
-        done = WriteMemory(address, &number, sizeof number);
+        std::memcpy(&bits, &number, sizeof bits);
     } else {
-        const uint32_t number = static_cast<uint32_t>(std::strtoll(stored.c_str(), nullptr, 10));
-        done = WriteMemory(address, &number, type == 'i' || type == 'u' ? 4 : 1);
+        bits = static_cast<uint32_t>(std::strtoll(stored.c_str(), nullptr, 10));
     }
-    if (!done)
+    size = type == 'f' || type == 'i' || type == 'u' ? 4 : 1;
+    return true;
+}
+
+bool Fallout4::SetValue(const SettingInfo& setting, const std::string& value, std::string& error)
+{
+    const auto now = LiveValue(setting);       // also proves that the setting is where we think it is
+    if (!now) {
+        error = "This setting can't be reached in the running game.";
+        return false;
+    }
+    uint32_t bits = 0;
+    size_t size = 0;
+    std::string stored;
+    if (!NumberFor(setting, value, bits, size, stored, error))
+        return false;
+    if (!WriteMemory(base_ + setting.offset + kSettingValue, &bits, size)) {
         error = "The game's memory can't be changed there.";
-    else
-        Log("Changed " + setting.key + " from " + *now + " to " + stored);
-    return done;
+        return false;
+    }
+    Log("Changed " + setting.key + " from " + *now + " to " + stored);
+    return true;
 }
 
 bool Fallout4::StartWatch(const FunctionDatabase& functions, uint32_t function, std::string& error)
@@ -249,6 +269,10 @@ bool Fallout4::StartWatch(const FunctionDatabase& functions, uint32_t function, 
     }
     std::scoped_lock hold(watchLock_);
     const uint64_t address = base_ + functions.Offset(function);
+    if (bounds_.Count() && bounds_.At(functions.Offset(function)) == FunctionBounds::Inside) {
+        error = "The game's own list says that this address is in the middle of another function, so it can't be counted.";
+        return false;
+    }
     Log("Start counting " + functions.Name(function));   // first, so the log names it if the game doesn't survive
     if (!counters_.Start(address, functions.Size(function), error)) {
         Log("  " + error);
@@ -298,6 +322,13 @@ std::vector<CodePatch> Fallout4::FindPatches(const FunctionDatabase& functions, 
         std::erase_if(patches, [&](const CodePatch& p) {
             return p.kind == CodePatch::Function && std::any_of(kStages.begin(), kStages.begin() + StHooked, [&](const Stage& s) { return s.offset == functions.Offset(p.function); });
         });
+    {
+        std::scoped_lock test(testLock_);
+        if (testing_)
+            std::erase_if(patches, [&](const CodePatch& p) {
+                return p.kind == CodePatch::Function && std::any_of(testing_->started.begin(), testing_->started.end(), [&](uint64_t a) { return a == base_ + functions.Offset(p.function); });
+            });
+    }
     std::erase_if(patches, [&](const CodePatch& p) { return p.owner == self || (p.kind == CodePatch::Function && watched_.contains(p.function)); });
     Log("Places changed by mods: " + std::to_string(patches.size()));
     return patches;
@@ -376,24 +407,43 @@ bool Fallout4::StartRecording(bool keep, std::string& error)
         error = "Recording is off, because the game's code isn't what this mod expects. See EngineInspector.log.";
         return false;
     }
-    const Timers timers = TimersInUse();
+    TimersInUse();
     std::scoped_lock hold(watchLock_);
     if (frame_timer::Running())
         return true;
+    frame_timer::Setup setup = NewRecording();
+    if (keep) {
+        const std::string date = DateAndTime("%04d-%02d-%02d_%02d-%02d-%02d");
+        const std::string changes = TakeSettings();
+        setup.save = [this, date, changes](const PerfRecording& recording) {
+            if (SaveText("EngineInspector_performance_" + date + ".txt", HideUserNames(recording.Report())).empty())
+                Log("The recording could not be saved.");
+            else
+                SaveHistory(recording, changes);
+        };
+        std::string dlls;
+        for (const std::string& name : ModulesInGameFolder())
+            dlls += (dlls.empty() ? "" : ", ") + name;
+        setup.notes.push_back(std::to_string(ActivePlugins()) + " active plugins; loaded " + dlls);
+        if (!changes.empty())
+            setup.notes.push_back("Settings changed since the recording before: " + changes);
+    }
+    SaveTimers(true);
+    if (frame_timer::Start(counters_, std::move(setup), DateAndTime("%04d-%02d-%02d %02d:%02d:%02d"), error))
+        return true;
+    SaveTimers(false);
+    return false;
+}
+
+frame_timer::Setup Fallout4::NewRecording()
+{
+    const Timers timers = static_cast<Timers>(timers_);
     frame_timer::Setup setup;
     setup.timers = timers;
+    setup.allowed = [this](uint32_t offset) { return Allowed(offset); };
     if (timers != Timers::All)
         setup.notes.push_back(timers == Timers::MainLoop ? "fewer functions are timed, because the game ended during a recording before"
                                                          : "no functions are timed, because the game ended during recordings before. This shows stutters but not their cause.");
-    if (keep) {
-        std::string local, list, dlls;
-        size_t active = 0;
-        if (ReadText(base_ + kLocalFolder, local, 260) && ReadFile(local + "Plugins.txt", list))
-            active = static_cast<size_t>(std::count(list.begin(), list.end(), '*'));
-        for (const std::string& name : ModulesInGameFolder())
-            dlls += (dlls.empty() ? "" : ", ") + name;
-        setup.notes.push_back(std::to_string(active) + " active plugins; loaded " + dlls);
-    }
     setup.base = base_;
     setup.mainThread = GetWindowThreadProcessId(Window(), nullptr);
     const HWND window = Window();
@@ -418,19 +468,192 @@ bool Fallout4::StartRecording(bool keep, std::string& error)
         }
         return place;
     };
-    if (keep) {
-        const std::string name = "EngineInspector_performance_" + DateAndTime("%04d-%02d-%02d_%02d-%02d-%02d") + ".txt";
-        setup.save = [this, name](const PerfRecording& recording) {
-            const std::string path = SaveText(name, HideUserNames(recording.Report()));
-            if (path.empty())
-                Log("The recording could not be saved.");
-        };
+    return setup;
+}
+
+int Fallout4::ActivePlugins() const
+{
+    std::string local, list;
+    return ReadText(base_ + kLocalFolder, local, 260) && ReadFile(local + "Plugins.txt", list) ? static_cast<int>(std::count(list.begin(), list.end(), '*')) : 0;
+}
+
+std::string Fallout4::TakeSettings()
+{
+    std::string now;
+    ForEachSetting([&](uint32_t offset, const std::string& key, bool) {
+        SettingInfo s;
+        s.key = key, s.offset = offset;
+        std::string value = LiveValue(s).value_or("");
+        std::replace_if(value.begin(), value.end(), [](char c) { return c == '\t' || c == '\n' || c == '\r' || c == ';'; }, ' ');
+        now += key + "\t" + value + "\n";
+    });
+    static constexpr const char* kFile = "EngineInspector_last_settings.tsv";
+    const std::string before = LoadText(kFile);
+    SaveText(kFile, now);
+    return DescribeChanges(before, now);
+}
+
+static constexpr const char* kHistoryFile = "EngineInspector_history.tsv";
+static constexpr const char* kSpeedTestFile = "EngineInspector_speed_tests.txt";
+
+void Fallout4::SaveHistory(const PerfRecording& recording, const std::string& changes)
+{
+    if (recording.Seconds() < 5)
+        return;
+    std::vector<HistoryRow> rows = ParseHistory(LoadText(kHistoryFile));
+    std::erase_if(rows, [&](const HistoryRow& r) { return r.title == recording.title; });     // from when it was still running
+    HistoryRow row{ recording.title, recording.Seconds(), recording.AverageFps(), recording.LowFps(0.01), recording.Percentile(0.5), recording.StutterCount(), ActivePlugins(), 0, changes };
+    for (const CauseSum& c : recording.Causes())
+        row.lost += c.lost;
+    rows.push_back(std::move(row));
+    if (rows.size() > 200)
+        rows.erase(rows.begin(), rows.end() - 200);
+    SaveText(kHistoryFile, HideUserNames(FormatHistory(rows)));
+}
+
+// ---- Speed tests ----------------------------------------------------------------------------------------------------
+
+bool Fallout4::StartSpeedTest(const FunctionDatabase& functions, const SettingInfo& setting, const std::string& other, std::string& error)
+{
+    if (!codeMatches_) {
+        error = "Speed tests are off, because the game's code isn't what this mod expects. See EngineInspector.log.";
+        return false;
+    }
+    TimersInUse();
+    std::scoped_lock hold(watchLock_);
+    if (frame_timer::Running()) {
+        error = "Stop the recording first.";
+        return false;
+    }
+    const auto now = LiveValue(setting);
+    auto testing = std::make_unique<Testing>();
+    Testing& t = *testing;
+    t.address = base_ + setting.offset + kSettingValue;
+    std::string stored;
+    if (!now || !NumberFor(setting, other, t.bits[1], t.size, stored, error) || !ReadMemory(t.address, &t.bits[0], t.size)) {
+        if (error.empty())
+            error = "This setting can't be reached in the running game.";
+        return false;
+    }
+    if (std::memcmp(&t.bits[0], &t.bits[1], t.size) == 0) {
+        error = "Type a value that differs from the one in use, " + *now + ".";
+        return false;
+    }
+    t.test.setting = setting.key, t.test.first = *now, t.test.second = stored;
+    t.test.date = DateAndTime("%04d-%02d-%02d %02d:%02d:%02d");
+    t.test.readers = static_cast<int>(setting.readers.size());
+    Log("Speed test: " + setting.key + ", " + *now + " against " + stored);
+    for (const uint32_t offset : setting.readers) {
+        const uint32_t f = functions.Find(offset);
+        if (f == FunctionDatabase::npos || t.readers.size() >= 12 || (bounds_.Count() && bounds_.At(functions.Offset(f)) == FunctionBounds::Inside))
+            continue;
+        const uint64_t address = base_ + functions.Offset(f);
+        uint64_t calls = 0, from = 0;
+        std::string ignored;
+        if (!counters_.Sample(address, calls, from)) {
+            if (!counters_.Start(address, functions.Size(f), ignored))
+                continue;
+            t.started.push_back(address);
+            counters_.Sample(address, calls, from);
+        }
+        t.readers.emplace_back(address, calls);
+    }
+    t.test.readersWatched = static_cast<int>(t.readers.size());
+
+    frame_timer::Setup setup = NewRecording();
+    setup.each = [this](const PerfFrame& frame) {
+        std::scoped_lock hold(testLock_);
+        if (testing_ && testing_->test.Add(frame))
+            WriteMemory(testing_->address, &testing_->bits[testing_->test.Second()], testing_->size);
+    };
+    {
+        std::scoped_lock change(testLock_);
+        testing_ = std::move(testing);
     }
     SaveTimers(true);
-    if (frame_timer::Start(counters_, std::move(setup), DateAndTime("%04d-%02d-%02d %02d:%02d:%02d"), error))
+    if (frame_timer::Start(counters_, std::move(setup), "speed test", error))
         return true;
     SaveTimers(false);
+    EndSpeedTest(false);
     return false;
+}
+
+// Once the timers are off. Puts the value back and keeps the result.
+void Fallout4::EndSpeedTest(bool keep)
+{
+    std::scoped_lock hold(testLock_);
+    if (!testing_)
+        return;
+    Testing& t = *testing_;
+    WriteMemory(t.address, &t.bits[0], t.size);
+    for (const auto& [address, before] : t.readers) {
+        uint64_t calls = 0, from = 0;
+        if (counters_.Sample(address, calls, from) && calls > before)
+            t.test.readerCalls += calls - before;
+    }
+    for (const uint64_t address : t.started)
+        counters_.Stop(address);
+    Log("Speed test over. " + t.test.setting + " is back to " + t.test.first + ". " + t.test.Verdict());
+    if (keep) {
+        if (t.test.Done())
+            SaveText(kSpeedTestFile, LoadText(kSpeedTestFile) + t.test.Report() + "\n");
+        tested_.push_back(std::move(t.test));
+    }
+    testing_.reset();
+}
+
+bool Fallout4::SpeedTesting()
+{
+    std::scoped_lock hold(testLock_);
+    return testing_ != nullptr;
+}
+
+std::vector<SpeedTest> Fallout4::SpeedTests()
+{
+    std::scoped_lock hold(testLock_);
+    return tested_;
+}
+
+std::string Fallout4::SpeedTestLine()
+{
+    bool done;
+    char text[160];
+    {
+        std::scoped_lock hold(testLock_);
+        if (!testing_)
+            return {};
+        const SpeedTest& t = testing_->test;
+        done = t.Done();
+        std::snprintf(text, sizeof text, "SPEED TEST %.0f%%   %s = %s   %.0f s left, stand still", t.Progress() * 100, t.setting.substr(0, t.setting.find(':')).c_str(),
+                      (t.Second() ? t.second : t.first).c_str(), t.SecondsLeft());
+    }
+    if (!done)
+        return text;
+    StopRecording();
+    return {};
+}
+
+Check Fallout4::CheckFunctions(const FunctionDatabase& functions, std::string& list)
+{
+    if (!bounds_.Count())
+        return { "The function list fits your game", Check::Info, "this exe has no list of its own to compare with" };
+    uint32_t starts = 0, inside = 0;
+    for (uint32_t f = 0; f < functions.Count(); ++f) {
+        const auto place = bounds_.At(functions.Offset(f));
+        starts += place == FunctionBounds::Start;
+        if (place == FunctionBounds::Inside && ++inside <= 300) {
+            char at[16];
+            std::snprintf(at, sizeof at, "%X\t", functions.Offset(f));
+            list += at + functions.Name(f) + "\n";
+        }
+    }
+    int timers = 0;
+    for (int i = 0; i < StHooked; ++i)
+        timers += Allowed(kStages[static_cast<size_t>(i)].offset);
+    const bool good = inside * 100ull < functions.Count() && timers == StHooked;
+    return { "The function list fits your game", good ? Check::Passed : Check::Failed,
+             std::to_string(starts) + " of " + std::to_string(functions.Count()) + " start where the game says, " + std::to_string(inside) + " don't, the rest are too small to be listed; " +
+                 std::to_string(timers) + " of " + std::to_string(static_cast<int>(StHooked)) + " timed ones fit" };
 }
 
 // A small file says whether a recording is running. If it still says so when the game starts, the game went down in the
@@ -470,6 +693,7 @@ void Fallout4::StopRecording()
         return;
     frame_timer::Stop(counters_);
     SaveTimers(false);
+    EndSpeedTest(true);
 }
 
 bool Fallout4::Recording() { return frame_timer::Running(); }
@@ -582,6 +806,8 @@ std::string Fallout4::EarlierFiles()
     text += crashes.empty() ? "No crash logs from the last three days.\n" : "";
     for (const fs::path& path : crashes)
         add(path, 250'000, false);
+    for (const char* name : { kHistoryFile, kSpeedTestFile })
+        add(folder + name, 100'000, true);
     for (const fs::path& path : Recent(folder, "engineinspector_performance_", 6))
         add(path, 400'000, false);
     for (const fs::path& path : Recent(folder, "engineinspector_previous", 3))

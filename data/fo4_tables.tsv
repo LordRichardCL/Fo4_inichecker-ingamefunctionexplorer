@@ -2499,6 +2499,7 @@
 2D2F268	EtherealizationEffect
 2D2F468	GuideEffect
 2D300E8	MagicCaster::PostCreationCallback
+2D30108	MagicCaster
 2D30200	ProcessLists::GetActorsFilter
 2D30280	ActorTargetCheck
 2D303F8	MagicTarget

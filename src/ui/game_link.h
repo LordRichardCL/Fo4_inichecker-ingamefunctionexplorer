@@ -2,6 +2,7 @@
 #include "../core/code_scan.h"
 #include "../core/ini_check.h"
 #include "../core/perf.h"
+#include "../core/speed_test.h"
 
 #include <cstdint>
 #include <optional>
@@ -53,6 +54,13 @@ public:
     virtual Timers TimersInUse() = 0;                           // fewer after the game went down while recording
     virtual void UseAllTimers() = 0;
 
+    // Compares the setting's value now with another one while the game is played. It ends by itself, or with
+    // StopRecording; either way the setting gets its value back.
+    virtual bool StartSpeedTest(const FunctionDatabase& functions, const SettingInfo& setting, const std::string& other, std::string& error) = 0;
+    virtual bool SpeedTesting() = 0;
+    virtual std::vector<SpeedTest> SpeedTests() = 0;            // finished ones of this session, newest last
+
+    virtual Check CheckFunctions(const FunctionDatabase& functions, std::string& list) = 0;   // against the exe's own list
     virtual std::vector<Check> Checks() = 0;                    // what the plugin can tell about itself and the PC
     virtual std::string Facts() = 0;                            // version, log and loaded mods, for a test report
     virtual std::string EarlierFiles() = 0;                     // recent recordings, crash logs and the log of the last session

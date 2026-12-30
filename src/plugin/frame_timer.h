@@ -13,6 +13,8 @@ struct Setup {
     uint32_t mainThread = 0;       // until Main::OnIdle shows which one it is
     std::function<void(PerfFrame&)> describe;               // fills in the menu, shader and ignore marks
     std::function<Place()> place;
+    std::function<void(const PerfFrame&)> each;             // after every frame
+    std::function<bool(uint32_t offset)> allowed;           // whether a function really starts there
     std::function<void(const PerfRecording&)> save;         // now and then, and at the end; may take its time
     Timers timers = Timers::All;
     std::vector<std::string> notes;

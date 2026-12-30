@@ -95,6 +95,8 @@ void EndFrame(int64_t now)
         g_setup.describe(frame);
     if (Stutter* stutter = g_recording.Add(frame); stutter && g_setup.place)
         stutter->place = g_setup.place();
+    if (g_setup.each)
+        g_setup.each(frame);
     if (static_cast<double>(now - g_saved) / g_unit > (g_saved == g_started ? 10000 : 30000)) {   // what a crash can lose at most
         g_saved = now;
         Save(false);
@@ -143,8 +145,10 @@ void Exit(int stage, int64_t* slot)
 // change. The wrappers therefore keep all of them, both on the way in and on the way out. They have a stack frame that
 // Windows knows about, so crash loggers and exceptions can look through them.
 
-constexpr size_t kWrapper = 512, kPage = 0x10000;
-constexpr uint32_t kFrame = 0xE8, kSaved = 0x20, kSavedFloats = 0x60, kSlot = 0xC0;
+// Arguments beyond the fourth are on the stack, where the wrapper's own frame would hide them. It passes on eight of
+// them, whether they exist or not: reading a little more of the caller's stack does no harm.
+constexpr size_t kWrapper = 1024, kPage = 0x10000;
+constexpr uint32_t kStackArguments = 0x20, kSaved = 0x60, kSavedFloats = 0xA0, kSlot = 0x100, kFrame = 0x108;
 struct Links { void* enter; void* exit; void* original[StCount]; };
 uint8_t* g_code;                               // kPage of code, then kPage of data
 Links* g_links;
@@ -161,7 +165,7 @@ int WriteWrapper(uint8_t* to, int stage)
     const auto registers = [&](bool save) {
         const int plain[] = { 0, 1, 2, 8, 9, 10, 11 };       // rax rcx rdx r8 r9 r10 r11
         for (int i = 0; i < 7; ++i)
-            put({ plain[i] >= 8 ? 0x4C : 0x48, save ? 0x89 : 0x8B, 0x44 | (plain[i] & 7) << 3, 0x24, static_cast<int>(kSaved) + i * 8 });
+            put({ plain[i] >= 8 ? 0x4C : 0x48, save ? 0x89 : 0x8B, 0x84 | (plain[i] & 7) << 3, 0x24 }), number(kSaved + static_cast<uint32_t>(i) * 8);
         for (int i = 0; i < 6; ++i) {                         // xmm0 to xmm5
             put({ 0x0F, save ? 0x29 : 0x28, 0x84 | i << 3, 0x24 });
             number(kSavedFloats + static_cast<uint32_t>(i) * 16);
@@ -174,6 +178,10 @@ int WriteWrapper(uint8_t* to, int stage)
     };
     put({ 0x48, 0x81, 0xEC }), number(kFrame);                // sub rsp, frame
     registers(true);
+    for (uint32_t i = 0; i < 8; ++i) {
+        put({ 0x48, 0x8B, 0x84, 0x24 }), number(kFrame + 8 + kStackArguments + i * 8);   // mov rax, [caller's]
+        put({ 0x48, 0x89, 0x84, 0x24 }), number(kStackArguments + i * 8);                // mov [ours], rax
+    }
     note(&g_links->enter);
     registers(false);
     callThrough(&g_links->original[stage]);
@@ -232,6 +240,7 @@ bool Start(CallCounters& hooks, Setup setup, const std::string& title, std::stri
 
     PerfRecording fresh;
     fresh.title = title;
+    fresh.kept = static_cast<bool>(setup.save);
     fresh.notes = setup.notes;
     const uint64_t base = setup.base;
     bool frames = false;
@@ -242,6 +251,10 @@ bool Start(CallCounters& hooks, Setup setup, const std::string& title, std::stri
         if (!HasTimer(i, setup.timers))
             continue;
         ++fresh.wanted;
+        if (setup.allowed && !setup.allowed(stage.offset)) {
+            fresh.notes.push_back("not timed: " + std::string(stage.label) + " [" + stage.function + "]. The game has no function that starts there.");
+            continue;
+        }
         if (hooks.Wrap(base + stage.offset, stage.size, g_code + static_cast<size_t>(i) * kWrapper, &g_links->original[i], why)) {
             ++fresh.timers;
             frames |= i == StFrame;

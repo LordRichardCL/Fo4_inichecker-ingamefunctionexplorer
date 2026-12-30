@@ -1,10 +1,13 @@
 #pragma once
 #include "../ui/game_link.h"
 #include "call_counter.h"
+#include "frame_timer.h"
 
 #include <windows.h>
 #include <dxgi.h>
 
+#include <functional>
+#include <memory>
 #include <mutex>
 #include <unordered_map>
 
@@ -40,6 +43,11 @@ public:
     std::vector<PastRecording> Recordings() override;
     Timers TimersInUse() override;
     void UseAllTimers() override;
+    bool StartSpeedTest(const FunctionDatabase& functions, const SettingInfo& setting, const std::string& other, std::string& error) override;
+    bool SpeedTesting() override;
+    std::vector<SpeedTest> SpeedTests() override;
+    std::string SpeedTestLine();            // for the corner of the screen; also ends a test that is done
+    Check CheckFunctions(const FunctionDatabase& functions, std::string& list) override;
     std::vector<Check> Checks() override;
     std::string Facts() override;
     std::string EarlierFiles() override;
@@ -56,6 +64,27 @@ private:
     int timers_ = -1;                       // Timers; -1: not looked up yet
     bool reportSaved_ = false;
     void SaveTimers(bool recording);
+    FunctionBounds bounds_;                 // the exe's own list of functions; empty when it has none to speak of
+    bool Allowed(uint32_t offset) const { return !bounds_.Count() || bounds_.At(offset) == FunctionBounds::Start; }
+    frame_timer::Setup NewRecording();      // needs watchLock_
+    bool NumberFor(const SettingInfo& setting, const std::string& value, uint32_t& bits, size_t& size, std::string& stored, std::string& error) const;
+    int ForEachSetting(const std::function<void(uint32_t offset, const std::string& key, bool prefs)>& use) const;   // how many
+    int ActivePlugins() const;
+    void EndSpeedTest(bool keep);
+    void SaveHistory(const PerfRecording& recording, const std::string& changes);
+    std::string TakeSettings();             // notes all values now, and says what changed since the last time
+
+    struct Testing {                        // a speed test that is running
+        SpeedTest test;
+        uint64_t address = 0;
+        uint32_t bits[2] = {};
+        size_t size = 0;
+        std::vector<std::pair<uint64_t, uint64_t>> readers;   // address, calls before
+        std::vector<uint64_t> started;      // counters that weren't on yet
+    };
+    mutable std::mutex testLock_;
+    std::unique_ptr<Testing> testing_;
+    std::vector<SpeedTest> tested_;
     CallCounters counters_;
     mutable std::mutex watchLock_;          // also for the hooks of the timers
     std::unordered_map<uint32_t, uint64_t> watched_;   // function index -> address

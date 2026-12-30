@@ -1,4 +1,4 @@
-# Fallout 4 1.10.163 INI settings, from f4_decomp 3a69ff05057d20471ef0bd81cc7dba98ae47e6a1. Built by tools/build_database.py; do not edit.
+# Fallout 4 1.10.163 INI settings, from f4_decomp cd27b1b2ed6682f63bcf45d86d1a9aa11750cd2b. Built by tools/build_database.py; do not edit.
 # key	offset	collection	use	default	readers	note
 	36D85D8	prefs	read		186730	
 	36D85F0	prefs	read		180A80	

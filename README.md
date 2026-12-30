@@ -1,6 +1,6 @@
 # Fallout 4 Engine Inspector
 
-An in-game window for Fallout 4 that answers five questions:
+An in-game window for Fallout 4 that answers six questions:
 
 - **Do my INI tweaks do anything?** Every line of your INI files is checked against the game's own code and against the
   value the running game is using.
@@ -8,6 +8,8 @@ An in-game window for Fallout 4 that answers five questions:
   restarting.
 - **What is the game doing?** Search the game's 269,826 functions, see what each one uses and what uses it, and count how
   often it runs while you play.
+- **Does a setting make it faster?** A speed test switches a setting between two values while you stand still, and says which
+  is faster and by how much, or that there is no real difference.
 - **Why does it stutter?** Press F8 and play. The recorder times 41 engine functions and shows what grew when a frame
   took too long: new cells, scripts, NPCs, the Pip-Boy, saving, the graphics card and more.
 - **Which mod changed what?** Lists the game functions that other mods' DLLs have replaced or patched.
@@ -44,8 +46,10 @@ Everything is on the **Test** tab:
 1. **Run the checks** takes about 10 seconds and tests the plugin inside your game.
 2. Save your game, close the window, press **F8** and play. Press F8 again to stop. The list on the Test tab ticks off what
    you did.
-3. Answer the questions and write down anything odd. Answers are kept when you quit.
-4. **Save the test report** puts it all in one file, `Documents\My Games\Fallout4\F4SE\EngineInspector_test_report.txt`: the
+3. On the **Performance** tab, press **Speed test: god rays on or off**, close the window and stand still for 80 seconds. The
+   button is only there when god rays are on.
+4. Answer the questions and write down anything odd. Answers are kept when you quit.
+5. **Save the test report** puts it all in one file, `Documents\My Games\Fallout4\F4SE\EngineInspector_test_report.txt`: the
    checks, your answers, PC details, loaded mods, all settings, and the recordings and crash logs of the last three days.
 
 **If the game crashes,** start it again and save the report. It then includes the log of the session that crashed, and the
@@ -88,6 +92,19 @@ mods, in the order of `Plugins.txt`.
     inicheck "D:\Profiles\Main" --data "D:\Fallout 4\Data" --out report.txt
     inicheck --clean "D:\Cleaned INIs"
 
+## Finding out what makes the game faster
+
+**Settings the game reads while playing:** pick one on the **Settings** tab, type another value, press **Speed test**, close
+the window and stand still for about 80 seconds. The game switches between both values 16 times. Neighbouring stretches are
+compared with each other, so slow changes such as the time of day cancel out. In simulated tests without any effect, about 4
+in 100 still claimed one, so repeat a test that matters. The test also counts whether the game looked at the setting at all.
+**God rays on or off**, on the **Performance** tab, is a good first one.
+
+**Settings the game reads when it starts:** record a walk, change the INI file, restart, and record the same walk again. The
+**Performance** tab lists your recordings with the settings that changed in between.
+
+With V-Sync or a frame limit on, the frame rate can't rise. The result then says how much less work the game had.
+
 ## Limits
 
 - "Never used" means that no code in the decompilation refers to the setting. One that is only reached indirectly could
@@ -96,6 +113,8 @@ mods, in the order of `Plugins.txt`.
 - A function's "used by" list only has direct references. If the function is in a class's function table, that is shown
   as well. Class tables are found through the type information in the exe.
 - A setting you change while playing may do nothing until the game reads it again, and many are read only at the start.
+- A speed test is about one place and one moment. Changing some settings while playing may upset the game, so use a save you
+  can lose. Each setting gets its old value back afterwards.
 - Counting calls changes the game's code while it runs. Save first, and count a few functions at a time.
 
 - Recording costs a little speed itself. It times the start and end of functions, so it can say which part of the engine

@@ -25,7 +25,8 @@ PresentFn g_present;
 WNDPROC g_windowProc;
 HWND g_window;
 std::recursive_mutex g_lock;       // the game presents from another thread on loading screens
-std::atomic<bool> g_open, g_broken;
+std::atomic<bool> g_open, g_broken, g_away, g_noSync;
+std::atomic<int> g_interval{ -1 };
 std::atomic<uint64_t> g_frame;
 ID3D11Device* g_device;
 ID3D11DeviceContext* g_context;
@@ -203,6 +204,9 @@ HRESULT STDMETHODCALLTYPE Present(IDXGISwapChain* swapChain, UINT interval, UINT
                 RenderSafely(swapChain, banner);
             }
         }
+        g_interval = static_cast<int>(interval);
+        if (g_noSync)
+            interval = 0;
         int64_t slot;
         frame_timer::PresentBegins(slot);
         const HRESULT result = g_present(swapChain, interval, flags);
@@ -323,6 +327,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM w, LPARAM l)
             g_options.record();
         return 0;
     }
+    if (message == WM_ACTIVATE && LOWORD(w) == WA_INACTIVE)
+        g_away = true;
     if (message == WM_DESTROY && g_options.closing)
         g_options.closing();
     if (!g_open)
@@ -397,5 +403,9 @@ bool Attach(IDXGISwapChain* swapChain, HWND window, Options options)
 }
 
 bool IsOpen() { return g_open; }
+bool WasAway() { return g_away.exchange(false); }
+int Interval() { return g_interval; }
+void NoSync(bool on) { g_noSync = on; }
+bool SyncIgnored() { return g_noSync; }
 
 }  // namespace fo4::overlay

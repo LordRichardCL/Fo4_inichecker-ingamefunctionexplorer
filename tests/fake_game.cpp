@@ -145,6 +145,7 @@ static LRESULT CALLBACK GameProc(HWND window, UINT message, WPARAM w, LPARAM l)
     return DefWindowProcA(window, message, w, l);
 }
 
+static UINT g_interval;            // what the game asks for: 1 waits for the screen
 static void Frame()
 {
     MSG m;
@@ -166,7 +167,7 @@ static void Frame()
     g_device->CreateRenderTargetView(back, nullptr, &view);
     const float color[] = { 0.24f, 0.20f, 0.16f, 1 };
     g_context->ClearRenderTargetView(view, color);
-    g_chain->Present(0, 0);
+    g_chain->Present(g_interval, 0);
     view->Release();
     back->Release();
 }
@@ -599,6 +600,10 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     ui.menus = 1;
     Frames(60);
     ui.menus = 0;
+    SendMessageA(g_window, WM_ACTIVATE, WA_INACTIVE, 0);       // Alt-Tab: the game stops until it's in front again
+    Sleep(1200);
+    SendMessageA(g_window, WM_ACTIVATE, WA_ACTIVE, 0);
+    Frames(20);
     Picture("game_8_recording.ppm");
     Press(VK_F8);
     CHECK(Has(Text(log), "Recording stopped."));
@@ -612,11 +617,22 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(Has(text, "Adding and removing cells around you (other thread)"));
     CHECK(Has(text, "cell 0000DF42 at 1234, -567, 89"));
     CHECK(Has(text, ", in a menu"));
+    const size_t longest = text.find("longest ");
+    CHECK(longest != std::string::npos && std::atof(text.c_str() + longest + 8) < 1000);    // the time away isn't a stutter
     Press(VK_F7);
     CHECK(Shown());
     Click(546, 96);                            // Performance
     Frames(60);
     Picture("game_9_performance.ppm");
+
+    // V-Sync on a 50 Hz screen. A speed test has to do without it, or both values would look the same.
+    static struct { uint8_t head[0x1C]; uint32_t rate[2]; } renderer{ {}, { 50, 1 } };
+    *reinterpret_cast<void**>(At(0x609BF80)) = &renderer;
+    g_interval = 1;
+    const ULONGLONG began = GetTickCount64();
+    Frames(30);
+    std::printf("30 frames with V-Sync took %llu ms\n", GetTickCount64() - began);
+    Picture("game_13_vsync.ppm");
 
     // A speed test. The stand-in needs 1 ms less for a frame without god rays.
     for (const LONG x : { 293, 280, 310 })
@@ -671,6 +687,7 @@ static bool RunMain(const fs::path& plugin, const fs::path& data)
     CHECK(Has(text, "PASS  Counting calls"));
     CHECK(Has(text, "PASS  Timing the engine: 41 of 41"));
     CHECK(Has(text, "1280 x 720"));
+    CHECK(Has(text, "Frame rate limit: V-Sync holds the game at 50 fps. Your screen refreshes 50 times a second. "));
     CHECK(Has(text, "done  Run through the city"));
     CHECK(Has(text, "-     Fire a weapon"));
     CHECK(Has(text, "Unhandled exception somewhere"));
@@ -747,6 +764,18 @@ int main(int argc, char** argv)
         TerminateProcess(GetCurrentProcess(), failed ? 1 : 77);   // as sudden as a crash
     }
     if (!g_launch) {                           // three more sessions; none of them ends its recording
+        // First, quitting from the menu: the game sets a mark, and its main loop ends after that frame.
+        const fs::path files = fs::path(g_out) / "user" / "F4SE";
+        static struct { uint8_t head[0x24]; bool quit; } main{};
+        *reinterpret_cast<void**>(At(0x5AA4278)) = &main;
+        Press(VK_F8);
+        Frames(30);
+        CHECK(Has(Text(files / "EngineInspector_recorder.txt"), "recording=1"));
+        main.quit = true;
+        Frame();
+        CHECK(Has(Text(files / "EngineInspector.log"), "The game is quitting."));
+        CHECK(Has(Text(files / "EngineInspector_recorder.txt"), "recording=0"));
+        CHECK(At(kStages[StScripts].offset)[0] == 0x48);
         DestroyWindow(g_window);
         for (const int launch : { 1, 2, 3 }) {
             std::printf("session %d\n", launch);

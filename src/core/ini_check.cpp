@@ -212,10 +212,12 @@ Report CheckInis(const std::vector<IniSource>& sources, const SettingDatabase& s
                 say(Verdict::NoEffect, "Not what it seems", setting->note);
             } else if (!warning.empty()) {
                 say(Verdict::Problem, "Bad value", warning);
+            } else if (const int clamp = std::atoi(stored.c_str()); clamp > 0 && clamp < 200 && EqualNoCase(setting->key, "iFPSClamp:General")) {
+                say(Verdict::Problem, "Not a frame limit", setting->note.empty() ? "It ties the game's speed to the frame rate." : setting->note);
             } else if (!setting->defaultValue.empty() && SameValue(e.key, e.value, setting->defaultValue)) {
                 say(Verdict::Works, "Same as default", "This is already the game's built-in value, so the line only matters if another file changes it.");
             } else {
-                say(Verdict::Works, "Works", "The game reads this setting.");
+                say(Verdict::Works, "Works", setting->note.empty() ? "The game reads this setting." : setting->note);
             }
 
             // Unknown settings stay: a mod might read them itself. So do overridden ones: they count again when the

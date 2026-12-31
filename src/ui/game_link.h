@@ -60,6 +60,9 @@ public:
     virtual bool SpeedTesting() = 0;
     virtual std::vector<SpeedTest> SpeedTests() = 0;            // finished ones of this session, newest last
 
+    virtual ScreenSync Sync() = 0;
+    virtual void TurnOffSync(bool off) = 0;                     // until the game quits
+
     virtual Check CheckFunctions(const FunctionDatabase& functions, std::string& list) = 0;   // against the exe's own list
     virtual std::vector<Check> Checks() = 0;                    // what the plugin can tell about itself and the PC
     virtual std::string Facts() = 0;                            // version, log and loaded mods, for a test report

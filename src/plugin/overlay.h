@@ -21,5 +21,9 @@ struct Options {
 // Draws on top of what this swap chain shows, and takes keyboard and mouse while open.
 bool Attach(IDXGISwapChain* swapChain, HWND window, Options options);
 bool IsOpen();
+bool WasAway();                    // whether the game lost the focus since the last call. It stops drawing frames then
+int Interval();                    // what the game last asked for when showing a picture; -1: nothing yet
+void NoSync(bool on);              // shows every picture at once, whatever the game asks for
+bool SyncIgnored();
 
 }  // namespace fo4::overlay

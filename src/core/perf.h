@@ -123,6 +123,17 @@ std::string FormatHistory(const std::vector<HistoryRow>& rows);
 // What differs between two lists of "name<tab>value" lines.
 std::string DescribeChanges(std::string_view before, std::string_view after, size_t limit = 12);
 
+// How the picture is tied to the screen. The game shows one every so many refreshes, and rounds that number up.
+struct ScreenSync {
+    bool known = false;
+    double refresh = 0;            // per second
+    int interval = 0;              // refreshes per picture; 0: V-Sync is off
+    bool overridden = false;       // we turned it off for now
+    double Limit() const { return known && interval > 0 ? refresh / interval : 0; }   // fps; 0: none
+    bool Slow() const { return Limit() > 0 && Limit() < 58; }                         // below what the game was made for
+};
+std::string DescribeSync(const ScreenSync& sync);
+
 struct PastRecording {
     std::string title;
     double seconds = 0;

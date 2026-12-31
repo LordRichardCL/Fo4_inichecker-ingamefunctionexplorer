@@ -357,6 +357,11 @@ void Inspector::DrawInis()
         ImGui::SetTooltip("Writes copies of your INI files with the dead lines switched off.\nYour own files stay as they are.");
     if (!status_.empty())
         Muted(status_);
+    if (const ScreenSync sync = game_.Sync(); sync.Slow() && !sync.overridden) {      // costs more than any line below
+        ImGui::PushStyleColor(ImGuiCol_Text, kBad);
+        Wrapped(DescribeSync(sync));
+        ImGui::PopStyleColor();
+    }
 
     if (!report_.problems.empty() && ImGui::CollapsingHeader((std::to_string(report_.problems.size()) + (report_.problems.size() == 1 ? " file problem" : " file problems") + "###problems").c_str()))
         for (const auto& [source, p] : report_.problems)
@@ -575,7 +580,7 @@ void Inspector::DrawSetting(const SettingInfo& s)
                 settingStatus_ = "Back to how it was.";
             }
         }
-        if (s.use != SettingUse::None) {
+        if (s.use != SettingUse::None && !s.startOnly) {
             ImGui::SameLine();
             ImGui::BeginDisabled(game_.Recording() || Checking());
             if (ImGui::Button("Speed test"))
@@ -584,7 +589,12 @@ void Inspector::DrawSetting(const SettingInfo& s)
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
                 ImGui::SetTooltip("Switches between the value now and the one you typed while you play, and measures which is faster.");
         }
-        Muted(settingStatus_.empty() ? "The game reads many settings only when it starts or loads an area, so a change may not show." : settingStatus_);
+        if (!settingStatus_.empty())
+            Muted(settingStatus_);
+        else if (s.startOnly)
+            Wrapped("The game only reads this while it starts. To see what it does, change the INI file and compare two recordings on the Performance tab.");
+        else
+            Muted("The game reads many settings only when it starts or loads an area, so a change may not show.");
     }
     DrawReaders(s);
 }
@@ -921,6 +931,18 @@ void Inspector::DrawPerformance()
     Muted(testing ? "Close this window and stand still." : on ? "Close this window and play. Time with it open doesn't count." : "F8 starts a recording while you play.");
     if (!recordingStatus_.empty())
         Wrapped(recordingStatus_);
+    if (const ScreenSync sync = game_.Sync(); sync.known) {
+        const bool slow = sync.Slow() && !sync.overridden;
+        ImGui::PushStyleColor(ImGuiCol_Text, slow ? kBad : kMuted);
+        Wrapped(DescribeSync(sync));
+        ImGui::PopStyleColor();
+        if (!testing && sync.interval > 0) {
+            if (ImGui::SmallButton(sync.overridden ? "V-Sync as before" : "Try without V-Sync"))
+                game_.TurnOffSync(!sync.overridden);
+            ImGui::SameLine();
+            Muted("Until you quit. Don't play for long above 125 fps.");
+        }
+    }
     if (const Timers timers = game_.TimersInUse(); timers != Timers::All) {
         Wrapped(timers == Timers::MainLoop ? "The game ended during a recording before, so this one times fewer parts of the engine."
                                            : "The game ended during recordings before, so only the frames are timed. Stutters show up, but not their cause.");

@@ -60,6 +60,7 @@ bool SettingDatabase::Parse(std::string_view text)
             for (std::string_view reader : Split(cells[5], ','))
                 s.readers.push_back(Hex(reader));
         s.note = std::string(cells[6]);
+        s.startOnly = cells.size() > 7 && cells[7] == "start";
         settings_.push_back(std::move(s));
     }
     Index();

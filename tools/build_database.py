@@ -25,7 +25,39 @@ REVIEWED = {
                               "number. Changing it does nothing."),
     "iPreloadSizeLimit:General": ("limited", "Only used by the video player: videos smaller than this are loaded in one "
                                   "go. It has no effect on loading areas or on stutter."),
+    # Renderer: CreateD3DAndSwapChain rounds refresh rate / 60 up; BSTimer::Update counts a frame as 8 ms at least.
+    "iPresentInterval:Display": ("read", "V-Sync. 0 turns it off. With 1 the game waits for whole screen refreshes and "
+                                 "never goes above 60 fps: that gives 60 fps on a 60, 120 or 240 Hz screen, but 48 on "
+                                 "144 Hz and 37.5 on 75 Hz. With V-Sync off, use a frame limiter: above 125 fps the game "
+                                 "itself runs too fast."),
+    # Main::InitTES turns it into BSTimer's fixed step.
+    "iFPSClamp:General": ("read", "This is not a frame limit. With a number from 1 to 199, the game counts every frame as "
+                          "that fraction of a second, however long it really took. Below that frame rate everything runs in "
+                          "slow motion, above it too fast. 0 is normal."),
+    # GameVM's constructor limits it; GameVM::Update stops when the time is up.
+    "fUpdateBudgetMS:Papyrus": ("read", "How many milliseconds of a frame scripts may take, between 0.1 and 10. More lets "
+                                "busy scripts finish sooner, but they can then take that time from every frame."),
+    # GameVM::ForceFullUpdate loops until the time is over.
+    "fPostLoadUpdateTimeMS:Papyrus": ("read", "The game's load screen budget. It keeps running scripts until this time is "
+                                      "over, even when they have nothing left to do. 500 is normal; 2000 makes that part of "
+                                      "loading 1.5 seconds longer."),
+    "uGridsToLoad:General": ("read", "How many cells are loaded around you, squared: 5 is 25 cells, 7 is 49, which is about "
+                             "twice the work."),
+    # The game's window procedure writes them to Fallout4Custom.ini.
+    "iLocation X:Display": ("read", "Where the game's window is. The game writes this line itself when the window moves."),
+    "iLocation Y:Display": ("read", "Where the game's window is. The game writes this line itself when the window moves."),
 }
+# The source has the variable's name for these, not the text used in INI files. The use of each one (Main_InitRenderer
+# and the window procedure) and the game's own Fallout4Prefs.ini leave no doubt which is which.
+REAL_NAMES = {
+    0x14384FBF0: "iSize W:Display", 0x14384FC08: "iSize H:Display", 0x14384FC20: "iLocation X:Display",
+    0x14384FC38: "iLocation Y:Display", 0x14384FC50: "bFull Screen:Display", 0x14384FC68: "bBorderless:Display",
+    0x14384FC80: "bMaximizeWindow:Display", 0x14384FC98: "bTopMostWindow:Display", 0x14384FCB0: "iPresentInterval:Display",
+}
+# Runs once, before the first frame, and everything that only it leads to.
+START_UP = 0x140D360A0
+# Set up the shaders and the script engine. Their other callers are unused, or rebuild everything.
+ALSO_START_UP = {0x1427D4F90, 0x141370D60}
 # Read through a different-looking expression in the source, confirmed by hand.
 KNOWN_READ = {"fVATSWaitIntroDelay:VATS"}
 
@@ -231,7 +263,48 @@ def collect_settings(program):
     return settings, unresolved
 
 
+def only_at_start(program):
+    """Functions that can only run while the game starts: all their users do. One whose address is taken doesn't count,
+    because something else may call it later."""
+    comment = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+
+    def called(user, target):
+        text, seen = comment.sub("", program.body[user]), False
+        for symbol in program.symbol_types[user, target]:
+            m = re.match(r"\?\?[01](\w+)@" if symbol.startswith("??") else r"\?(\w+)@", symbol)
+            if not m and symbol.startswith("??"):
+                return False
+            for use in re.finditer(r"(&\s*)?\b" + re.escape(m.group(1) if m else symbol.lstrip("_")) + r"\b\s*(.?)", text):
+                if use.group(2) == "(" and not use.group(1):
+                    seen = True
+                elif use.group(2) and use.group(2) not in "(:*&{; " and not re.match(r"\w", use.group(2)):
+                    return False
+        return seen
+
+    start, work = {START_UP}, [START_UP]
+    while work:
+        for target in program.refs[work.pop()]:
+            if target not in program.body or target in start:
+                continue
+            users = program.users[target]
+            if all(u in start or u in STATIC_INIT for u in users) and all(called(u, target) for u in users if u in start):
+                start.add(target)
+                work.append(target)
+    # A function with two users is only found once both are; look again until nothing changes.
+    size = 0
+    while size != len(start):
+        size = len(start)
+        for user in list(start):
+            for target in program.refs[user]:
+                if target in program.body and target not in start:
+                    users = program.users[target]
+                    if all(u in start or u in STATIC_INIT for u in users) and all(called(u, target) for u in users if u in start):
+                        start.add(target)
+    return start | ALSO_START_UP
+
+
 def write_settings(program, settings, commit, path):
+    start = only_at_start(program)
     keys = sorted(settings)
     owner = lambda x: (i := bisect.bisect_right(keys, x) - 1) >= 0 and x < keys[i] + SETTING_SIZE and keys[i]
     literal, contradicted = set(), set()
@@ -244,6 +317,8 @@ def write_settings(program, settings, commit, path):
             literal.add(s)
         elif any(f not in STATIC_INIT for f in functions):
             contradicted.add(s)
+    for a, key in REAL_NAMES.items():
+        settings[a]["key"] = key
     counts, names, rows = collections.Counter(), collections.Counter(settings[s]["key"] for s in keys), []
     for a in keys:
         s = settings[a]
@@ -258,14 +333,16 @@ def write_settings(program, settings, commit, path):
             status, note = REVIEWED[key]
         counts[status] += 1
         rows.append((key, f"{a - BASE:X}", "prefs" if s["prefs"] else "ini", status, s["default"].strip('"') if s["default"].startswith('"') else s["default"].rstrip("fu") if re.fullmatch(r"-?[\d.]+(e-?\d+)?[fu]?", s["default"]) else s["default"],
-                     ",".join(f"{r - BASE:X}" for r in readers), note))
+                     ",".join(f"{r - BASE:X}" for r in readers), note,
+                     "start" if readers and all(r in start for r in readers) else ""))
     rows.sort(key=lambda r: (r[0].partition(":")[2].lower(), r[0].lower(), r[1]))
     with open(path, "w", encoding="utf-8", newline="\n") as out:
         out.write(f"# Fallout 4 1.10.163 INI settings, from f4_decomp {commit}. Built by tools/build_database.py; do not edit.\n")
-        out.write("# key\toffset\tcollection\tuse\tdefault\treaders\tnote\n")
+        out.write("# key\toffset\tcollection\tuse\tdefault\treaders\tnote\twhen\n")
         for r in rows:
             out.write("\t".join(c.replace("\t", " ").replace("\n", "\\n").replace("\r", "") for c in r) + "\n")
-    print("settings:", len(rows), dict(counts), "without a confirmed name:", sum(1 for r in rows if not r[0]))
+    print("settings:", len(rows), dict(counts), "without a confirmed name:", sum(1 for r in rows if not r[0]),
+          "only read at start:", sum(1 for r in rows if r[7]))
 
 
 def main():

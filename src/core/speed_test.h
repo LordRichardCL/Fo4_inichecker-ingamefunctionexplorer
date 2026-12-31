@@ -43,6 +43,7 @@ public:
 
     uint64_t readerCalls = 0;              // how often the code that reads the setting ran during the test
     int readersWatched = 0, readers = 0;
+    bool syncOff = false;                  // V-Sync was turned off for the test
 
 private:
     struct Block {

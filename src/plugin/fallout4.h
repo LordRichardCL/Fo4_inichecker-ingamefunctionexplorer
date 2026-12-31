@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <dxgi.h>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -47,6 +48,8 @@ public:
     bool SpeedTesting() override;
     std::vector<SpeedTest> SpeedTests() override;
     std::string SpeedTestLine();            // for the corner of the screen; also ends a test that is done
+    ScreenSync Sync() override;
+    void TurnOffSync(bool off) override;
     Check CheckFunctions(const FunctionDatabase& functions, std::string& list) override;
     std::vector<Check> Checks() override;
     std::string Facts() override;
@@ -84,6 +87,7 @@ private:
     };
     mutable std::mutex testLock_;
     std::unique_ptr<Testing> testing_;
+    std::atomic<bool> syncOff_{ false };    // the player's own choice; a speed test comes on top
     std::vector<SpeedTest> tested_;
     CallCounters counters_;
     mutable std::mutex watchLock_;          // also for the hooks of the timers

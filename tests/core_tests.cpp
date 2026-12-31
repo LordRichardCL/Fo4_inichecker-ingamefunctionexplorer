@@ -448,6 +448,19 @@ static void TestHistory()
     CHECK_EQUAL(DescribeChanges("", "a\t2\n"), "");
 }
 
+static void TestSync()
+{
+    CHECK_EQUAL((ScreenSync{ true, 144, 3 }).Limit(), 48.0);
+    CHECK((ScreenSync{ true, 144, 3 }).Slow() && (ScreenSync{ true, 75, 2 }).Slow() && (ScreenSync{ true, 100, 2 }).Slow());
+    CHECK(!(ScreenSync{ true, 60, 1 }).Slow() && !(ScreenSync{ true, 59.94, 1 }).Slow() && !(ScreenSync{ true, 240, 4 }).Slow() && !(ScreenSync{ true, 144, 0 }).Slow() && !ScreenSync{}.Slow());
+    CHECK_EQUAL(DescribeSync({ true, 144, 3 }), "V-Sync holds the game at 48 fps. Your screen refreshes 144 times a second, and the game shows a new picture only on every third one. "
+                                                "For 60 fps, set the screen to 120 Hz, or put iPresentInterval=0 under [Display] in Fallout4Prefs.ini and limit the frame rate to 60 in your graphics driver.");
+    CHECK(DescribeSync({ true, 75, 2 }).find("37.5 fps") != std::string::npos && DescribeSync({ true, 75, 2 }).find("to 60 Hz") != std::string::npos);
+    CHECK_EQUAL(DescribeSync({ true, 60, 1 }), "V-Sync holds the game at 60 fps.");
+    CHECK(DescribeSync({ true, 144, 0 }).find("V-Sync is off") == 0);
+    CHECK(DescribeSync({ true, 144, 3, true }).find("until you turn it back on") != std::string::npos);
+}
+
 static void TestBounds()
 {
     std::vector<uint8_t> image(0x4000);
@@ -487,6 +500,7 @@ int main(int argc, char** argv)
     TestSpeedTest();
     TestHistory();
     TestBounds();
+    TestSync();
     if (argc > 1) {                                    // the real data files
         FunctionDatabase functions;
         SettingDatabase settings;
@@ -496,6 +510,19 @@ int main(int argc, char** argv)
         CHECK_EQUAL(functions.Count(), 269826u);
         CHECK(settings.Find("iNumHWThreads", "General")->use == SettingUse::None);
         CHECK(settings.Find("bUseThreadedParticleSystem", "General")->use == SettingUse::None);
+        for (const char* name : { "iSize W", "iSize H", "iLocation X", "iLocation Y", "bFull Screen", "bBorderless", "iPresentInterval", "fDirShadowDistance" })
+            CHECK(settings.Find(name, "Display") != nullptr);
+        CHECK(settings.Find("iPresentInterval", "Display")->startOnly && settings.Find("iPresentInterval", "Display")->prefs);
+        CHECK(settings.Find("fDirShadowDistance", "Display")->startOnly);
+        CHECK(!settings.Find("bVolumetricLightingEnable", "Display")->startOnly && !settings.Find("fUpdateBudgetMS", "Papyrus")->startOnly && !settings.Find("uGridsToLoad", "General")->startOnly);
+        const Report popular = CheckInis({ { ParseIni("Fallout4Custom.ini", "[General]\niFPSClamp=60\n[Papyrus]\nfPostLoadUpdateTimeMS=2000\n[Display]\niLocation X=5\n"), IniRole::Custom },
+                                           { ParseIni("Fallout4Prefs.ini", "[Display]\niPresentInterval=0\n"), IniRole::Prefs } }, settings);
+        CHECK_EQUAL(popular.findings.size(), 4u);
+        CHECK_EQUAL(popular.findings.at(0).headline, "Not a frame limit");
+        CHECK(popular.findings.at(0).verdict == Verdict::Problem);
+        CHECK(popular.findings.at(1).verdict == Verdict::Works && popular.findings.at(1).detail.find("1.5 seconds longer") != std::string::npos);
+        CHECK(popular.findings.at(2).verdict == Verdict::Works && popular.findings.at(2).detail.find("writes this line itself") != std::string::npos);
+        CHECK(popular.findings.at(3).verdict == Verdict::Works && popular.findings.at(3).detail.find("48 on 144 Hz") != std::string::npos);
         for (const SettingInfo& s : settings.All())
             for (const uint32_t reader : s.readers)
                 CHECK(functions.Find(reader) != FunctionDatabase::npos);

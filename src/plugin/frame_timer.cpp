@@ -138,6 +138,9 @@ void Exit(int stage, int64_t* slot)
         g_other[stage].ticks += own;
         ++g_other[stage].calls;
     }
+    // Choosing Quit only makes the main loop end after this frame. No message tells anyone.
+    if (stage == StFrame && g_running && g_setup.leaving && g_setup.leave && g_setup.leaving())
+        g_setup.leave();
 }
 
 // ---- The wrappers ---------------------------------------------------------------------------------------------------

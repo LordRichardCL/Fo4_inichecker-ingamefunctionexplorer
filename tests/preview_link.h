@@ -56,6 +56,9 @@ public:
     bool Recording() override { return recording_; }
     bool StartSpeedTest(const fo4::FunctionDatabase&, const fo4::SettingInfo&, const std::string&, std::string&) override { return true; }
     bool SpeedTesting() override { return false; }
+    fo4::ScreenSync Sync() override { return sync; }
+    void TurnOffSync(bool off) override { sync.overridden = off; }
+    fo4::ScreenSync sync{ true, 144, 3, false };
     std::vector<fo4::SpeedTest> SpeedTests() override { return tests; }
     fo4::Check CheckFunctions(const fo4::FunctionDatabase&, std::string&) override { return { "The function list fits your game", fo4::Check::Passed, "" }; }
     std::vector<fo4::SpeedTest> tests;

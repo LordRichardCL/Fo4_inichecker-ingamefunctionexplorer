@@ -143,7 +143,8 @@ std::string SpeedTest::Verdict() const
         if (matters(work))
             text += Format(" But the game itself needs %.2f ms %s per frame with %s.", std::abs(work.change), work.change < 0 ? "less" : "more", second.c_str());
         if (Waiting() > 0.2)
-            text += Format(" The game spent %.0f%% of the time waiting for the graphics card, V-Sync or a frame limit. Turn off V-Sync and frame limits to see more.", Waiting() * 100);
+            text += Format(" The game spent %.0f%% of the time waiting for the graphics card%s. %s to see more.", Waiting() * 100,
+                           syncOff ? " or a frame limit" : ", V-Sync or a frame limit", syncOff ? "If you use a frame limiter, turn it off" : "Turn off V-Sync and frame limits");
     }
     if (readersWatched && !readerCalls)
         text += " The game didn't look at this setting during the test, so any difference comes from something else. It's probably read when the game starts.";

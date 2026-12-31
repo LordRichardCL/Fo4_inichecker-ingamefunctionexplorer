@@ -153,7 +153,7 @@ extern "C" __declspec(dllexport) bool F4SEPlugin_Query(const F4SEInterface* f4se
 {
     info->infoVersion = 1;
     info->name = "EngineInspector";
-    info->version = 4;
+    info->version = 5;
     return !f4se->isEditor && f4se->runtimeVersion == kRuntime_1_10_163;
 }
 

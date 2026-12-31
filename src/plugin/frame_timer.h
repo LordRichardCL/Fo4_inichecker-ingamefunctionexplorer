@@ -15,6 +15,8 @@ struct Setup {
     std::function<Place()> place;
     std::function<void(const PerfFrame&)> each;             // after every frame
     std::function<bool(uint32_t offset)> allowed;           // whether a function really starts there
+    std::function<bool()> leaving;                          // whether the game is about to quit
+    std::function<void()> leave;                            // called once then, on the main thread; may call Stop
     std::function<void(const PerfRecording&)> save;         // now and then, and at the end; may take its time
     Timers timers = Timers::All;
     std::vector<std::string> notes;

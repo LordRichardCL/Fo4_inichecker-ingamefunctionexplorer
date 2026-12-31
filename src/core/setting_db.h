@@ -22,6 +22,7 @@ struct SettingInfo {
     std::string defaultValue;        // empty when not known
     std::vector<uint32_t> readers;   // offsets of the functions that read it
     std::string note;
+    bool startOnly = false;          // only read while the game starts, so changing it later does nothing
 
     std::string_view Name() const { return std::string_view(key).substr(0, key.find(':')); }
     std::string_view Section() const

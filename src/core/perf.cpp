@@ -1,6 +1,7 @@
 #include "perf.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <functional>
@@ -332,6 +333,28 @@ std::string DescribeChanges(std::string_view before, std::string_view after, siz
     if (count > limit)
         text += "; and " + std::to_string(count - limit) + " more";
     return text;
+}
+
+std::string DescribeSync(const ScreenSync& sync)
+{
+    if (!sync.known)
+        return "Not known yet.";
+    if (sync.overridden)
+        return "V-Sync is off until you turn it back on or quit.";
+    if (sync.interval <= 0)
+        return "V-Sync is off. Above 125 fps the game itself runs too fast, so keep a frame limit in your graphics driver.";
+    std::string text = Format("V-Sync holds the game at %.4g fps", std::round(sync.Limit() * 10) / 10);
+    if (!sync.Slow())
+        return text + ".";
+    text += Format(". Your screen refreshes %.0f times a second", sync.refresh);
+    if (sync.interval > 1)
+        text += Format(", and the game shows a new picture only on every %s one", sync.interval == 2 ? "second" : sync.interval == 3 ? "third" : sync.interval == 4 ? "fourth" : (std::to_string(sync.interval) + "th").c_str());
+    text += ". ";
+    if (const int better = static_cast<int>(sync.refresh / 60) * 60; better >= 60)
+        text += Format("For 60 fps, set the screen to %d Hz, or ", better);
+    else
+        text += "To change that, ";
+    return text + "put iPresentInterval=0 under [Display] in Fallout4Prefs.ini and limit the frame rate to 60 in your graphics driver.";
 }
 
 }  // namespace fo4

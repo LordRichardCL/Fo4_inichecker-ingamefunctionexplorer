@@ -33,6 +33,8 @@ static constexpr uint32_t kMainIni = 0x378E410, kCustomIni = 0x378E418, kPrefsIn
 static constexpr uint32_t kPlayer = 0x5AA4388;           // PlayerCharacter*
 static constexpr uint32_t kParentCell = 0xB8, kPosition = 0xD0, kFormId = 0x14, kCellFlags = 0x40;
 static constexpr uint32_t kUi = 0x58D0898, kPauseMenus = 0x1E0;   // UI*, and its number of open menus that pause
+static constexpr uint32_t kMain = 0x5AA4278, kQuitGame = 0x24;    // Main*, and its bool that ends the main loop
+static constexpr uint32_t kRenderer = 0x609BF80, kRefreshRate = 0x1C;   // RendererData*, and its DXGI_RATIONAL
 static constexpr uint32_t kShaderHitch = 0x6541F94;     // bool: a shader was compiled since Main::OnIdle last looked
 static constexpr uint32_t kKnownSetting = 0x36D4898;    // iNumHWThreads:General
 
@@ -453,7 +455,17 @@ frame_timer::Setup Fallout4::NewRecording()
         uint8_t shader = 0;
         frame.menu = Read(base_ + kUi, ui) && ui && Read(ui + kPauseMenus, menus) && menus > 0;
         frame.shaders = Read(base_ + kShaderHitch, shader) && shader == 1;
-        frame.ignore = overlay::IsOpen() || GetForegroundWindow() != window;
+        const bool away = overlay::WasAway();
+        frame.ignore = away || overlay::IsOpen() || GetForegroundWindow() != window;
+    };
+    setup.leaving = [this] {
+        uint64_t main = 0;
+        uint8_t quit = 0;
+        return Read(base_ + kMain, main) && main && Read(main + kQuitGame, quit) && quit == 1;
+    };
+    setup.leave = [this] {
+        Log("The game is quitting.");
+        StopRecording();
     };
     setup.place = [this] {
         Place place;
@@ -568,7 +580,9 @@ bool Fallout4::StartSpeedTest(const FunctionDatabase& functions, const SettingIn
     };
     {
         std::scoped_lock change(testLock_);
+        t.test.syncOff = overlay::Interval() > 0;
         testing_ = std::move(testing);
+        overlay::NoSync(true);
     }
     SaveTimers(true);
     if (frame_timer::Start(counters_, std::move(setup), "speed test", error))
@@ -586,6 +600,7 @@ void Fallout4::EndSpeedTest(bool keep)
         return;
     Testing& t = *testing_;
     WriteMemory(t.address, &t.bits[0], t.size);
+    overlay::NoSync(syncOff_);
     for (const auto& [address, before] : t.readers) {
         uint64_t calls = 0, from = 0;
         if (counters_.Sample(address, calls, from) && calls > before)
@@ -631,6 +646,27 @@ std::string Fallout4::SpeedTestLine()
         return text;
     StopRecording();
     return {};
+}
+
+ScreenSync Fallout4::Sync()
+{
+    ScreenSync sync;
+    uint64_t renderer = 0;
+    uint32_t rate[2] = {};
+    sync.interval = overlay::Interval();
+    if (sync.interval < 0 || !Read(base_ + kRenderer, renderer) || !renderer || !Read(renderer + kRefreshRate, rate) || !rate[1] || !rate[0])
+        return sync;
+    sync.refresh = static_cast<double>(rate[0]) / rate[1];
+    sync.known = sync.refresh > 20 && sync.refresh < 1000;
+    sync.overridden = overlay::SyncIgnored() && sync.interval > 0;
+    return sync;
+}
+
+void Fallout4::TurnOffSync(bool off)
+{
+    syncOff_ = off;
+    overlay::NoSync(off || SpeedTesting());
+    Log(off ? "V-Sync turned off" : "V-Sync back to the game's choice");
 }
 
 Check Fallout4::CheckFunctions(const FunctionDatabase& functions, std::string& list)
@@ -760,6 +796,8 @@ std::vector<Check> Fallout4::Checks()
             (full ? ", fullscreen" : border ? ", windowed" : ", borderless window") + ", format " + std::to_string(screen.BufferDesc.Format) +
             ", swap effect " + std::to_string(screen.SwapEffect));
     }
+    if (const ScreenSync sync = Sync(); sync.known)
+        add("Frame rate limit", Check::Info, DescribeSync(sync));
     std::string extras;
     for (const std::string& name : ModulesInGameFolder())
         for (const char* known : { "d3d11.dll", "dxgi.dll", "d3dcompiler_46e.dll", "enb", "reshade", "nvngx", "sl.", "amd_fidelityfx", "libxess", "dinput8.dll", "winhttp.dll" })

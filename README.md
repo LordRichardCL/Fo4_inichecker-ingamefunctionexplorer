@@ -103,7 +103,40 @@ in 100 still claimed one, so repeat a test that matters. The test also counts wh
 **Settings the game reads when it starts:** record a walk, change the INI file, restart, and record the same walk again. The
 **Performance** tab lists your recordings with the settings that changed in between.
 
-With V-Sync or a frame limit on, the frame rate can't rise. The result then says how much less work the game had.
+A speed test turns V-Sync off while it runs, because the frame rate couldn't rise otherwise. A frame limiter in your graphics
+driver or another program still holds it back; the result then says how much less work the game had.
+
+### Is V-Sync slowing you down?
+
+With V-Sync on, which is normal, the game divides your screen's refresh rate by 60 and **rounds up**. It then shows a new
+picture only after that many refreshes:
+
+| Screen | One picture every | Frame rate at best |
+|---|---|---|
+| 60 Hz | refresh | 60 fps |
+| 75 Hz | 2nd refresh | 37.5 fps |
+| 100 Hz | 2nd refresh | 50 fps |
+| 120 Hz | 2nd refresh | 60 fps |
+| 144 Hz | 3rd refresh | 48 fps |
+| 165 Hz | 3rd refresh | 55 fps |
+| 240 Hz | 4th refresh | 60 fps |
+
+The mod tells you when this holds your game below 60, and **Try without V-Sync** on the **Performance** tab shows the
+difference right away. To fix it, set the screen to 120 Hz (or 60), or put `iPresentInterval=0` under `[Display]` in
+`Fallout4Prefs.ini` and limit the frame rate to 60 in your graphics driver. Keep a limit: the game counts every frame as at
+least 8 milliseconds, so above 125 fps it runs too fast.
+
+### What some popular tweaks really do
+
+- `iFPSClamp` isn't a frame limit. It makes the game count every frame as the same length, so the game runs in slow motion or
+  too fast whenever your frame rate differs from the number.
+- `fPostLoadUpdateTimeMS=2000` makes loading longer. The game keeps running scripts until that time is over, even when they
+  have nothing left to do.
+- `iNumHWThreads`, `bUseThreadedParticleSystem`, `bUseMultiThreadedTrees` and similar lines do nothing: no code looks at them.
+- `iPreloadSizeLimit` only affects the video player.
+- `fDirShadowDistance` and `iShadowMapResolution` are only read while the game starts, so changing them later shows nothing.
+
+All of this comes from reading the code in f4_decomp.
 
 ## Limits
 

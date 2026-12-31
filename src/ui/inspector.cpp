@@ -555,10 +555,6 @@ void Inspector::DrawSettings()
 void Inspector::DrawSetting(const SettingInfo& s)
 {
     Text(s.key);
-    if (!s.note.empty())
-        Wrapped(s.note);
-    else if (s.use == SettingUse::None)
-        Wrapped("The game loads this setting, but I found no code in the game that looks at the value.");
     Muted(s.prefs ? "To keep a value, put it in Fallout4Prefs.ini." : "To keep a value, put it in Fallout4Custom.ini.");
     if (std::string_view("biufch").find(s.key.front()) != std::string_view::npos && game_.LiveValue(s)) {
         ImGui::SetNextItemWidth(Em(9));
@@ -596,6 +592,10 @@ void Inspector::DrawSetting(const SettingInfo& s)
         else
             Muted("The game reads many settings only when it starts or loads an area, so a change may not show.");
     }
+    if (!s.note.empty())
+        Wrapped(s.note);
+    else if (s.use == SettingUse::None)
+        Wrapped("The game loads this setting, but I found no code in the game that looks at the value.");
     DrawReaders(s);
 }
 
